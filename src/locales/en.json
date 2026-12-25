@@ -1,0 +1,106 @@
+{
+  "nav": {
+    "tagline": "all services",
+    "home": "Home",
+    "homeHint": "Every service at a glance",
+    "services": "Services",
+    "pages": {
+      "home": "Overview",
+      "people": "Find a user"
+    }
+  },
+  "apps": {
+    "title": "Apps",
+    "every": "Every app",
+    "switch": "App: {{name}}. Pick another",
+    "pick": "Switch the app"
+  },
+  "home": {
+    "ofAll": "What happens in every app, and what waits for somebody.",
+    "ofApp": "What happens in {{name}}, and what waits for somebody.",
+    "open": "Open {{name}}",
+    "apart": "This service has a sign-in of its own. Open it to see what waits there."
+  },
+  "people": {
+    "description": "Finds a user of any app, and shows what every service knows of them.",
+    "descriptionOf": "Finds a user of {{name}}, and shows what every service knows of them.",
+    "by": "Whole email, username, phone or user ID",
+    "lookUp": "Find the user “{{query}}”",
+    "start": "Type a whole email address, username, phone number or user ID.",
+    "none": "No user is called “{{query}}”. ward finds whole names only.",
+    "user": "User",
+    "contact": "Contact",
+    "app": "App",
+    "status": "Status",
+    "active": "Active",
+    "disabled": "Disabled",
+    "unverified": "Not verified",
+    "profile": "Profile",
+    "email": "Email",
+    "phone": "Phone",
+    "username": "Username",
+    "id": "User ID"
+  },
+  "finder": {
+    "what": "A page, a service, an app or a user…"
+  },
+  "login": {
+    "title": "Sign in to bridge",
+    "unconfigured": "config.json must name ward (issuer), bridge's app there (client_id) and at least one service (services). See bridge's README."
+  },
+  "noAccess": {
+    "title": "You have no access",
+    "description": "You are signed in, but none of the services lets this account into its console. Ask an operator of ward for a role in bridge's app, such as till.viewer, or sign out and use another account."
+  },
+  "services": {
+    "unreachable": "It could not be reached.",
+    "refusesToken": "It does not accept this sign-in: its console app in ward may be another than bridge's.",
+    "forbidden": "This account may not do this.",
+    "answered": "It answered with an error ({{status}}).",
+    "sessionOver": "The session has ended. Sign in again.",
+    "failing": "Not answering: {{reason}}",
+    "apart": "Sign in to {{name}}",
+    "apartHint": "This service's operators sign in to an app of its own in ward.",
+    "signIn": "Sign in",
+    "ward": {
+      "name": "Users",
+      "about": "Accounts, sign-in, organizations and machines"
+    },
+    "bell": {
+      "name": "Notices",
+      "about": "Notifications, templates and channels"
+    },
+    "till": {
+      "name": "Payments",
+      "about": "Payments, credit, subscriptions and the books"
+    },
+    "mast": {
+      "name": "Flags",
+      "about": "Feature flags, experiments and events"
+    },
+    "crate": {
+      "name": "Files",
+      "about": "Uploaded files and storage"
+    },
+    "murmur": {
+      "name": "Posts",
+      "about": "Posts, comments and reports"
+    },
+    "lark": {
+      "name": "Chat",
+      "about": "Groups and reported messages"
+    },
+    "quay": {
+      "name": "Gateway",
+      "about": "Routes and clusters of the API gateway"
+    },
+    "weir": {
+      "name": "Models",
+      "about": "The model gateway: providers, keys and usage"
+    },
+    "coffer": {
+      "name": "Secrets",
+      "about": "Credentials for agents, grants and approvals"
+    }
+  }
+}

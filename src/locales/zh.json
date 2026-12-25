@@ -1,0 +1,106 @@
+{
+  "nav": {
+    "tagline": "所有服务",
+    "home": "首页",
+    "homeHint": "一眼看完所有服务",
+    "services": "服务",
+    "pages": {
+      "home": "概览",
+      "people": "查用户"
+    }
+  },
+  "apps": {
+    "title": "应用",
+    "every": "全部应用",
+    "switch": "当前应用：{{name}}，点击切换",
+    "pick": "切换应用"
+  },
+  "home": {
+    "ofAll": "全部应用的情况，以及等人处理的事。",
+    "ofApp": "「{{name}}」的情况，以及等人处理的事。",
+    "open": "打开{{name}}",
+    "apart": "这个服务需要单独登录，打开后才能看到待处理的事。"
+  },
+  "people": {
+    "description": "在所有应用里查找一个用户，查看各服务里与 TA 有关的信息。",
+    "descriptionOf": "在「{{name}}」里查找一个用户，查看各服务里与 TA 有关的信息。",
+    "by": "完整的邮箱、用户名、手机号或用户 ID",
+    "lookUp": "查找用户「{{query}}」",
+    "start": "输入完整的邮箱、用户名、手机号或用户 ID。",
+    "none": "没有找到「{{query}}」。只能按完整的名称查找。",
+    "user": "用户",
+    "contact": "联系方式",
+    "app": "应用",
+    "status": "状态",
+    "active": "正常",
+    "disabled": "已停用",
+    "unverified": "未验证",
+    "profile": "资料",
+    "email": "邮箱",
+    "phone": "手机号",
+    "username": "用户名",
+    "id": "用户 ID"
+  },
+  "finder": {
+    "what": "页面、服务、应用或用户…"
+  },
+  "login": {
+    "title": "登录 bridge",
+    "unconfigured": "config.json 必须写明 ward（issuer）、bridge 在 ward 中的应用（client_id）和至少一个服务（services）。详见 bridge 的 README。"
+  },
+  "noAccess": {
+    "title": "没有访问权限",
+    "description": "你已登录，但没有任何服务允许这个账号进入控制台。请让 ward 的管理员在 bridge 的应用里给它一个角色，例如 till.viewer；或者退出后换一个账号。"
+  },
+  "services": {
+    "unreachable": "无法连接。",
+    "refusesToken": "它不接受这次登录：它在 ward 中的控制台应用可能与 bridge 的不同。",
+    "forbidden": "这个账号没有权限。",
+    "answered": "它返回了错误（{{status}}）。",
+    "sessionOver": "登录已过期，请重新登录。",
+    "failing": "没有正常响应：{{reason}}",
+    "apart": "登录 {{name}}",
+    "apartHint": "这个服务的管理员在 ward 中有单独的应用。",
+    "signIn": "登录",
+    "ward": {
+      "name": "用户",
+      "about": "账号、登录、组织和机器身份"
+    },
+    "bell": {
+      "name": "通知",
+      "about": "通知、模板和渠道"
+    },
+    "till": {
+      "name": "支付",
+      "about": "支付、余额、订阅和账本"
+    },
+    "mast": {
+      "name": "开关",
+      "about": "功能开关、实验和事件"
+    },
+    "crate": {
+      "name": "文件",
+      "about": "上传的文件和存储"
+    },
+    "murmur": {
+      "name": "动态",
+      "about": "动态、评论和举报"
+    },
+    "lark": {
+      "name": "聊天",
+      "about": "群组和被举报的消息"
+    },
+    "quay": {
+      "name": "网关",
+      "about": "API 网关的路由和集群"
+    },
+    "weir": {
+      "name": "模型",
+      "about": "模型网关：供应商、密钥和用量"
+    },
+    "coffer": {
+      "name": "凭证",
+      "about": "给 agent 用的凭证、授权和审批"
+    }
+  }
+}

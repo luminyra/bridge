@@ -1,0 +1,47 @@
+import { call, CallError } from "./call";
+import type { Config } from "./config";
+import type { Ask } from "./people";
+
+// What bridge asks of ward for itself: the apps there are, and their users.
+
+export interface App {
+  appId: string;
+  name: string;
+  createTime: string;
+  // poolId is the same in the apps that share their users.
+  poolId: string;
+  // iconUrl is of the app's icon, or empty without one.
+  iconUrl: string;
+}
+
+export interface User {
+  userId: string;
+  displayName: string;
+  username: string;
+  email: string;
+  emailVerified: boolean;
+  phone: string;
+  phoneVerified: boolean;
+  disabled: boolean;
+  createTime: string;
+}
+
+const enc = encodeURIComponent;
+
+export const apps = (config: Config) => call<{ apps?: App[] }>(config, "ward", "/v1/apps").then((r) => [...(r.apps ?? [])].sort((a, b) => a.createTime.localeCompare(b.createTime) || a.appId.localeCompare(b.appId)));
+
+export const user = (config: Config, app: string, id: string) => call<User>(config, "ward", `/v1/apps/${enc(app)}/users/${enc(id)}`);
+
+// find looks a user of an app up by their whole email address, username or
+// phone number, which is how ward finds them, compared ignoring case.
+export const find = (config: Config, app: string, identifier: string) => call<{ users?: User[] }>(config, "ward", `/v1/apps/${enc(app)}/users`, { identifier }).then((r) => r.users ?? []);
+
+// asking finds users for lib/people. An ID that ward does not know is nobody.
+export const asking = (config: Config): Ask => ({
+  byID: (app, id) =>
+    user(config, app, id).catch((e: unknown) => {
+      if (e instanceof CallError && (e.status === 404 || e.status === 400)) return null;
+      throw e;
+    }),
+  bySignIn: (app, identifier) => find(config, app, identifier),
+});

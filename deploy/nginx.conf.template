@@ -1,0 +1,40 @@
+# The official nginx image renders this template with envsubst at start,
+# into its http block.
+map $uri $bridge_cache {
+    default         "no-cache";
+    ~^/assets/      "public, max-age=31536000, immutable";
+    /config.json    "no-store";
+}
+
+# A reverse proxy in front may have ended TLS.
+map $http_x_forwarded_proto $bridge_scheme {
+    default $scheme;
+    https   https;
+}
+
+include /etc/nginx/bridge-upstreams.conf;
+
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    # The console APIs of the services, each under /api/<service>/, as
+    # services.envsh wrote them. Nothing else of a service is reached.
+    include /etc/nginx/bridge-services.conf;
+    location /api/ {
+        return 404;
+    }
+
+    # Keep the console to itself: no framing, no script or style from
+    # elsewhere, no referrer, and calls only to its origin and ward (signing in
+    # and out are navigations, which connect-src does not cover).
+    location / {
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: https://images.luminyra.dev ${WARD_ORIGIN}; style-src 'self'; script-src 'self'; connect-src 'self' ${WARD_ORIGIN}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Cache-Control $bridge_cache always;
+        try_files $uri /index.html;
+    }
+}

@@ -1,0 +1,22 @@
+// Every service that bridge knows, and how to reach its console's API: under
+// is the part of its paths that bridge calls, which its nginx passes on and
+// nothing else (deploy/services.envsh has the same list), and who a light
+// request that is refused with 403 to whoever may not use the console. ward
+// tells anyone who they are, and its operators alone what apps there are. This
+// file is read by Node too, for the dev server and the tests.
+export const places = {
+  ward: { under: "/v1/", who: "/v1/apps" },
+  bell: { under: "/v1/admin/", who: "/v1/admin/operator" },
+  till: { under: "/v1/", who: "/v1/me" },
+  mast: { under: "/v1/", who: "/v1/me" },
+  crate: { under: "/v1/admin/", who: "/v1/admin/operator" },
+  murmur: { under: "/v1/admin/", who: "/v1/admin/operator" },
+  lark: { under: "/v1/admin/", who: "/v1/admin/operator" },
+  quay: { under: "/v1/", who: "/v1/me" },
+  weir: { under: "/weir/v1/", who: "/weir/v1/me" },
+  coffer: { under: "/v1/", who: "/v1/me" },
+} as const;
+
+export type Name = keyof typeof places;
+
+export const names = Object.keys(places) as Name[];
