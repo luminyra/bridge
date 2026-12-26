@@ -7,7 +7,7 @@ import { defineConfig } from "vite";
 
 import { names } from "./src/places.ts";
 
-// bridge is a static site in dist/. `pnpm dev` passes /api/<service>/ on to
+// deck is a static site in dist/. `pnpm dev` passes /api/<service>/ on to
 // the service that <SERVICE>_SERVER names, as deploy/ does, and reads
 // public/config.json, which is not in git.
 const proxy = Object.fromEntries(

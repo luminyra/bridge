@@ -4,7 +4,7 @@ import { type Connect, type Plugin, runnerImport } from "vite";
 
 import type { Name } from "../src/places.ts";
 
-// mock serves bridge over made-up data: config.json, a ward that lets everyone
+// mock serves deck over made-up data: config.json, a ward that lets everyone
 // in at once, and each service's API from the look/mock.ts of its console.
 // ward's has what ward tells anyone of its apps, too.
 //
@@ -109,7 +109,7 @@ export async function mock(): Promise<Plugin> {
     api(req, res, next);
   };
   return {
-    name: "bridge-mock",
+    name: "deck-mock",
     configureServer: (server) => void server.middlewares.use(handle),
     configurePreviewServer: (server) => void server.middlewares.use(handle),
   };

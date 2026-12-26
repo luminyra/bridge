@@ -7,7 +7,7 @@ import { useApps } from "@/context/apps";
 import { useServices, useWard } from "@/context/services";
 import { useGo } from "@/hooks/use-go";
 
-// useRows are bridge's rows in every command menu, its own and the consoles':
+// useRows are deck's rows in every command menu, its own and the consoles':
 // its pages, the services, a user by what was typed, and the apps to pick.
 export function useRows(): (typed: string) => HostRows[] {
   const { t } = useTranslation();

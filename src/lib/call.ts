@@ -17,7 +17,7 @@ export class CallError extends Error {
   }
 }
 
-// call reads something of a service that bridge asks for itself, without the
+// call reads something of a service that deck asks for itself, without the
 // service's console: who the operator is there, and ward's apps and users. A
 // token that is refused is renewed once, as it may have been revoked.
 export async function call<T>(config: Config, name: Name, path: string, query: Record<string, string> = {}): Promise<T> {

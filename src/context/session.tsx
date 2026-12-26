@@ -3,7 +3,7 @@ import { createContext, useContext } from "react";
 import type { Config } from "@/lib/config";
 import type { Name } from "@/places";
 
-// Session is the operator signed in at ward, to bridge's app there.
+// Session is the operator signed in at ward, to deck's app there.
 export interface Session {
   config: Config;
   // refused is a service whose own sign-in just failed, and why.

@@ -28,7 +28,7 @@ const returned = callback();
 
 // App reads config.json, finishes a sign-in at ward and shows the console.
 // Whoever is not signed in goes to ward's login page at once; a page of
-// bridge's own shows only when that did not work. What somebody may do is
+// deck's own shows only when that did not work. What somebody may do is
 // each service's to say (context/services).
 export function App() {
   const { t } = useTranslation();
@@ -49,7 +49,7 @@ export function App() {
     retry: false,
   });
   const login = useMutation({ mutationKey: ["me", "ward"], gcTime: 0, meta: { inline: true }, mutationFn: () => main.signIn(providerOf(config.data!, "ward")) });
-  // over is a session that ended while the page was open; halted keeps bridge
+  // over is a session that ended while the page was open; halted keeps deck
   // from going to ward by itself.
   const [over, setOver] = useState(false);
   const [halted, setHalted] = useState(false);

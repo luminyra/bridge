@@ -198,8 +198,8 @@ importers:
         specifier: 7.0.18
         version: 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
       '@luminyra/console':
-        specifier: github:luminyra/theme#92332f5fad221f38c4ce703d8fcf95c0efbf8cec&path:/console
-        version: https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+        specifier: github:luminyra/theme#e78eedc270e132f701f59449feaa5a7bcf0de34e&path:/console
+        version: https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -210,8 +210,8 @@ importers:
         specifier: 9.3.1
         version: 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       bell-console:
-        specifier: github:luminyra/bell#4af69d09908cb2945a1923b98de26727c3a6a3a9&path:/web
-        version: https://codeload.github.com/luminyra/bell/tar.gz/4af69d09908cb2945a1923b98de26727c3a6a3a9#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
+        specifier: github:luminyra/bell#d34e1edb5631bd12e2819ae7795f985d95cb46b3&path:/web
+        version: https://codeload.github.com/luminyra/bell/tar.gz/d34e1edb5631bd12e2819ae7795f985d95cb46b3#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -222,11 +222,11 @@ importers:
         specifier: 0.5.2
         version: 0.5.2
       coffer-console:
-        specifier: github:luminyra/coffer#c1eaaf685c4f873f1760f8cbee370d580642e87e&path:/web
-        version: https://codeload.github.com/luminyra/coffer/tar.gz/c1eaaf685c4f873f1760f8cbee370d580642e87e#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2)
+        specifier: github:luminyra/coffer#2546ac810b3325f2fd80ec709841736b2084a73a&path:/web
+        version: https://codeload.github.com/luminyra/coffer/tar.gz/2546ac810b3325f2fd80ec709841736b2084a73a#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2)
       crate-console:
-        specifier: github:luminyra/crate#6c48c016499fdfbcad1f1883dc03bcd52bcb924d&path:/web
-        version: https://codeload.github.com/luminyra/crate/tar.gz/6c48c016499fdfbcad1f1883dc03bcd52bcb924d#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
+        specifier: github:luminyra/crate#90fb39c1a0384cda351d5c469c1579db7ec7f761&path:/web
+        version: https://codeload.github.com/luminyra/crate/tar.gz/90fb39c1a0384cda351d5c469c1579db7ec7f761#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
       i18next:
         specifier: 27.2.13
         version: 27.2.13(typescript@7.0.2)
@@ -234,23 +234,23 @@ importers:
         specifier: 8.3.1
         version: 8.3.1
       lark-console:
-        specifier: github:luminyra/lark#1cb0de829aa9cf5d6c97d52257f4832ebd8972fb&path:/web
-        version: https://codeload.github.com/luminyra/lark/tar.gz/1cb0de829aa9cf5d6c97d52257f4832ebd8972fb#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
+        specifier: github:luminyra/lark#fe9bd200e6150bf2fb9e399f4d666d4dfdc85d07&path:/web
+        version: https://codeload.github.com/luminyra/lark/tar.gz/fe9bd200e6150bf2fb9e399f4d666d4dfdc85d07#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
       lucide-react:
         specifier: 1.93.0
         version: 1.93.0(@types/react@19.3.3)(react@19.3.1)
       mast-console:
-        specifier: github:luminyra/mast#3359aa77bb096e8c4cbec02a53263a593584a1c9&path:/web
-        version: https://codeload.github.com/luminyra/mast/tar.gz/3359aa77bb096e8c4cbec02a53263a593584a1c9#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2)
+        specifier: github:luminyra/mast#b375d04ac0737c9e8941f3451e1da198ec4538eb&path:/web
+        version: https://codeload.github.com/luminyra/mast/tar.gz/b375d04ac0737c9e8941f3451e1da198ec4538eb#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2)
       motion:
         specifier: 15.0.3
         version: 15.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       murmur-console:
-        specifier: github:luminyra/murmur#93377c48d659e1f8729be5943c765f49fe794eec&path:/web
-        version: https://codeload.github.com/luminyra/murmur/tar.gz/93377c48d659e1f8729be5943c765f49fe794eec#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
+        specifier: github:luminyra/murmur#16f4a29182aa30c69a0ba0af5ba53659421a0f51&path:/web
+        version: https://codeload.github.com/luminyra/murmur/tar.gz/16f4a29182aa30c69a0ba0af5ba53659421a0f51#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
       quay-console:
-        specifier: github:luminyra/quay#1594d4ed8d58eacde918a0bfdbb8ee79e9e920c9&path:/web
-        version: https://codeload.github.com/luminyra/quay/tar.gz/1594d4ed8d58eacde918a0bfdbb8ee79e9e920c9#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2)
+        specifier: github:luminyra/quay#9a101aa87cabaaf7089a05df6eb6f33962daab38&path:/web
+        version: https://codeload.github.com/luminyra/quay/tar.gz/9a101aa87cabaaf7089a05df6eb6f33962daab38#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -273,24 +273,24 @@ importers:
         specifier: 2.0.8
         version: 2.0.8(patch_hash=b4a73b9f86099bbf162746a2eae4d41ce2f8c48839606a367b971126deb1afcf)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       till-console:
-        specifier: github:luminyra/till#a81f4dd5ffc1761d1dbdb08d2b2972ce6a30a015&path:/web
-        version: https://codeload.github.com/luminyra/till/tar.gz/a81f4dd5ffc1761d1dbdb08d2b2972ce6a30a015#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
+        specifier: github:luminyra/till#f3e75bccc269025eb1edf423b5788104a462df34&path:/web
+        version: https://codeload.github.com/luminyra/till/tar.gz/f3e75bccc269025eb1edf423b5788104a462df34#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2)
       tw-animate-css:
         specifier: 1.5.0
         version: 1.5.0
       ward-console:
-        specifier: github:luminyra/ward#a839ae0c7110bf3d72143e988a965c24939d48f5&path:/web
-        version: https://codeload.github.com/luminyra/ward/tar.gz/a839ae0c7110bf3d72143e988a965c24939d48f5#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2)
+        specifier: github:luminyra/ward#567705ddecf0157ec12db5aee4d412e478097893&path:/web
+        version: https://codeload.github.com/luminyra/ward/tar.gz/567705ddecf0157ec12db5aee4d412e478097893#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2)
       weir-console:
-        specifier: github:luminyra/weir#5bb23657252008f9918b359276a0365fdd50414f&path:/web
-        version: https://codeload.github.com/luminyra/weir/tar.gz/5bb23657252008f9918b359276a0365fdd50414f#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2)
+        specifier: github:luminyra/weir#a8c4d4570b202df8fe50492f3441cdf704b74896&path:/web
+        version: https://codeload.github.com/luminyra/weir/tar.gz/a8c4d4570b202df8fe50492f3441cdf704b74896#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2)
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
       '@luminyra/theme':
-        specifier: github:luminyra/theme#92332f5fad221f38c4ce703d8fcf95c0efbf8cec
-        version: https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec(tailwindcss@4.3.5)
+        specifier: github:luminyra/theme#e78eedc270e132f701f59449feaa5a7bcf0de34e
+        version: https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e(tailwindcss@4.3.5)
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0))
@@ -615,8 +615,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console':
-    resolution: {gitHosted: true, integrity: sha512-sdSEafXMbawAdIPeFDeGBNmsIC9vLMaCyp/ayaFtVXiQ4vxUoSCFMTwXAlGvILGDCb4Ef0suZe1t63+q+jZPDA==, path: /console, tarball: https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec}
+  '@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console':
+    resolution: {gitHosted: true, integrity: sha512-h5G9AH7nrwdlmpKhmJPtQ4kQMcVw7qK1BA9OiGxGkVFLfkQHb5Ta+fHyuMYWAyZNS7eRJzDuiERKxMcebRIqYg==, path: /console, tarball: https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e}
     version: 0.1.0
     peerDependencies:
       '@base-ui/react': ^1.9.0
@@ -647,8 +647,8 @@ packages:
       tailwindcss:
         optional: true
 
-  '@luminyra/theme@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec':
-    resolution: {gitHosted: true, integrity: sha512-sdSEafXMbawAdIPeFDeGBNmsIC9vLMaCyp/ayaFtVXiQ4vxUoSCFMTwXAlGvILGDCb4Ef0suZe1t63+q+jZPDA==, tarball: https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec}
+  '@luminyra/theme@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e':
+    resolution: {gitHosted: true, integrity: sha512-h5G9AH7nrwdlmpKhmJPtQ4kQMcVw7qK1BA9OiGxGkVFLfkQHb5Ta+fHyuMYWAyZNS7eRJzDuiERKxMcebRIqYg==, tarball: https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e}
     version: 0.1.0
     peerDependencies:
       tailwindcss: '>=4.3.0'
@@ -1483,8 +1483,8 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  bell-console@https://codeload.github.com/luminyra/bell/tar.gz/4af69d09908cb2945a1923b98de26727c3a6a3a9#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-j4jpRVlxHLULDB+ZzmvK7/quMCtAW1mvPPsuS5HKDe1j3hPbOYKjMJw/hwr2ETXbLKexaWoo4CcTSEi2c8v/FQ==, path: /web, tarball: https://codeload.github.com/luminyra/bell/tar.gz/4af69d09908cb2945a1923b98de26727c3a6a3a9}
+  bell-console@https://codeload.github.com/luminyra/bell/tar.gz/d34e1edb5631bd12e2819ae7795f985d95cb46b3#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-wmW+hAJr+RAipo+sQBto6x2rJpNNYgq+1FVHjF2YG6oyofP7QNd7IOFb02pYR7kAQ/9WsTBgywG53zCWESFNng==, path: /web, tarball: https://codeload.github.com/luminyra/bell/tar.gz/d34e1edb5631bd12e2819ae7795f985d95cb46b3}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -1547,8 +1547,8 @@ packages:
   code-block-writer@13.0.3:
     resolution: {integrity: sha512-Oofo0pq3IKnsFtuHqSF7TqBfr71aeyZDVJ0HpmqB7FBM2qEigL0iPONSCZSO9pE9dZTAxANe5XHG9Uy0YMv8cg==}
 
-  coffer-console@https://codeload.github.com/luminyra/coffer/tar.gz/c1eaaf685c4f873f1760f8cbee370d580642e87e#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-M08t5+zZclm96K35WfjhfpGaVjdJclm3COuRhLct0XEuWcDyRHbICegicFPhi+tRrlAbY+eLepC+ZrzZDY7DcQ==, path: /web, tarball: https://codeload.github.com/luminyra/coffer/tar.gz/c1eaaf685c4f873f1760f8cbee370d580642e87e}
+  coffer-console@https://codeload.github.com/luminyra/coffer/tar.gz/2546ac810b3325f2fd80ec709841736b2084a73a#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-OXndBRvm8Tx9x2P1i2MX+Wfn2g/ihe5Y/5SHGSKRy2bKFJfoZ9M15CVFLPD9LmBaiemqDCVkdoDzUigRn5JVnw==, path: /web, tarball: https://codeload.github.com/luminyra/coffer/tar.gz/2546ac810b3325f2fd80ec709841736b2084a73a}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -1571,8 +1571,8 @@ packages:
   cookie-es@3.1.1:
     resolution: {integrity: sha512-UaXxwISYJPTr9hwQxMFYZ7kNhSXboMXP+Z3TRX6f1/NyaGPfuNUZOWP1pUEb75B2HjfklIYLVRfWiFZJyC6Npg==}
 
-  crate-console@https://codeload.github.com/luminyra/crate/tar.gz/6c48c016499fdfbcad1f1883dc03bcd52bcb924d#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-AWZpUQvo4+mVSFF3GlMCjZAAIYB7sfP4hIE0ZYSiMQsil/lYtExGhcenrxFbnuJHEN8a7BFn3oLEhaQJqfGyNg==, path: /web, tarball: https://codeload.github.com/luminyra/crate/tar.gz/6c48c016499fdfbcad1f1883dc03bcd52bcb924d}
+  crate-console@https://codeload.github.com/luminyra/crate/tar.gz/90fb39c1a0384cda351d5c469c1579db7ec7f761#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-G8HYerwt4PLFjNDV3CB7yQavrfmmhu6GmzP6wmkyDC15jdGvS1bozha4socCiHlJGoxwksL3/OtQpni363YRjQ==, path: /web, tarball: https://codeload.github.com/luminyra/crate/tar.gz/90fb39c1a0384cda351d5c469c1579db7ec7f761}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -1984,8 +1984,8 @@ packages:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
     engines: {node: '>=6'}
 
-  lark-console@https://codeload.github.com/luminyra/lark/tar.gz/1cb0de829aa9cf5d6c97d52257f4832ebd8972fb#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-5fZ7YQZAAZsmkRbybdUbNsl58Zt3PaQ9wHhFh/x11gRDeqKZY8VIPjseIra+SorGYwuloebvpm64FUR4jmaopw==, path: /web, tarball: https://codeload.github.com/luminyra/lark/tar.gz/1cb0de829aa9cf5d6c97d52257f4832ebd8972fb}
+  lark-console@https://codeload.github.com/luminyra/lark/tar.gz/fe9bd200e6150bf2fb9e399f4d666d4dfdc85d07#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-pR0PrhXFUBP1fxRkpXlLjGwaoIvz6Z6Z7/ZCCGHWDK0BD2LlklSyF2be4kxdw2lPc0skjFS6tf2h5lvfrfB6og==, path: /web, tarball: https://codeload.github.com/luminyra/lark/tar.gz/fe9bd200e6150bf2fb9e399f4d666d4dfdc85d07}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -2087,8 +2087,8 @@ packages:
   magic-string@1.5.3:
     resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
 
-  mast-console@https://codeload.github.com/luminyra/mast/tar.gz/3359aa77bb096e8c4cbec02a53263a593584a1c9#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-sg0zWxhMAiSWp7Le6hU3sgV8nRrH/vNfOeTR7JeeKCRUapnMmh34kPYrvlu/+78gkcMpQQFcoXCK66H1VxlzIg==, path: /web, tarball: https://codeload.github.com/luminyra/mast/tar.gz/3359aa77bb096e8c4cbec02a53263a593584a1c9}
+  mast-console@https://codeload.github.com/luminyra/mast/tar.gz/b375d04ac0737c9e8941f3451e1da198ec4538eb#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-SDRfmpQZdF3Mg+fk7mK4npBWT19KIvQSNtmQ8a2/hETyUqa1vxXw1iBG+X1E4hYvcQd8fo8QzCtgsYZ0BVtqXw==, path: /web, tarball: https://codeload.github.com/luminyra/mast/tar.gz/b375d04ac0737c9e8941f3451e1da198ec4538eb}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -2146,8 +2146,8 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  murmur-console@https://codeload.github.com/luminyra/murmur/tar.gz/93377c48d659e1f8729be5943c765f49fe794eec#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-BxXVyIfuxxMHdeh3aXB2cv+h5Azbe230nfMHWW0HCWdknZZnyxCjJZq2tGb1ZsIRQPTrD0E/cW7TTxd6M3GU5g==, path: /web, tarball: https://codeload.github.com/luminyra/murmur/tar.gz/93377c48d659e1f8729be5943c765f49fe794eec}
+  murmur-console@https://codeload.github.com/luminyra/murmur/tar.gz/16f4a29182aa30c69a0ba0af5ba53659421a0f51#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-WGZYXnkLUiCm9qaYYULBA2vphW6DmQ0jiMh4yI7KXX3Lk9F1PmVt/XoFh9T5V8bd7WhRPmySiu0V9X1W/RoJ8g==, path: /web, tarball: https://codeload.github.com/luminyra/murmur/tar.gz/16f4a29182aa30c69a0ba0af5ba53659421a0f51}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -2288,8 +2288,8 @@ packages:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
     engines: {node: '>= 6'}
 
-  quay-console@https://codeload.github.com/luminyra/quay/tar.gz/1594d4ed8d58eacde918a0bfdbb8ee79e9e920c9#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-TXKq7OkagQoPN/24OOUKxiA4xJmR3T/L9XFECcgLOTW2yJapBDLUJ5Rsp9Ne4qOeecB3Gju8xr51/NwgjsYcWw==, path: /web, tarball: https://codeload.github.com/luminyra/quay/tar.gz/1594d4ed8d58eacde918a0bfdbb8ee79e9e920c9}
+  quay-console@https://codeload.github.com/luminyra/quay/tar.gz/9a101aa87cabaaf7089a05df6eb6f33962daab38#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-9CImAEFd7L4QBdYjFiBsvda/LL7FBekpHdltXQm1BzvDRCa7leiQ5mLI7SeDstxY8ivooYbX7xE9ORbF3yUWzA==, path: /web, tarball: https://codeload.github.com/luminyra/quay/tar.gz/9a101aa87cabaaf7089a05df6eb6f33962daab38}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -2559,8 +2559,8 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  till-console@https://codeload.github.com/luminyra/till/tar.gz/a81f4dd5ffc1761d1dbdb08d2b2972ce6a30a015#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-6Q26duAIqCQLOgqxtFzEp9YP3fN1AIKGrLUNobSqbSjurnew09t6bJfda2YDm4dSKHnYL0kHATpTpRyMISYZXw==, path: /web, tarball: https://codeload.github.com/luminyra/till/tar.gz/a81f4dd5ffc1761d1dbdb08d2b2972ce6a30a015}
+  till-console@https://codeload.github.com/luminyra/till/tar.gz/f3e75bccc269025eb1edf423b5788104a462df34#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-lMtbeNZ9IDAk27Ndkhiv4GeXt5GFE2Nnj+Fdp22XFzFjYBKaAUscm3R8y3XaOaP8rLt3khlFdcXYWsJLjNoKQA==, path: /web, tarball: https://codeload.github.com/luminyra/till/tar.gz/f3e75bccc269025eb1edf423b5788104a462df34}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -2697,14 +2697,14 @@ packages:
       yaml:
         optional: true
 
-  ward-console@https://codeload.github.com/luminyra/ward/tar.gz/a839ae0c7110bf3d72143e988a965c24939d48f5#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-WZiKcmjnsan/zXt2RgPnLFIwnm391u0cExEZkbyWBM2bmJ9Iu8490GGpy/VVvNLFCMTzfX28L34veXPGGbDtNA==, path: /web, tarball: https://codeload.github.com/luminyra/ward/tar.gz/a839ae0c7110bf3d72143e988a965c24939d48f5}
+  ward-console@https://codeload.github.com/luminyra/ward/tar.gz/567705ddecf0157ec12db5aee4d412e478097893#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-Bv9chWxS5qGRREgfBE/oeolNf8YTGVlmJb0Gisc3HoPSP3UKAzXbugPGOwdEiIfKW9Gw02hipM2+JxJ56dfrwA==, path: /web, tarball: https://codeload.github.com/luminyra/ward/tar.gz/567705ddecf0157ec12db5aee4d412e478097893}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
 
-  weir-console@https://codeload.github.com/luminyra/weir/tar.gz/5bb23657252008f9918b359276a0365fdd50414f#path:/web:
-    resolution: {gitHosted: true, integrity: sha512-C7QOqQ5Q6ZV+Q0onl9NFiVemh3MjsyJgKF9yqMEjfkwxFom+S1FmNMC5BDhOOsP7q9zI0xZ5mciJGjzp96J73Q==, path: /web, tarball: https://codeload.github.com/luminyra/weir/tar.gz/5bb23657252008f9918b359276a0365fdd50414f}
+  weir-console@https://codeload.github.com/luminyra/weir/tar.gz/a8c4d4570b202df8fe50492f3441cdf704b74896#path:/web:
+    resolution: {gitHosted: true, integrity: sha512-/tH94fVk4bVO9Xgsm6Vj2MrV8XwDgjjFHqYdTpuXF4DKmHXmzPjx23Gl1DZ2I9BnCY8I/krd+jqgbQXpZzMDKw==, path: /web, tarball: https://codeload.github.com/luminyra/weir/tar.gz/a8c4d4570b202df8fe50492f3441cdf704b74896}
     version: 0.0.0
     peerDependencies:
       '@luminyra/console': '*'
@@ -3028,7 +3028,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)':
+  '@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -3052,7 +3052,7 @@ snapshots:
       recharts: 3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
       tailwindcss: 4.3.5
 
-  '@luminyra/theme@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec(tailwindcss@4.3.5)':
+  '@luminyra/theme@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e(tailwindcss@4.3.5)':
     optionalDependencies:
       tailwindcss: 4.3.5
 
@@ -3649,12 +3649,12 @@ snapshots:
 
   baseline-browser-mapping@2.11.46: {}
 
-  bell-console@https://codeload.github.com/luminyra/bell/tar.gz/4af69d09908cb2945a1923b98de26727c3a6a3a9#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
+  bell-console@https://codeload.github.com/luminyra/bell/tar.gz/d34e1edb5631bd12e2819ae7795f985d95cb46b3#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3760,12 +3760,12 @@ snapshots:
 
   code-block-writer@13.0.3: {}
 
-  coffer-console@https://codeload.github.com/luminyra/coffer/tar.gz/c1eaaf685c4f873f1760f8cbee370d580642e87e#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2):
+  coffer-console@https://codeload.github.com/luminyra/coffer/tar.gz/2546ac810b3325f2fd80ec709841736b2084a73a#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3835,12 +3835,12 @@ snapshots:
 
   cookie-es@3.1.1: {}
 
-  crate-console@https://codeload.github.com/luminyra/crate/tar.gz/6c48c016499fdfbcad1f1883dc03bcd52bcb924d#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
+  crate-console@https://codeload.github.com/luminyra/crate/tar.gz/90fb39c1a0384cda351d5c469c1579db7ec7f761#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4194,12 +4194,12 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  lark-console@https://codeload.github.com/luminyra/lark/tar.gz/1cb0de829aa9cf5d6c97d52257f4832ebd8972fb#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
+  lark-console@https://codeload.github.com/luminyra/lark/tar.gz/fe9bd200e6150bf2fb9e399f4d666d4dfdc85d07#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4324,12 +4324,12 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  mast-console@https://codeload.github.com/luminyra/mast/tar.gz/3359aa77bb096e8c4cbec02a53263a593584a1c9#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2):
+  mast-console@https://codeload.github.com/luminyra/mast/tar.gz/b375d04ac0737c9e8941f3451e1da198ec4538eb#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4418,12 +4418,12 @@ snapshots:
 
   ms@2.1.3: {}
 
-  murmur-console@https://codeload.github.com/luminyra/murmur/tar.gz/93377c48d659e1f8729be5943c765f49fe794eec#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
+  murmur-console@https://codeload.github.com/luminyra/murmur/tar.gz/16f4a29182aa30c69a0ba0af5ba53659421a0f51#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4607,12 +4607,12 @@ snapshots:
       kleur: 3.0.3
       sisteransi: 1.0.5
 
-  quay-console@https://codeload.github.com/luminyra/quay/tar.gz/1594d4ed8d58eacde918a0bfdbb8ee79e9e920c9#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2):
+  quay-console@https://codeload.github.com/luminyra/quay/tar.gz/9a101aa87cabaaf7089a05df6eb6f33962daab38#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4921,12 +4921,12 @@ snapshots:
 
   tapable@2.3.6: {}
 
-  till-console@https://codeload.github.com/luminyra/till/tar.gz/a81f4dd5ffc1761d1dbdb08d2b2972ce6a30a015#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
+  till-console@https://codeload.github.com/luminyra/till/tar.gz/f3e75bccc269025eb1edf423b5788104a462df34#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(react-is@19.3.1)(redux@5.0.1)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -5096,12 +5096,12 @@ snapshots:
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
 
-  ward-console@https://codeload.github.com/luminyra/ward/tar.gz/a839ae0c7110bf3d72143e988a965c24939d48f5#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2):
+  ward-console@https://codeload.github.com/luminyra/ward/tar.gz/567705ddecf0157ec12db5aee4d412e478097893#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -5150,12 +5150,12 @@ snapshots:
       - vest
       - yup
 
-  weir-console@https://codeload.github.com/luminyra/weir/tar.gz/5bb23657252008f9918b359276a0365fdd50414f#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2):
+  weir-console@https://codeload.github.com/luminyra/weir/tar.gz/a8c4d4570b202df8fe50492f3441cdf704b74896#path:/web(@date-fns/tz@1.5.0)(@luminyra/console@https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078))(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(date-fns@4.4.0)(redux@5.0.1)(typescript@7.0.2):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/ibm-plex-sans': 5.3.1
       '@hookform/resolvers': 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/92332f5fad221f38c4ce703d8fcf95c0efbf8cec#path:/console(ad93993090c87415ddd8f4cc77735078)
+      '@luminyra/console': https://codeload.github.com/luminyra/theme/tar.gz/e78eedc270e132f701f59449feaa5a7bcf0de34e#path:/console(ad93993090c87415ddd8f4cc77735078)
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

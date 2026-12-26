@@ -16,7 +16,7 @@ import { serviceOf } from "@/router";
 // AppSidebar is the way around: at the left a rail with an entry for each
 // service, those about the picked app over those about the platform, and
 // beside it the pages of the service that is open, which its console lists in
-// panel, or bridge's own.
+// panel, or deck's own.
 export function AppSidebar({ panel }: { panel: (at: HTMLElement | null) => void }) {
   const { t } = useTranslation();
   const pathname = useLocation({ select: (l) => l.pathname });
@@ -33,7 +33,7 @@ export function AppSidebar({ panel }: { panel: (at: HTMLElement | null) => void 
     <SidebarRoot collapsible="icon" role="navigation">
       <div className="flex min-h-0 flex-1">
         <div className="no-scrollbar flex w-18 shrink-0 flex-col items-center overflow-y-auto border-r group-data-[collapsible=icon]:border-r-0">
-          <Link to="/" aria-label="bridge" className="grid h-14 w-full shrink-0 place-items-center border-b outline-sidebar-ring -outline-offset-2 focus-visible:outline-2">
+          <Link to="/" aria-label="deck" className="grid h-14 w-full shrink-0 place-items-center border-b outline-sidebar-ring -outline-offset-2 focus-visible:outline-2">
             <Logo className="size-8" />
           </Link>
           <ul className="flex w-full flex-col items-center gap-1 py-2.5">
@@ -48,7 +48,7 @@ export function AppSidebar({ panel }: { panel: (at: HTMLElement | null) => void 
         </div>
         <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
           <div className="flex h-14 shrink-0 flex-col justify-center border-b px-5">
-            <span className="truncate text-base leading-tight font-semibold">{service ? t(`services.${service.name}.name`) : "bridge"}</span>
+            <span className="truncate text-base leading-tight font-semibold">{service ? t(`services.${service.name}.name`) : "deck"}</span>
             <span className="truncate text-xs text-sidebar-muted">{service ? service.name : t("nav.tagline")}</span>
           </div>
           <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-4">

@@ -1,6 +1,6 @@
 {
   "nav": {
-    "tagline": "all services",
+    "tagline": "one console for all services",
     "home": "Home",
     "homeHint": "Every service at a glance",
     "services": "Services",
@@ -48,16 +48,16 @@
     "what": "A page, a service, an app or a user…"
   },
   "login": {
-    "title": "Sign in to bridge",
-    "unconfigured": "config.json must name ward (issuer), bridge's app there (client_id) and at least one service (services). See bridge's README."
+    "title": "Sign in to deck",
+    "unconfigured": "config.json must name ward (issuer), deck's app there (client_id) and at least one service (services). See deck's README."
   },
   "noAccess": {
     "title": "You have no access",
-    "description": "You are signed in, but none of the services lets this account into its console. Ask an operator of ward for a role in bridge's app, such as till.viewer, or sign out and use another account."
+    "description": "You are signed in, but none of the services lets this account into its console. Ask an operator of ward for a role in deck's app, such as till.viewer, or sign out and use another account."
   },
   "services": {
     "unreachable": "It could not be reached.",
-    "refusesToken": "It does not accept this sign-in: its console app in ward may be another than bridge's.",
+    "refusesToken": "It does not accept this sign-in: its console app in ward may be another than deck's.",
     "forbidden": "This account may not do this.",
     "answered": "It answered with an error ({{status}}).",
     "sessionOver": "The session has ended. Sign in again.",

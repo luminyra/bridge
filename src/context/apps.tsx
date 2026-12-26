@@ -12,7 +12,7 @@ import { unsaved } from "@/router";
 // The app that the pages are about, "" for every app, is picked here and kept
 // in the browser.
 
-const key = "bridge.app";
+const key = "deck.app";
 
 export interface Apps {
   // list is every app, by age; ward has them, or the services that the

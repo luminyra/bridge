@@ -2,7 +2,7 @@ import { call, CallError } from "./call";
 import type { Config } from "./config";
 import type { Ask } from "./people";
 
-// What bridge asks of ward for itself: the apps there are, and their users.
+// What deck asks of ward for itself: the apps there are, and their users.
 
 export interface App {
   appId: string;

@@ -5,7 +5,7 @@
 # <SERVICE>_SERVER is not set is not there.
 set -eu
 : "${WARD_ISSUER:?name the issuer of ward, such as https://auth.example.com}"
-: "${BRIDGE_APP:?name the app of bridge in ward}"
+: "${DECK_APP:?name the app of deck in ward}"
 
 # plain refuses what could end a string of JSON or a directive of nginx.
 plain() {
@@ -14,16 +14,16 @@ plain() {
     esac
 }
 plain WARD_ISSUER "$WARD_ISSUER"
-plain BRIDGE_APP "$BRIDGE_APP"
+plain DECK_APP "$DECK_APP"
 plain LOOK_DOMAIN "${LOOK_DOMAIN:-}"
 
-routes=/etc/nginx/bridge-services.conf
-upstreams=/etc/nginx/bridge-upstreams.conf
+routes=/etc/nginx/deck-services.conf
+upstreams=/etc/nginx/deck-upstreams.conf
 : > "$routes"
 : > "$upstreams"
 services=
 
-# service adds one: its name, the part of its paths that bridge calls (the
+# service adds one: its name, the part of its paths that deck calls (the
 # same as in src/places.ts), and what nginx names its variables after.
 service() {
     name=$1 under=$2 upper=$3
@@ -42,17 +42,17 @@ service() {
     case "$host" in */*) path=/${host#*/} host=${host%%/*} ;; esac
     at=$host
     case "$host" in *:[0-9]*) ;; *) at=$host:$port ;; esac
-    echo "upstream bridge_$name { server $at; keepalive 8; }" >> "$upstreams"
+    echo "upstream deck_$name { server $at; keepalive 8; }" >> "$upstreams"
     # The path goes on as it was sent, by a variable: nginx would decode the
     # %2F in the name of a model, say. So one that climbs is refused here.
     cat >> "$routes" <<EOF
 location ^~ /api/$name$under {
     if (\$request_uri ~* "^[^?]*(\.|%2e)(\.|%2e)") { return 404; }
     if (\$request_uri !~ "^/api/$name(?<rest_$name>$under.*)\$") { return 404; }
-    proxy_pass ${server%%://*}://bridge_$name$path\$rest_$name;
+    proxy_pass ${server%%://*}://deck_$name$path\$rest_$name;
     proxy_set_header Host $host;
     proxy_ssl_name ${host%:*};
-    include /etc/nginx/bridge-proxy.conf;
+    include /etc/nginx/deck-proxy.conf;
 }
 EOF
     services="$services${services:+,}\"$name\":{\"server\":\"/api/$name/\"${app:+,\"client_id\":\"$app\"}}"
@@ -70,7 +70,7 @@ service weir /weir/v1/ WEIR
 service coffer /v1/ COFFER
 [ -n "$services" ] || { echo "name at least one service, such as TILL_SERVER=http://till:8081" >&2; exit 1; }
 
-printf '{"issuer":"%s","client_id":"%s","look_domain":"%s","services":{%s}}\n' "$WARD_ISSUER" "$BRIDGE_APP" "${LOOK_DOMAIN:-}" "$services" > /usr/share/nginx/html/config.json
+printf '{"issuer":"%s","client_id":"%s","look_domain":"%s","services":{%s}}\n' "$WARD_ISSUER" "$DECK_APP" "${LOOK_DOMAIN:-}" "$services" > /usr/share/nginx/html/config.json
 
 WARD_ORIGIN=$(printf '%s' "$WARD_ISSUER" | sed -nE 's#^(https?://[^/]+).*#\1#p')
 

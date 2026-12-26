@@ -1,5 +1,5 @@
 /*
- * Builds bridge and opens it on the made-up data of look/, under the policy it
+ * Builds deck and opens it on the made-up data of look/, under the policy it
  * is served with: its own pages and a service's, in both languages and schemes
  * and at three widths, through axe; how it stands when services do not answer
  * or refuse; and how the picked app, the links and the search go together with
@@ -58,7 +58,7 @@ let base: string;
 let dist: string;
 before(async () => {
   const configFile = path.join(import.meta.dirname, "../look/vite.config.ts");
-  dist = await mkdtemp(path.join(tmpdir(), "bridge-look-"));
+  dist = await mkdtemp(path.join(tmpdir(), "deck-look-"));
   const options = { configFile, logLevel: "error", build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false } } as const;
   await build(options);
   [browser, server] = await Promise.all([chromium.launch(), preview({ ...options, preview: { port: 0 } })]);
@@ -70,19 +70,19 @@ after(async () => {
   await rm(dist, { recursive: true });
 });
 
-// open is a new browser at a page of bridge, after the sign-in that it does by
+// open is a new browser at a page of deck, after the sign-in that it does by
 // itself, with what went wrong.
 async function open(address: string, look: BrowserContextOptions = {}, state = "", app = "") {
   const context = await browser.newContext({ locale: "en-US", reducedMotion: "reduce", ...look });
   if (state) await context.addCookies([{ name: "look", value: state, url: base }]);
-  if (app) await context.addInitScript((a) => localStorage.getItem("bridge.app") ?? localStorage.setItem("bridge.app", a), app);
+  if (app) await context.addInitScript((a) => localStorage.getItem("deck.app") ?? localStorage.setItem("deck.app", a), app);
   const page = await context.newPage();
   const problems: string[] = [];
   page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/status of [45]/.test(m.text()) && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));
   await page.goto(`${base}/#/${address}`);
   // coffer has a sign-in of its own, which leads through ward.
-  if (address.startsWith("coffer") && state !== "denied") await page.waitForFunction(() => sessionStorage.getItem("bridge.coffer.session") && !location.search);
+  if (address.startsWith("coffer") && state !== "denied") await page.waitForFunction(() => sessionStorage.getItem("deck.coffer.session") && !location.search);
   // What stands in for a page while it loads is a status. A console says who is
   // signed in even when it is slow, so that its page comes, with a title that
   // is seen.
@@ -174,12 +174,12 @@ describe("the services", { concurrency: 3 }, () => {
   test("one with an app of its own is signed in to when it is opened, and not before", async () => {
     const { page, problems, close } = await open("", {}, "apart");
     await card(page, "Payments").getByText("sign-in of its own").waitFor();
-    assert.equal(await page.evaluate(() => sessionStorage.getItem("bridge.till.session")), null);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("deck.till.session")), null);
     await page.getByRole("link", { name: "Open Payments" }).click();
     await page.getByRole("region", { name: "To do" }).waitFor();
     assert.match(page.url(), /#\/till/);
-    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem("bridge.till.session")!).client_id), "look-till");
-    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem("bridge.session")!).client_id), "look");
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem("deck.till.session")!).client_id), "look-till");
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem("deck.session")!).client_id), "look");
     assert.deepEqual(problems, []);
     await close();
   });
@@ -533,7 +533,7 @@ describe("quay", { concurrency: 3 }, () => {
     await card(page, "Gateway").getByRole("link", { name: "All gateways" }).click();
     await page.getByRole("heading", { name: "Gateways", level: 1 }).waitFor();
     assert.equal(await page.getByRole("button", { name: /Pick another/ }).count(), 0);
-    assert.equal(await page.evaluate(() => localStorage.getItem("bridge.app")), notes);
+    assert.equal(await page.evaluate(() => localStorage.getItem("deck.app")), notes);
     assert.deepEqual(problems, []);
     await close();
   });
@@ -589,7 +589,7 @@ describe("weir", { concurrency: 3 }, () => {
     await close();
   });
 
-  test("a new key comes without an address that would lead to bridge", async () => {
+  test("a new key comes without an address that would lead to deck", async () => {
     const { page, close } = await open("weir/me");
     await page.route("**/api/weir/weir/v1/me/keys", (route) => (route.request().method() === "POST" ? route.fulfill({ json: { key: "sk-look" } }) : route.fallback()));
     await page.getByRole("button", { name: "Create key" }).click();
@@ -613,7 +613,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     });
     return asked;
   };
-  const kept = (page: Page, of: string) => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)!) as { access_token: string; client_id: string }, `bridge.${of}`);
+  const kept = (page: Page, of: string) => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)!) as { access_token: string; client_id: string }, `deck.${of}`);
   const switcher = (page: Page, name: string) => page.getByRole("button", { name: `Credentials of: ${name}. Switch` });
 
   test("an organization is picked in its sidebar, and its calls are that one's", async () => {
@@ -630,7 +630,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     const { client_id: machines, access_token } = await kept(page, "coffer.session");
     assert.deepEqual(asked, [[machines, harbor]]);
     assert.equal(access_token, `look.${harbor}`);
-    // bridge's own session, which the other services share, is as it was.
+    // deck's own session, which the other services share, is as it was.
     assert.deepEqual(await kept(page, "session"), main);
     assert.notEqual(main.client_id, machines);
     const sent = page.waitForRequest(/api\/till\/v1\/payments/);
@@ -702,7 +702,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     await close();
   });
 
-  test("its session ends without bridge's, and is begun again", async () => {
+  test("its session ends without deck's, and is begun again", async () => {
     const { page, close } = await open("coffer");
     await switcher(page, "My own").waitFor();
     const main = await kept(page, "session");
@@ -712,7 +712,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     const signIn = page.waitForRequest(/oauth2\/authorize/);
     await page.getByRole("navigation").getByRole("link", { name: "Grants" }).click();
     const machines = new URL((await signIn).url()).searchParams.get("client_id");
-    await page.waitForFunction(() => sessionStorage.getItem("bridge.coffer.session") && !location.search);
+    await page.waitForFunction(() => sessionStorage.getItem("deck.coffer.session") && !location.search);
     assert.equal((await kept(page, "coffer.session")).client_id, machines);
     assert.deepEqual(await kept(page, "session"), main);
     await close();
@@ -727,13 +727,13 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     await page.reload();
     await card(page, "Secrets").getByText("sign-in of its own").waitFor();
     await card(page, "Payments").getByRole("link", { name: "See disputes" }).first().waitFor();
-    assert.equal(await page.evaluate(() => sessionStorage.getItem("bridge.coffer.session")), null);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("deck.coffer.session")), null);
     await close();
   });
 });
 
 describe("going around", { concurrency: 3 }, () => {
-  test("Back leads through bridge and a console as through one", async () => {
+  test("Back leads through deck and a console as through one", async () => {
     const { page, problems, close } = await open("");
     await page.getByRole("link", { name: "See disputes" }).first().click();
     await page.getByRole("heading", { name: "Disputes", level: 1 }).waitFor();
@@ -830,7 +830,7 @@ describe("going around", { concurrency: 3 }, () => {
     await page.route("**/api/till/v1/payments*", (route) => route.fulfill({ status: 401, json: { code: "TILL_UNAUTHENTICATED", message: "expired" } }));
     // The made-up ward gives no refresh token, so there is nothing to renew.
     await page.getByRole("navigation").getByRole("link", { name: "Payments" }).last().click();
-    await page.waitForFunction(() => !sessionStorage.getItem("bridge.session"));
+    await page.waitForFunction(() => !sessionStorage.getItem("deck.session"));
     await close();
   });
 
@@ -841,7 +841,7 @@ describe("going around", { concurrency: 3 }, () => {
     await page.route("**/oauth2/authorize*", (route) => route.abort());
     await page.getByRole("button", { name: /林夏/ }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
-    await page.waitForFunction(() => !sessionStorage.getItem("bridge.session") && !sessionStorage.getItem("bridge.till.session"));
+    await page.waitForFunction(() => !sessionStorage.getItem("deck.session") && !sessionStorage.getItem("deck.till.session"));
     await close();
   });
 });

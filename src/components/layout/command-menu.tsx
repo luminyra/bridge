@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useSession } from "@/context/session";
 import { useRows } from "@/hooks/use-rows";
 
-// CommandMenu is the search on bridge's own pages. A service's console has its
+// CommandMenu is the search on deck's own pages. A service's console has its
 // own, with the same rows under what it finds itself.
 export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   const { t } = useTranslation();

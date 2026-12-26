@@ -6,7 +6,7 @@ import { type Name, names, places } from "./places";
 export interface Service {
   name: Name;
   icon: LucideIcon;
-  // of is what its pages are about: the app picked in bridge, or the platform.
+  // of is what its pages are about: the app picked in deck, or the platform.
   of: "app" | "platform";
   // load brings its console, a chunk of its own. A service without one is not
   // shown.

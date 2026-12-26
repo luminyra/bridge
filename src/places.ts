@@ -1,5 +1,5 @@
-// Every service that bridge knows, and how to reach its console's API: under
-// is the part of its paths that bridge calls, which its nginx passes on and
+// Every service that deck knows, and how to reach its console's API: under
+// is the part of its paths that deck calls, which its nginx passes on and
 // nothing else (deploy/services.envsh has the same list), and who a light
 // request that is refused with 403 to whoever may not use the console. ward
 // tells anyone who they are, and its operators alone what apps there are. The

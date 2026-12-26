@@ -27,7 +27,7 @@ const refused = (e: unknown) => e instanceof CallError && e.status === 403;
 type Who = { who: unknown } | { over: true } | null;
 
 // whoQuery asks a service who the operator is there. What becomes of a session
-// of the service's own says nothing of bridge's: a refusal of it is no 401
+// of the service's own says nothing of deck's: a refusal of it is no 401
 // here, which would sign the operator out of everything.
 const whoQuery = (config: Config, { name, may }: Service, enabled: boolean) =>
   queryOptions({

@@ -1,13 +1,13 @@
 import { type Name, names, places } from "../places.ts";
 
 // Where a service is, and the app of ward's that its operators sign in to,
-// where that is not bridge's or the service has a session of its own there.
+// where that is not deck's or the service has a session of its own there.
 export interface ServiceConfig {
   server: string;
   client_id?: string;
 }
 
-// Config is config.json, beside index.html: the ward to sign in at, bridge's
+// Config is config.json, beside index.html: the ward to sign in at, deck's
 // app there, and the services there are.
 export interface Config {
   issuer: string;
@@ -16,7 +16,7 @@ export interface Config {
 }
 
 // readConfig checks what config.json says. A server is resolved against
-// bridge's own address, so "/api/till/" is on its origin. Services bridge does
+// deck's own address, so "/api/till/" is on its origin. Services deck does
 // not know, as a newer one might, are left out.
 export function readConfig(json: unknown, base: string): Config | null {
   const cfg = (json ?? {}) as Partial<Config>;

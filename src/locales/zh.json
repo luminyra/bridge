@@ -1,6 +1,6 @@
 {
   "nav": {
-    "tagline": "所有服务",
+    "tagline": "统一控制台",
     "home": "首页",
     "homeHint": "一眼看完所有服务",
     "services": "服务",
@@ -48,16 +48,16 @@
     "what": "页面、服务、应用或用户…"
   },
   "login": {
-    "title": "登录 bridge",
-    "unconfigured": "config.json 必须写明 ward（issuer）、bridge 在 ward 中的应用（client_id）和至少一个服务（services）。详见 bridge 的 README。"
+    "title": "登录 deck",
+    "unconfigured": "config.json 必须写明 ward（issuer）、deck 在 ward 中的应用（client_id）和至少一个服务（services）。详见 deck 的 README。"
   },
   "noAccess": {
     "title": "没有访问权限",
-    "description": "你已登录，但没有任何服务允许这个账号进入控制台。请让 ward 的管理员在 bridge 的应用里给它一个角色，例如 till.viewer；或者退出后换一个账号。"
+    "description": "你已登录，但没有任何服务允许这个账号进入控制台。请让 ward 的管理员在 deck 的应用里给它一个角色，例如 till.viewer；或者退出后换一个账号。"
   },
   "services": {
     "unreachable": "无法连接。",
-    "refusesToken": "它不接受这次登录：它在 ward 中的控制台应用可能与 bridge 的不同。",
+    "refusesToken": "它不接受这次登录：它在 ward 中的控制台应用可能与 deck 的不同。",
     "forbidden": "这个账号没有权限。",
     "answered": "它返回了错误（{{status}}）。",
     "sessionOver": "登录已过期，请重新登录。",

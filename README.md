@@ -1,12 +1,10 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/bridge/logo-v5.webp" alt="A red wooden footbridge." width="96" height="96">
+# deck
 
-# bridge
+deck is one web console for all services of the [Luminyra](https://github.com/luminyra) platform. An operator signs in at [ward](https://github.com/luminyra/ward) once, picks an app, and finds its users, payments, notices, files and flags in one place, beside the gateways and credentials of the platform.
 
-bridge is one web console for all services of the [Luminyra](https://github.com/luminyra) platform. An operator signs in at [ward](https://github.com/luminyra/ward) once, picks an app, and finds its users, payments, notices, files and flags in one place, beside the gateways and credentials of the platform.
+<p align="center"><img src="docs/images/home.webp" alt="The first page of deck: the services at the left, and a card for each with its figures and what waits for somebody." width="760"></p>
 
-<p align="center"><img src="https://images.luminyra.dev/luminyra/github/bridge/cover.webp" alt="A red arch spans a stream between two mossy rocks." width="640"></p>
-
-It is a static site and has no server of its own. The pages are those of the services' own consoles, which stay in the services' repositories and go on working by themselves; bridge embeds them. What somebody may do is decided by each service at every call.
+It is a static site and has no server of its own. The pages are those of the services' own consoles, which stay in the services' repositories and go on working by themselves; deck embeds them. What somebody may do is decided by each service at every call.
 
 - **A place for each service.** The rail at the left has the services that are configured, those about the picked app over those about the platform. One that refuses the operator is not shown, and one that does not answer is marked and holds up nothing else.
 - **One app for all pages.** The app picked over the list of pages holds in every service. A link to a page of another app picks that one.
@@ -24,19 +22,17 @@ Node 24 and pnpm, which `package.json` pins:
 
 ```sh
 pnpm install
-pnpm look           # bridge over made-up data: no service has to run
+pnpm look           # deck over made-up data: no service has to run
 ```
-
-<p align="center"><a href="https://images.luminyra.dev/luminyra/github/bridge/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/bridge/demo.webp" alt="bridge shows till to a viewer, hides it when access is refused and marks it unavailable if it does not respond." width="760"></a></p>
 
 ## Configure
 
-`config.json`, beside `index.html`, names ward, bridge's app there and the services:
+`config.json`, beside `index.html`, names ward, deck's app there and the services:
 
 ```json
 {
   "issuer": "https://auth.example.com",
-  "client_id": "<bridge's app>",
+  "client_id": "<deck's app>",
   "look_domain": "example.com",
   "services": {
     "ward": { "server": "/api/ward/" },
@@ -46,16 +42,16 @@ pnpm look           # bridge over made-up data: no service has to run
 }
 ```
 
-- `issuer` is ward's `issuer`, and `client_id` the ID of [bridge's app](#the-app-at-ward).
-- `services` has those that bridge shows, by name. `server` is where the service's console API is: a path on bridge's own origin, which a reverse proxy passes on, as the [image](#deploy) does, or an address, whose service then lists bridge's origin among its CORS origins.
+- `issuer` is ward's `issuer`, and `client_id` the ID of [deck's app](#the-app-at-ward).
+- `services` has those that deck shows, by name. `server` is where the service's console API is: a path on deck's own origin, which a reverse proxy passes on, as the [image](#deploy) does, or an address, whose service then lists deck's origin among its CORS origins.
 - A service's own `client_id` is for one whose operators [sign in to another app](#coffer).
 - `look_domain`, optional, is the domain in which the consoles [share the language, the scheme and the theme color](https://github.com/luminyra/theme/tree/main/console#one-look-in-all-of-a-deployments-consoles).
 
 ### The app at ward
 
-All services take the operators of one ward app, bridge's. It needs:
+All services take the operators of one ward app, deck's. It needs:
 
-- bridge's address, such as `https://bridge.example.com/`, as redirect URI and post-logout redirect URI, and its origin among the allowed origins;
+- deck's address, such as `https://deck.example.com/`, as redirect URI and post-logout redirect URI, and its origin among the allowed origins;
 - no sign-up, and no user who is not an operator.
 
 **Name it in each service** as the app of its console: `console.app` of ward, bell, crate, murmur and lark, `admin.console_app` of till, `auth.console_app` of mast and `ward.app` of quay. weir takes it as one of `ward.apps`. A service has one such app: its own console, where it is still in use, then signs in to the same one, so add that console's address to the app too.
@@ -95,32 +91,32 @@ Finding users, and the list of all apps, need `ward.admin`. Without it the apps 
 
 ### coffer
 
-coffer's managers are users of the app that its machines belong to, which is not bridge's. Name that app as `client_id` of `coffer`, and give it bridge's address and origin as above. bridge signs the operator in to it when they first open coffer. Ward asks nothing then if both apps share their users, and otherwise shows its login page. An app shares another's users from the start or never: `shareUsersWith` is set as the app is created.
+coffer's managers are users of the app that its machines belong to, which is not deck's. Name that app as `client_id` of `coffer`, and give it deck's address and origin as above. deck signs the operator in to it when they first open coffer. Ward asks nothing then if both apps share their users, and otherwise shows its login page. An app shares another's users from the start or never: `shareUsersWith` is set as the app is created.
 
-The session is coffer's alone, also where it is given no `client_id`: a manager switches it between their organizations at the head of coffer's pages, and the other services do not notice. It may end before bridge's, and is then begun again when coffer is opened.
+The session is coffer's alone, also where it is given no `client_id`: a manager switches it between their organizations at the head of coffer's pages, and the other services do not notice. It may end before deck's, and is then begun again when coffer is opened.
 
 ## Deploy
 
-The image serves bridge and passes the services' APIs on:
+The image serves deck and passes the services' APIs on:
 
 ```sh
-docker build -t bridge .
-docker run -p 8080:80 -e WARD_ISSUER=https://auth.example.com -e BRIDGE_APP=<bridge's app> \
-  -e WARD_SERVER=http://ward:8080 -e TILL_SERVER=http://till:8081 bridge
+docker build -t deck .
+docker run -p 8080:80 -e WARD_ISSUER=https://auth.example.com -e DECK_APP=<deck's app> \
+  -e WARD_SERVER=http://ward:8080 -e TILL_SERVER=http://till:8081 deck
 ```
 
 | Variable | Meaning |
 | --- | --- |
-| `WARD_ISSUER`, `BRIDGE_APP` | required: ward's issuer, and bridge's app there |
+| `WARD_ISSUER`, `DECK_APP` | required: ward's issuer, and deck's app there |
 | `<SERVICE>_SERVER` | where the service's console API is, such as `TILL_SERVER`: `http://` or `https://`, with a path if it has one. A service without it is not shown. At least one is needed |
 | `<SERVICE>_APP` | the service's own app at ward, as for `COFFER_APP` |
 | `CRATE_FILES`, `LARK_FILES` | the origins that the files of crate, and the attachments of lark, are served from, with spaces between them, so that pictures show in their pages: the same as of [crate's](https://github.com/luminyra/crate/tree/main/web#deploy) and [lark's](https://github.com/luminyra/lark/tree/main/web#deploy) own consoles |
 | `LOOK_DOMAIN` | `look_domain` |
 
 - **Only the console API is passed on**, under `/api/<service>/`: `/v1/admin/` of bell, crate, murmur and lark, `/weir/v1/` of weir, and `/v1/` of the others. Metrics, webhooks and all other paths answer 404.
-- The `Origin` and `Cookie` headers are dropped on the way, so no service needs CORS for bridge. Tokens travel in `Authorization` alone.
+- The `Origin` and `Cookie` headers are dropped on the way, so no service needs CORS for deck. Tokens travel in `Authorization` alone.
 - **Addresses are resolved as the container starts.** Restart it when a service's name leads elsewhere.
-- Put TLS in front: browsers offer the cryptography that signing in needs to secure origins alone. A service behind bridge sees the proxies in `X-Forwarded-For`; list bridge among its trusted proxies where it has such a setting.
+- Put TLS in front: browsers offer the cryptography that signing in needs to secure origins alone. A service behind deck sees the proxies in `X-Forwarded-For`; list deck among its trusted proxies where it has such a setting.
 
 On another host, upload `dist/` with a `config.json`, pass the same paths on, and set the headers of [`deploy/nginx.conf.template`](deploy/nginx.conf.template).
 
@@ -130,12 +126,12 @@ On another host, upload `dist/` with a `config.json`, pass the same paths on, an
 pnpm look             # over made-up data; the cookie look=till-error shows a till that fails (look/mock.ts)
 pnpm lint && pnpm types:check && pnpm test && pnpm build
 pnpm exec playwright install chromium
-pnpm test:browser     # every page, axe, the policy, and how bridge and the consoles go together; about eight minutes
+pnpm test:browser     # every page, axe, the policy, and how deck and the consoles go together; about eight minutes
 ```
 
 `TILL_SERVER=http://127.0.0.1:8081 pnpm dev` passes `/api/till/` on to a running service. It needs a `public/config.json`, which git ignores.
 
-`src/places.ts` lists the services and the paths bridge calls; `src/services.ts` their icons and consoles; `src/context` who is signed in, which services are open to them and the picked app; and `src/features` bridge's own pages. What the consoles share, the way they are embedded included, is [@luminyra/console](https://github.com/luminyra/theme/tree/main/console).
+`src/places.ts` lists the services and the paths deck calls; `src/services.ts` their icons and consoles; `src/context` who is signed in, which services are open to them and the picked app; and `src/features` deck's own pages. What the consoles share, the way they are embedded included, is [@luminyra/console](https://github.com/luminyra/theme/tree/main/console).
 
 ### Adding a console
 
@@ -146,4 +142,4 @@ All ten services are listed; one without a console here is not shown. Once its c
 3. Import its `bell-console/embed.css` in `src/styles.css`.
 4. Add it to `consoles` in `look/mock.ts`, and its pages to `test/look.browser.ts`.
 
-Every console uses bridge's copy of `@luminyra/console`: when a console needs a newer one, name that commit here too.
+Every console uses deck's copy of `@luminyra/console`: when a console needs a newer one, name that commit here too.

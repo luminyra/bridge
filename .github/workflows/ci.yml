@@ -33,7 +33,7 @@ jobs:
       - run: pnpm build
 
   browser:
-    # Every page of bridge and of the consoles in it, in three parts at once:
+    # Every page of deck and of the consoles in it, in three parts at once:
     # in the light, in the dark, and how all of them go together.
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -64,5 +64,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t bridge .
-      - run: sh test/image.sh bridge
+      - run: docker build -t deck .
+      - run: sh test/image.sh deck

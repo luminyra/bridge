@@ -10,7 +10,7 @@ import { history } from "@/router";
 // PanelContext is where in the sidebar the open console lists its pages.
 export const PanelContext = createContext<HTMLElement | null>(null);
 
-// Embedding is what bridge offers a service's console that it draws.
+// Embedding is what deck offers a service's console that it draws.
 export function Embedding({ name, children }: { name: Name; children: ReactNode }) {
   const { signOut } = useSession();
   const { app, pick } = useApps();
