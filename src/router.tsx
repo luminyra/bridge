@@ -15,10 +15,13 @@ export const history = createHashHistory();
 const root = createRootRoute({ component: Layout, notFoundComponent: NotFound });
 const getParentRoute = () => root;
 
+const apps = createRoute({ getParentRoute, path: "/apps", component: withRecords(lazyRouteComponent(() => import("@/features/apps"), "AppsPage")) });
+
 const people = createRoute({ getParentRoute, path: "/people", validateSearch: z.object({ q: z.coerce.string().optional().catch(undefined) }), component: withRecords(lazyRouteComponent(() => import("@/features/people"), "People")) });
 
 const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/", component: lazyRouteComponent(() => import("@/features/home"), "HomePage") }),
+  apps.addChildren([createRoute({ getParentRoute: () => apps, path: "$app", ...record(lazyRouteComponent(() => import("@/features/apps/app"), "AppPage")) })]),
   people.addChildren([createRoute({ getParentRoute: () => people, path: "$app/$user", ...record(lazyRouteComponent(() => import("@/features/people/person"), "PersonPage")) })]),
   createRoute({ getParentRoute, path: "/$service/$", staticData: { embeds: true }, component: ServicePage }),
 ]);

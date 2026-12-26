@@ -2,7 +2,8 @@ import { call, CallError } from "./call";
 import type { Config } from "./config";
 import type { Ask } from "./people";
 
-// What deck asks of ward for itself: the apps there are, and their users.
+// What deck asks of ward for itself: the apps there are, and their users; and
+// what it has ward do for a new app.
 
 export interface App {
   appId: string;
@@ -45,3 +46,11 @@ export const asking = (config: Config): Ask => ({
     }),
   bySignIn: (app, identifier) => find(config, app, identifier),
 });
+
+// createApp makes an app, with users of its own or those of another.
+export const createApp = (config: Config, name: string, shareUsersWith: string) => call<App>(config, "ward", "/v1/apps", {}, { method: "POST", body: { name, shareUsersWith } });
+
+export const closeSignUp = (config: Config, app: string) => call(config, "ward", `/v1/apps/${enc(app)}:setSignUp`, {}, { method: "POST", body: { identifiers: [] } });
+
+// makeReadKey makes a key of the app that only reads. ward shows it this once.
+export const makeReadKey = (config: Config, app: string) => call<{ secret: string }>(config, "ward", `/v1/apps/${enc(app)}/secretKeys`, {}, { method: "POST", body: { readOnly: true } }).then((r) => r.secret);

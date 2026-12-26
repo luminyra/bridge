@@ -6,6 +6,7 @@
     "services": "服务",
     "pages": {
       "home": "概览",
+      "apps": "应用",
       "people": "查用户"
     }
   },
@@ -16,7 +17,57 @@
     "pick": "切换应用",
     "unsaved": "不保存就切换？",
     "unsavedHint": "你在这个页面的修改还没有保存，切换后会丢失。",
-    "leave": "切换"
+    "leave": "切换",
+    "description": "ward 里的所有应用，以及每个应用开通了哪些服务。",
+    "none": "还没有应用。",
+    "console": "管理员登录用",
+    "consoleHint": "管理员用这个应用登录，所以不为它开通服务：谁拿到它的后端权限，就能把任何人设为管理员。",
+    "unread": "读不到{{name}}的应用：{{reason}}",
+    "nowhere": "还没有开通服务",
+    "standing": {
+      "on": "使用中",
+      "off": "已停用",
+      "broken": "需要处理",
+      "none": "未开通"
+    },
+    "standingOf": "{{name}}：{{standing}}",
+    "unknown": "没有这个应用。",
+    "about": "应用信息",
+    "id": "应用 ID",
+    "atWard": "登录设置",
+    "servicesHint": "这个应用开通了哪些服务。设置由各服务自己保存。",
+    "noServices": "没有对你开放、需要按应用开通的服务。",
+    "settings": "应用设置",
+    "settingsOf": "{{name}}的应用设置",
+    "setUp": "开通服务",
+    "setUpDo": "开通",
+    "pickOne": "请至少选一个。",
+    "keyHint": "所选服务会收到同一把应用在 ward 的只读密钥。密钥由 deck 创建，deck 不保存。",
+    "noKeyHint": "你没有权限创建应用在 ward 的密钥，开通后需要到各服务里另行设置。",
+    "create": "新建应用",
+    "createHint": "应用会建在 ward 里，并在你选的服务中开通。",
+    "created": "应用已创建",
+    "maybeMade": "没有收到 ward 的回应，应用可能已经建好。请先看一下列表再重试。",
+    "users": "用户",
+    "ownUsers": "使用自己的用户",
+    "shareWith": "与 {{name}} 共用用户",
+    "shareHint": "之后不能更改。",
+    "signUp": "开放注册",
+    "signUpHint": "关闭时，只有你添加的用户才能登录。",
+    "settingUp": "正在设置 {{name}}",
+    "progress": {
+      "running": "完成之前请不要关闭这个页面。",
+      "done": "已全部完成。",
+      "failed": "有几步没有成功。重试只会做剩下的部分。"
+    },
+    "steps": {
+      "close": "关闭注册",
+      "makeKey": "在 ward 创建只读密钥",
+      "serve": "开通{{name}}",
+      "giveKey": "为{{name}}设置密钥"
+    },
+    "larkKey": "聊天可以用这把密钥发送推送通知，但无法告诉 ward 哪些设备已经失效。需要的话，请在聊天的应用设置里换成 sk_ 开头的密钥。",
+    "again": "重试"
   },
   "home": {
     "ofAll": "全部应用的情况，以及等人处理的事。",

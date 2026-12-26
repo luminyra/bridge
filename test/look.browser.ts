@@ -29,6 +29,9 @@ const [bookstore, harbor] = ["01a2a202-0000-7000-8000-000000000001", "01a2a202-0
 const names = ["ward", "bell", "till", "mast", "crate", "murmur", "lark", "quay", "weir", "coffer"];
 const pages = [
   "",
+  "apps",
+  `apps/${shop}`,
+  "apps/nobody",
   "people",
   "people?q=zhouyanqiu",
   `people/${shop}/${buyer}`,
@@ -111,7 +114,7 @@ async function sound({ page, problems }: { page: Page; problems: string[] }) {
   // An address of a record opens it over its list, but for whom every
   // service refuses: they are told so, in place of deck.
   const refused = await page.getByRole("heading", { name: /^(You have no access|没有访问权限)$/ }).count();
-  if (!refused && /#\/(people\/[^/]+|till\/(payments|subscriptions|reconciliation|ledger|apps|providers)|quay\/(routes|clusters|providers|revisions)|weir\/(providers|routes|models|applications)|coffer\/(approvals|credentials|invocations))\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
+  if (!refused && /#\/(apps|people\/[^/]+|till\/(payments|subscriptions|reconciliation|ledger|providers)|quay\/(routes|clusters|providers|revisions)|weir\/(providers|routes|models|applications)|coffer\/(approvals|credentials|invocations))\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side");
   assert.equal(await page.locator("h1").count(), 1, "one h1");
   assert.equal(await page.locator("main").count(), 1, "one main");
@@ -250,6 +253,100 @@ describe("the services", { concurrency: 3 }, () => {
   });
 });
 
+describe("the apps", { concurrency: 2 }, () => {
+  const made = "01a2a202-0000-7000-8000-00000000aaaa";
+
+  // changing answers every change that deck makes, and keeps what was sent.
+  async function changing(page: Page, refuse: (path: string) => boolean = () => false) {
+    const sent: [string, unknown][] = [];
+    await page.route("**/api/**", async (route) => {
+      const request = route.request();
+      if (request.method() === "GET") return route.continue();
+      const path = new URL(request.url()).pathname.replace("/api/", "");
+      sent.push([`${request.method()} ${path}`, request.postDataJSON()]);
+      if (refuse(path)) return route.fulfill({ status: 503, json: { detail: "not now" } });
+      if (path === "ward/v1/apps") return route.fulfill({ json: { appId: made, name: "Fresh", createTime: new Date().toISOString(), poolId: "p", iconUrl: "" } });
+      return route.fulfill({ json: path.endsWith("/secretKeys") ? { secret: "rk_look" } : {} });
+    });
+    return sent;
+  }
+
+  test("say in which services each is set up, and lead to its settings there", async () => {
+    const { page, problems, close } = await open("apps");
+    const row = page.getByRole("row").filter({ hasText: "Fieldnotes" });
+    await row.getByText("Payments: Turned off").waitFor();
+    await page.getByRole("link", { name: /山隅书店/ }).click();
+    await page.locator("[data-slot=record]").getByRole("link", { name: "App settings in Payments" }).click();
+    await page.waitForURL((u) => u.hash === `#/till/settings?app=${shop}`);
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  test("a new one is made at ward and set up in the services picked, and trying again does the rest alone", async () => {
+    const { page, problems, close } = await open("apps");
+    let refusing = true;
+    const sent = await changing(page, (path) => refusing && path === "mast/v1/admin/apps");
+    await page.getByRole("button", { name: "Create app" }).click();
+    const form = page.getByRole("dialog", { name: "Create app" });
+    await form.getByLabel("Name").fill("Fresh");
+    for (const name of [/^Payments/, /^Flags/]) await form.getByRole("checkbox", { name }).click();
+    assert.deepEqual(await audit(page), []);
+    await form.getByRole("button", { name: "Create" }).click();
+    await page.getByText("Some of it failed.").waitFor();
+    await page.getByText("not now").waitFor();
+    assert.deepEqual(await audit(page), []);
+    assert.deepEqual(sent, [
+      ["POST ward/v1/apps", { name: "Fresh", shareUsersWith: "" }],
+      [`POST ward/v1/apps/${made}:setSignUp`, { identifiers: [] }],
+      [`POST ward/v1/apps/${made}/secretKeys`, { readOnly: true }],
+      ["POST till/v1/apps", { id: made }],
+      [`PUT till/v1/apps/${made}/ward-key`, { key: "rk_look" }],
+      ["POST mast/v1/admin/apps", { appId: made }],
+    ]);
+    sent.length = 0;
+    refusing = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await page.getByText("Everything is set up.").waitFor();
+    assert.deepEqual(sent.map(([what]) => what), ["POST mast/v1/admin/apps", `POST mast/v1/admin/apps/${made}:setWardKey`]);
+    assert.ok(!(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).includes("rk_look"), "the key is kept nowhere");
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  test("one that has some of the services is set up in others", async () => {
+    const { page, close } = await open("apps");
+    const sent = await changing(page);
+    await page.getByRole("link", { name: /内部实验台/ }).click();
+    await page.getByRole("button", { name: "Set up services" }).click();
+    const form = page.getByRole("dialog", { name: "Set up services" });
+    assert.equal(await form.getByRole("checkbox", { name: /^Chat/ }).count(), 0, "it has that one");
+    await form.getByRole("button", { name: "Set up", exact: true }).click();
+    await form.getByText("Pick at least one.").waitFor();
+    await form.getByRole("checkbox", { name: /^Notices/ }).click();
+    await form.getByRole("button", { name: "Set up", exact: true }).click();
+    await page.getByText("Everything is set up.").waitFor();
+    assert.deepEqual(sent.map(([what]) => what.replace(/[0-9a-f-]{36}/, "ID")), ["POST ward/v1/apps/ID/secretKeys", "POST bell/v1/admin/apps", "POST bell/v1/admin/apps/ID:setWardKey"]);
+    await close();
+  });
+
+  test("are not said to be none when ward does not list them", async () => {
+    const { page, close } = await open("people");
+    await page.route(/\/api\/ward\/v1\/apps$/, (route) => route.fulfill({ status: 500, json: { status: 500 } }));
+    await page.goto(`${base}/#/apps`);
+    await page.reload();
+    await page.locator("main").getByRole("alert").filter({ hasText: "answered with an error (500)" }).first().waitFor();
+    assert.equal(await page.getByText("There is no app yet.").count(), 0);
+    await close();
+  });
+
+  test("nobody is offered a change that they may not make", async () => {
+    const { page, close } = await open(`apps/${shop}`, {}, "viewer");
+    await page.locator("[data-slot=record]").getByText("In use").first().waitFor();
+    assert.equal(await page.getByRole("button", { name: "Set up services" }).count(), 0);
+    await close();
+  });
+});
+
 describe("the picked app", { concurrency: 3 }, () => {
   const pick = async (page: Page, name: string) => {
     await page.getByRole("button", { name: /Pick another/ }).click();
@@ -330,7 +427,7 @@ describe("the picked app", { concurrency: 3 }, () => {
     assert.equal(new URL(page.url()).hash, `#/ward/apps/${made}/sign-in`);
     await page.getByRole("navigation").getByRole("link", { name: "Notices" }).click();
     await page.getByRole("heading", { name: "bell does not serve this app" }).first().waitFor();
-    await page.getByRole("button", { name: "Add app" }).click();
+    await page.getByRole("button", { name: "Set up app" }).click();
     assert.equal(await page.getByRole("dialog").getByLabel("App ID").inputValue(), made);
     assert.deepEqual(await audit(page), []);
     assert.deepEqual(problems, []);
@@ -434,7 +531,7 @@ describe("the picked app", { concurrency: 3 }, () => {
 
   test("Back asks too, and an app is changed without a question where nothing was typed", async () => {
     const { page, problems, close } = await open(`lark/apps/${shop}/groups`);
-    await page.getByRole("navigation").getByRole("link", { name: "Settings" }).last().click();
+    await page.getByRole("navigation").getByRole("link", { name: "App settings" }).last().click();
     await page.getByLabel("Members of a group at most").fill("77");
     await page.goBack();
     await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();

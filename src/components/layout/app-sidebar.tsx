@@ -4,13 +4,14 @@ import { Sidebar as SidebarRoot, SidebarRail, useSidebar } from "@luminyra/conso
 import { Tooltip, TooltipContent, TooltipTrigger } from "@luminyra/console/ui/tooltip";
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
-import { LayoutDashboard, type LucideIcon, UserSearch } from "lucide-react";
+import { LayoutDashboard, LayoutGrid, type LucideIcon, UserSearch } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AppSwitcher } from "@/components/layout/app-switcher";
 import { type Shown, useServices, useWard } from "@/context/services";
+import { isKeeper } from "@/lib/keepers";
 import { serviceOf } from "@/router";
 
 // AppSidebar is the way around: at the left a rail with an entry for each
@@ -26,6 +27,7 @@ export function AppSidebar({ panel }: { panel: (at: HTMLElement | null) => void 
   const service = services.find((s) => s.name === open);
   const own = [
     { to: "/", label: t("nav.pages.home"), icon: LayoutDashboard, active: pathname === "/" },
+    ...(ward || services.some((s) => isKeeper(s.name)) ? [{ to: "/apps", label: t("nav.pages.apps"), icon: LayoutGrid, active: pathname === "/apps" || pathname.startsWith("/apps/") }] : []),
     ...(ward ? [{ to: "/people", label: t("nav.pages.people"), icon: UserSearch, active: pathname.startsWith("/people") }] : []),
   ];
   const of = (kind: Shown["of"]) => services.filter((s) => s.of === kind);

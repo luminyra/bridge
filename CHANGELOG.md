@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A page of apps: which services each app of ward is set up in and how it stands there, with the way to its settings in each. A new app is made there, and set up in the services that are picked; each gets a key of the app at ward that only reads, which deck makes and does not keep. What fails can be tried again, and only that is.
+
 ### Changed
 
 - A user that was found, and every record in the consoles of the services, opens in a dialog over its list, with an address of its own. Closing it leads back to the page it was opened from, also from one console to another.

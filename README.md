@@ -10,6 +10,7 @@ It is a static site and has no server of its own. The pages are those of the ser
 
 - **A place for each service.** The rail at the left has the services that are configured, those about the picked app over those about the platform. One that refuses the operator is not shown, and one that does not answer is marked and holds up nothing else.
 - **One app for all pages.** The app picked over the list of pages holds in every service. A link to a page of another app picks that one.
+- **Apps, in one place.** *Apps* shows which services each app is set up in, makes new ones at ward and sets them up in the services you pick. The settings stay in each service.
 - **What waits for somebody**, on the first page, from every service.
 - **One user, everywhere.** *Find a user* looks somebody up by their whole email address, username, phone number or ID, and shows what every service knows of them.
 - **One search** (⌘K): the pages of the open service and what it finds itself, the other services, the apps and users.

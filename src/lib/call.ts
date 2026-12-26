@@ -9,21 +9,30 @@ import { i18n } from "./text";
 // there was no answer. over says that ward no longer renews the session, and
 // is the only 401: that status signs the operator out, of every service that
 // shares the session. One that refuses a token which ward has just renewed
-// speaks for itself alone, and has the status 0 too.
+// speaks for itself alone, and has the status 0 too. lost says that no answer
+// came, so that a change may have been made all the same.
 export class CallError extends Error {
   constructor(
     readonly status: number,
     message: string,
     readonly over = false,
+    readonly lost = false,
   ) {
     super(message);
   }
 }
 
+// said is what a service gives as the reason of a refusal.
+async function said(res: Response): Promise<string> {
+  const v = (await res.json().catch(() => null)) as { detail?: unknown; message?: unknown } | null;
+  return String(v?.detail || v?.message || "").slice(0, 300);
+}
+
 // call reads something of a service that deck asks for itself, without the
 // service's console: who the operator is there, and ward's apps and users. A
-// token that is refused is renewed once, as it may have been revoked.
-export async function call<T>(config: Config, name: Name, path: string, query: Record<string, string> = {}): Promise<T> {
+// token that is refused is renewed once, as it may have been revoked. change
+// sends something instead, as for setting an app up.
+export async function call<T>(config: Config, name: Name, path: string, query: Record<string, string> = {}, change?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
   const session = sessionOf(config, name);
   const url = new URL(path.replace(/^\//, ""), config.services[name]!.server);
   for (const [k, v] of Object.entries(query)) if (v) url.searchParams.set(k, v);
@@ -31,8 +40,9 @@ export async function call<T>(config: Config, name: Name, path: string, query: R
     const headers: Record<string, string> = { Authorization: `Bearer ${await session.bearer()}`, "Accept-Language": i18n.language?.startsWith("zh") ? "zh-CN" : "en" };
     // ward holds a browser to the allowed origins of the app it names.
     if (name === "ward") headers["X-Ward-App"] = providerOf(config, name).client_id;
-    return fetch(url, { headers, credentials: "omit" }).catch(() => {
-      throw new CallError(0, i18n.t("services.unreachable"));
+    if (change) headers["Content-Type"] = "application/json";
+    return fetch(url, { headers, credentials: "omit", ...(change && { method: change.method, body: JSON.stringify(change.body) }) }).catch(() => {
+      throw new CallError(0, i18n.t("services.unreachable"), false, true);
     });
   };
   try {
@@ -41,6 +51,7 @@ export async function call<T>(config: Config, name: Name, path: string, query: R
       await session.renewed();
       res = await send();
     }
+    if (!res.ok && change && res.status !== 401 && res.status !== 403) throw new CallError(res.status, (await said(res)) || i18n.t("services.answered", { status: res.status }));
     if (!res.ok) throw new CallError(res.status === 401 ? 0 : res.status, i18n.t(res.status === 401 ? "services.refusesToken" : res.status === 403 ? "services.forbidden" : "services.answered", { status: res.status }));
     return (await res.json()) as T;
   } catch (e) {

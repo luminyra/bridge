@@ -6,6 +6,7 @@
     "services": "Services",
     "pages": {
       "home": "Overview",
+      "apps": "Apps",
       "people": "Find a user"
     }
   },
@@ -16,7 +17,57 @@
     "pick": "Switch the app",
     "unsaved": "Switch without saving?",
     "unsavedHint": "What you changed on this page is not saved yet and will be lost.",
-    "leave": "Switch"
+    "leave": "Switch",
+    "description": "Every app at ward, and the services that each is set up in.",
+    "none": "There is no app yet.",
+    "console": "Operators sign in here",
+    "consoleHint": "Operators sign in to this app, so no service is set up for it: whoever is its backend could make anyone an operator.",
+    "unread": "The apps of {{name}} could not be read: {{reason}}",
+    "nowhere": "Not set up in any service",
+    "standing": {
+      "on": "In use",
+      "off": "Turned off",
+      "broken": "Needs attention",
+      "none": "Not set up"
+    },
+    "standingOf": "{{name}}: {{standing}}",
+    "unknown": "There is no such app.",
+    "about": "About the app",
+    "id": "App ID",
+    "atWard": "Sign-in settings",
+    "servicesHint": "Where the app is set up. Each service keeps settings of its own.",
+    "noServices": "No service that is set up per app is open to you.",
+    "settings": "App settings",
+    "settingsOf": "App settings in {{name}}",
+    "setUp": "Set up services",
+    "setUpDo": "Set up",
+    "pickOne": "Pick at least one.",
+    "keyHint": "Each service gets one key of the app at ward, which only reads. deck makes it and does not keep it.",
+    "noKeyHint": "The key of the app at ward has to be set in each service afterwards, as you may not make one.",
+    "create": "Create app",
+    "createHint": "The app is made at ward, and set up in the services that you pick.",
+    "created": "The app was created",
+    "maybeMade": "No answer came from ward. Look at the list before you try again: the app may be there.",
+    "users": "Users",
+    "ownUsers": "Users of its own",
+    "shareWith": "The users of {{name}}",
+    "shareHint": "This cannot be changed later.",
+    "signUp": "Anyone can sign up",
+    "signUpHint": "While it is off, only users whom you add can sign in.",
+    "settingUp": "Setting up {{name}}",
+    "progress": {
+      "running": "Keep this page open until it is done.",
+      "done": "Everything is set up.",
+      "failed": "Some of it failed. Trying again does only what is left."
+    },
+    "steps": {
+      "close": "Turn sign-up off",
+      "makeKey": "Make a key at ward that only reads",
+      "serve": "Set up {{name}}",
+      "giveKey": "Give {{name}} the key"
+    },
+    "larkKey": "Chat can send push notifications with this key, but cannot tell ward which devices are gone. For that, set a key that starts with sk_ in its app settings.",
+    "again": "Try again"
   },
   "home": {
     "ofAll": "What happens in every app, and what waits for somebody.",
