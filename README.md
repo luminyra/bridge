@@ -1,6 +1,10 @@
+<img align="right" src="https://images.luminyra.dev/luminyra/github/bridge/logo-v5.webp" alt="A red wooden footbridge." width="96" height="96">
+
 # bridge
 
 bridge is one web console for all services of the [Luminyra](https://github.com/luminyra) platform. An operator signs in at [ward](https://github.com/luminyra/ward) once, picks an app, and finds its users, payments, notices, files and flags in one place, beside the gateways and credentials of the platform.
+
+<p align="center"><img src="https://images.luminyra.dev/luminyra/github/bridge/cover.webp" alt="A red arch spans a stream between two mossy rocks." width="640"></p>
 
 It is a static site and has no server of its own. The pages are those of the services' own consoles, which stay in the services' repositories and go on working by themselves; bridge embeds them. What somebody may do is decided by each service at every call.
 
@@ -22,6 +26,8 @@ Node 24 and pnpm, which `package.json` pins:
 pnpm install
 pnpm look           # bridge over made-up data: no service has to run
 ```
+
+<p align="center"><a href="https://images.luminyra.dev/luminyra/github/bridge/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/bridge/demo.webp" alt="bridge shows till to a viewer, hides it when access is refused and marks it unavailable if it does not respond." width="760"></a></p>
 
 ## Configure
 
