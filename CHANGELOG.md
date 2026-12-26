@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
+Released as `v0.1.0`.
+
 ### Added
 
 - One console for the services of the platform: a rail with a place for each, the pages of the one that is open beside it, and one picked app for all of them. The pages are those of the services' own consoles.
