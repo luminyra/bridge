@@ -202,6 +202,29 @@ describe("the services", { concurrency: 3 }, () => {
     await close();
   });
 
+  for (const [what, address, status] of [
+    ["does not answer", "**/api/ward/**", 500],
+    ["does not list the apps", /\/api\/ward\/v1\/apps$/, 500],
+    ["does not find users", /\/api\/ward\/v1\/apps\/[^/]+\/users/, 500],
+  ] as const) {
+    test(`a user is not said to be nobody when ward ${what}`, async () => {
+      const { page, close } = await open("people");
+      await page.route(address, (route) => route.fulfill({ status, json: { status } }));
+      await page.goto(`${base}/#/people?q=zhouyanqiu`);
+      await page.reload();
+      await page.locator("main").getByRole("alert").filter({ hasText: `answered with an error (${status})` }).waitFor();
+      assert.equal(await page.getByText("No user is called").count(), 0);
+      await close();
+    });
+  }
+
+  test("a user is not said to be nobody where ward refuses the operator", async () => {
+    const { page, close } = await open("people?q=zhouyanqiu", {}, "ward-denied");
+    await page.getByText("Users cannot be looked up here").waitFor();
+    assert.equal(await page.getByText("No user is called").count(), 0);
+    await close();
+  });
+
   test("one with an app of its own is signed in to when it is opened, and not before", async () => {
     const { page, problems, close } = await open("", {}, "apart");
     await card(page, "Payments").getByText("sign-in of its own").waitFor();

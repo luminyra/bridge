@@ -31,6 +31,7 @@
     "lookUp": "Find the user “{{query}}”",
     "start": "Type a whole email address, username, phone number or user ID.",
     "none": "No user is called “{{query}}”. ward finds whole names only.",
+    "noWard": "Users cannot be looked up here: deck asks ward for them, which this account may not use or which config.json does not name.",
     "user": "User",
     "contact": "Contact",
     "app": "App",

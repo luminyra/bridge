@@ -13,6 +13,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - A service that refuses every token, such as one set up for another ward, says so on its card and its pages. It signed the operator out of every service, again after each sign-in.
+- The search for a user says why when ward does not answer or does not list its apps, and that users cannot be looked up where ward refuses the operator. It said that there was no such user.
 
 ## [0.1.0] - 2026-12-27
 

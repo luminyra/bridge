@@ -12,7 +12,7 @@ import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { useApps } from "@/context/apps";
-import { useWard } from "@/context/services";
+import { useByName, useWard } from "@/context/services";
 import { useSession } from "@/context/session";
 import { type Found, look, nameOf } from "@/lib/people";
 import { asking } from "@/lib/ward-api";
@@ -26,10 +26,15 @@ export function People() {
   const { config } = useSession();
   const { q = "" } = route.useSearch();
   const navigate = useNavigate();
-  const { app, current, list } = useApps();
+  const { app, current, list, loading, error } = useApps();
   const ward = useWard();
+  const unanswered = useByName("ward")?.error;
   const within = app ? list.filter((a) => a.appId === app) : list;
   const found = useQuery({ queryKey: ["people", app, q], queryFn: () => look(asking(config), within, q), enabled: !!ward && q !== "" && within.length > 0 });
+  // Nobody is found only once ward was asked: until then it is loading, and
+  // where ward cannot be asked, the page says why.
+  const asked = q !== "";
+  const failed = asked ? (unanswered ?? error ?? found.error) : null;
   const col = columns<Found>();
   const cols = col.columns([
     col.display({
@@ -53,7 +58,7 @@ export function People() {
         <Filters active={false} onClear={() => {}} search={<TextFilter search className="sm:w-80" label={t("common.search")} placeholder={t("people.by")} value={q} onChange={(q) => void navigate({ to: "/people", search: { q }, replace: true })} />}>
           {null}
         </Filters>
-        <DataTable columns={cols} rowId={(f) => `${f.app.appId}/${f.user.userId}`} data={q ? found.data : []} loading={found.isLoading} error={found.error} empty={q ? t("people.none", { query: q }) : t("people.start")} />
+        <DataTable columns={cols} rowId={(f) => `${f.app.appId}/${f.user.userId}`} data={asked ? found.data : []} loading={asked && (ward === undefined || (ward && loading) || found.isLoading)} error={failed} empty={!asked ? t("people.start") : ward === false ? t("people.noWard") : t("people.none", { query: q })} />
       </Card>
     </>
   );

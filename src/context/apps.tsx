@@ -19,6 +19,8 @@ export interface Apps {
   // operator may open when ward refuses them.
   list: App[];
   loading: boolean;
+  // error is why ward, which is here, did not list them.
+  error: Error | null;
   app: string;
   current?: App;
   // pick is for a page that is of an app already. choose is for the operator:
@@ -89,7 +91,7 @@ export function AppsProvider({ children }: { children: ReactNode }) {
   }, [client]);
   const [asked, setAsked] = useState<string | null>(null);
   const choose = useCallback((next: string) => (next !== app && unsaved() ? setAsked(next) : pick(next)), [app, pick]);
-  const value = useMemo(() => ({ list, loading, app, current: list.find((a) => a.appId === app), pick, choose }), [list, loading, app, pick, choose]);
+  const value = useMemo(() => ({ list, loading, error: ofWard.error, app, current: list.find((a) => a.appId === app), pick, choose }), [list, loading, ofWard.error, app, pick, choose]);
   return (
     <AppsContext value={value}>
       {children}

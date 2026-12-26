@@ -31,6 +31,7 @@
     "lookUp": "查找用户「{{query}}」",
     "start": "输入完整的邮箱、用户名、手机号或用户 ID。",
     "none": "没有找到「{{query}}」。只能按完整的名称查找。",
+    "noWard": "这里无法查找用户：deck 要向 ward 查询，而这个账号无权使用 ward，或 config.json 没有配置 ward。",
     "user": "用户",
     "contact": "联系方式",
     "app": "应用",
