@@ -26,9 +26,8 @@ const refused = (e: unknown) => e instanceof CallError && e.status === 403;
 // over when the session that the service has of its own has ended.
 type Who = { who: unknown } | { over: true } | null;
 
-// whoQuery asks a service who the operator is there. What becomes of a session
-// of the service's own says nothing of deck's: a refusal of it is no 401
-// here, which would sign the operator out of everything.
+// whoQuery asks a service who the operator is there. The end of a session of
+// the service's own is no error here, as it says nothing of deck's.
 const whoQuery = (config: Config, { name, may }: Service, enabled: boolean) =>
   queryOptions({
     queryKey: ["who", name],
@@ -37,8 +36,7 @@ const whoQuery = (config: Config, { name, may }: Service, enabled: boolean) =>
         (who): Who => (may && !may(who) ? null : { who }),
         (e: unknown): Who => {
           if (refused(e)) return null;
-          if (!config.services[name]?.client_id || !(e instanceof CallError) || e.status !== 401) throw e;
-          if (!e.over) throw new CallError(0, e.message);
+          if (!config.services[name]?.client_id || !(e instanceof CallError) || !e.over) throw e;
           sessionOf(config, name).forget();
           return { over: true };
         },

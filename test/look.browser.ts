@@ -184,6 +184,24 @@ describe("the services", { concurrency: 3 }, () => {
     await close();
   });
 
+  test("one that refuses every token says so alone, and signs the operator out of nothing", async () => {
+    const { page, close } = await open("");
+    // The made-up ward gives no refresh token, but answers whoever has one.
+    await page.evaluate(() => sessionStorage.setItem("deck.session", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("deck.session")!), refresh_token: "look" })));
+    await page.route("**/api/bell/**", (route) => route.fulfill({ status: 401, json: { status: 401 } }));
+    const renewal = page.waitForRequest((r) => /oauth2\/token/.test(r.url()) && !!r.postData()?.includes("refresh_token="));
+    let left = false;
+    page.on("request", (r) => (left ||= /oauth2\/authorize/.test(r.url())));
+    await page.reload();
+    await renewal;
+    await card(page, "Notices").getByRole("alert").filter({ hasText: "does not accept this sign-in" }).waitFor();
+    await card(page, "Payments").getByRole("link", { name: "See disputes" }).first().waitFor();
+    await page.waitForLoadState("networkidle");
+    assert.equal(left, false, "nobody is sent to sign in again");
+    assert.ok(await page.evaluate(() => sessionStorage.getItem("deck.session")));
+    await close();
+  });
+
   test("one with an app of its own is signed in to when it is opened, and not before", async () => {
     const { page, problems, close } = await open("", {}, "apart");
     await card(page, "Payments").getByText("sign-in of its own").waitFor();
