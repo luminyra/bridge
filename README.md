@@ -16,7 +16,7 @@ It is a static site and has no server of its own. The pages are those of the ser
 
 ## Status
 
-Not released yet. These consoles are embedded: till. The others follow: ward, bell, mast, quay, weir, coffer, crate, murmur and lark.
+Not released yet. The consoles of all ten services are embedded: ward, bell, till, mast, crate, murmur, lark, quay, weir and coffer.
 
 ## Try it
 
@@ -70,7 +70,7 @@ All services take the operators of one ward app, bridge's. It needs:
 | bell, till, crate, murmur, lark | `<service>.viewer`, `<service>.admin` |
 | mast | `mast.viewer`, `mast.editor`, `mast.publisher` |
 | quay | `quay.viewer`, `quay.editor`, `quay.publisher` |
-| weir | `weir.admin`; anybody else in the app is a member, who sees their own keys and usage, unless `ward.member_roles` asks for a role |
+| weir | `weir.admin`. List the app in `ward.admin_only_apps` in the same step as in `ward.apps`: otherwise everybody in it becomes a member of weir, who can make keys |
 
 mast and quay also take the plain names `viewer`, `editor` and `publisher` by default, and mast `admin` and `operator`, from when each had an app of its own. In a shared app they would count in both. List the prefixed names alone:
 
@@ -96,6 +96,8 @@ Finding users, and the list of all apps, need `ward.admin`. Without it the apps 
 
 coffer's managers are users of the app that its machines belong to, which is not bridge's. Name that app as `client_id` of `coffer`, and give it bridge's address and origin as above. bridge signs the operator in to it when they first open coffer. Ward asks nothing then if both apps share their users, and otherwise shows its login page. An app shares another's users from the start or never: `shareUsersWith` is set as the app is created.
 
+The session is coffer's alone, also where it is given no `client_id`: a manager switches it between their organizations at the head of coffer's pages, and the other services do not notice. It may end before bridge's, and is then begun again when coffer is opened.
+
 ## Deploy
 
 The image serves bridge and passes the services' APIs on:
@@ -111,6 +113,7 @@ docker run -p 8080:80 -e WARD_ISSUER=https://auth.example.com -e BRIDGE_APP=<bri
 | `WARD_ISSUER`, `BRIDGE_APP` | required: ward's issuer, and bridge's app there |
 | `<SERVICE>_SERVER` | where the service's console API is, such as `TILL_SERVER`: `http://` or `https://`, with a path if it has one. A service without it is not shown. At least one is needed |
 | `<SERVICE>_APP` | the service's own app at ward, as for `COFFER_APP` |
+| `CRATE_FILES`, `LARK_FILES` | the origins that the files of crate, and the attachments of lark, are served from, with spaces between them, so that pictures show in their pages: the same as of [crate's](https://github.com/luminyra/crate/tree/main/web#deploy) and [lark's](https://github.com/luminyra/lark/tree/main/web#deploy) own consoles |
 | `LOOK_DOMAIN` | `look_domain` |
 
 - **Only the console API is passed on**, under `/api/<service>/`: `/v1/admin/` of bell, crate, murmur and lark, `/weir/v1/` of weir, and `/v1/` of the others. Metrics, webhooks and all other paths answer 404.
@@ -126,7 +129,7 @@ On another host, upload `dist/` with a `config.json`, pass the same paths on, an
 pnpm look             # over made-up data; the cookie look=till-error shows a till that fails (look/mock.ts)
 pnpm lint && pnpm types:check && pnpm test && pnpm build
 pnpm exec playwright install chromium
-pnpm test:browser     # every page, axe, the policy, and how bridge and the consoles go together
+pnpm test:browser     # every page, axe, the policy, and how bridge and the consoles go together; about eight minutes
 ```
 
 `TILL_SERVER=http://127.0.0.1:8081 pnpm dev` passes `/api/till/` on to a running service. It needs a `public/config.json`, which git ignores.

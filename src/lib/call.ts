@@ -6,11 +6,12 @@ import { providerOf, sessionOf } from "./sessions";
 import { i18n } from "./text";
 
 // CallError is a request to a service that failed: its HTTP status, 0 when
-// there was no answer.
+// there was no answer. over says that ward no longer renews the session.
 export class CallError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly over = false,
   ) {
     super(message);
   }
@@ -40,6 +41,6 @@ export async function call<T>(config: Config, name: Name, path: string, query: R
     if (!res.ok) throw new CallError(res.status, i18n.t(res.status === 401 ? "services.refusesToken" : res.status === 403 ? "services.forbidden" : "services.answered", { status: res.status }));
     return (await res.json()) as T;
   } catch (e) {
-    throw e instanceof SessionOver ? new CallError(401, i18n.t("services.sessionOver")) : e;
+    throw e instanceof SessionOver ? new CallError(401, i18n.t("services.sessionOver"), true) : e;
   }
 }

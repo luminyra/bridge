@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    # Lint, type check, unit and browser tests, and the build.
+    # Lint, type check, unit tests, and the build.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,8 +31,30 @@ jobs:
       - run: pnpm types:check
       - run: pnpm test
       - run: pnpm build
+
+  browser:
+    # Every page of bridge and of the consoles in it, in three parts at once:
+    # in the light, in the dark, and how all of them go together.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["--test-name-pattern=^\\S+ light", "--test-name-pattern=^\\S+ dark", "--test-skip-pattern=^\\S+ (light|dark)"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser
+      - run: node --test "$PART" test/look.browser.ts
+        env:
+          PART: ${{ matrix.part }}
 
   image:
     # The image starts, and passes on what it should.

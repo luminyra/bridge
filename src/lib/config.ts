@@ -1,7 +1,7 @@
-import { type Name, names } from "../places.ts";
+import { type Name, names, places } from "../places.ts";
 
 // Where a service is, and the app of ward's that its operators sign in to,
-// where that is not bridge's.
+// where that is not bridge's or the service has a session of its own there.
 export interface ServiceConfig {
   server: string;
   client_id?: string;
@@ -24,7 +24,9 @@ export function readConfig(json: unknown, base: string): Config | null {
   const services: Config["services"] = {};
   for (const name of names) {
     const s = cfg.services[name];
-    if (s?.server) services[name] = { server: baseURL(s.server, base), ...(s.client_id && s.client_id !== cfg.client_id ? { client_id: s.client_id } : {}) };
+    if (!s?.server) continue;
+    const app = s.client_id || cfg.client_id;
+    services[name] = { server: baseURL(s.server, base), ...(app !== cfg.client_id || "apart" in places[name] ? { client_id: app } : {}) };
   }
   return Object.keys(services).length ? { issuer: cfg.issuer, client_id: cfg.client_id, services } : null;
 }

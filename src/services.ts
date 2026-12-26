@@ -18,16 +18,18 @@ export interface Service {
 // The services in the order of the rail. README.md, "Adding a console", says
 // what else a new one needs.
 const known: Record<Name, Omit<Service, "name">> = {
-  ward: { icon: Fingerprint, of: "app" },
-  bell: { icon: Bell, of: "app" },
+  ward: { icon: Fingerprint, of: "app", load: () => import("ward-console/embed") },
+  bell: { icon: Bell, of: "app", load: () => import("bell-console/embed") },
   till: { icon: CreditCard, of: "app", load: () => import("till-console/embed") },
-  mast: { icon: ToggleRight, of: "app" },
-  crate: { icon: FolderOpen, of: "app" },
-  murmur: { icon: Newspaper, of: "app" },
-  lark: { icon: MessagesSquare, of: "app" },
-  quay: { icon: Route, of: "platform" },
-  weir: { icon: Sparkles, of: "platform" },
-  coffer: { icon: KeyRound, of: "platform", may: (who) => (who as { manager?: boolean }).manager === true },
+  mast: { icon: ToggleRight, of: "app", load: () => import("mast-console/embed") },
+  crate: { icon: FolderOpen, of: "app", load: () => import("crate-console/embed") },
+  murmur: { icon: Newspaper, of: "app", load: () => import("murmur-console/embed") },
+  lark: { icon: MessagesSquare, of: "app", load: () => import("lark-console/embed") },
+  quay: { icon: Route, of: "platform", load: () => import("quay-console/embed") },
+  weir: { icon: Sparkles, of: "platform", load: () => import("weir-console/embed") },
+  // Who manages nothing in one organization may in another, which its console
+  // leads to.
+  coffer: { icon: KeyRound, of: "platform", load: () => import("coffer-console/embed"), may: (who) => (who as { manager?: boolean }).manager === true || !!(who as { organization_id?: string }).organization_id },
 };
 
 export const services: Service[] = names.map((name) => ({ name, ...known[name] }));

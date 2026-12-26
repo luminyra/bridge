@@ -19,6 +19,10 @@ test("only an app other than bridge's is a sign-in of its own", () => {
   assert.equal(cfg?.services.coffer?.client_id, "machines");
 });
 
+test("a service whose console switches the session has one of its own in bridge's app too", () => {
+  for (const coffer of [{ server: "/c" }, { server: "/c", client_id: "app" }]) assert.equal(readConfig({ ...ward, services: { coffer } }, base)?.services.coffer?.client_id, "app");
+});
+
 test("unknown services are left out, and a configuration without any is none", () => {
   assert.deepEqual(Object.keys(readConfig({ ...ward, services: { till: { server: "/t" }, later: { server: "/l" }, bell: {} } }, base)!.services), ["till"]);
   for (const json of [null, {}, ward, { ...ward, services: {} }, { ...ward, services: { later: { server: "/l" } } }, { issuer: "x", services: { till: { server: "/" } } }]) assert.equal(readConfig(json, base), null);

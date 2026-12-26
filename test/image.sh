@@ -12,7 +12,8 @@ docker run -d --name "$net-echo" --network "$net" --network-alias echo node:24-a
   require("node:http").createServer((q, r) => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`)).listen(8081)' >/dev/null
 sleep 1
 docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -e WARD_ISSUER=https://auth.example.com -e BRIDGE_APP=app \
-    -e TILL_SERVER=http://echo:8081/ -e WEIR_SERVER=http://echo:8081/base -e COFFER_SERVER=http://echo:8081 -e COFFER_APP=machines "$image" >/dev/null
+    -e TILL_SERVER=http://echo:8081/ -e WEIR_SERVER=http://echo:8081/base -e COFFER_SERVER=http://echo:8081 -e COFFER_APP=machines \
+    -e "CRATE_FILES=https://files.example.com https://img.example.com/" -e LARK_FILES=http://chat.example.com:9000 "$image" >/dev/null
 web=http://$(docker port "$net-web" 80)
 curl -fsS --retry 20 --retry-connrefused --retry-all-errors --retry-delay 1 -o /dev/null "$web/config.json"
 
@@ -29,8 +30,9 @@ for path in api/till/metrics api/till/v1/../metrics api/till/v1/%2e%2e/metrics a
     same "$path" "$(curl -s --path-as-is -o /dev/null -w '%{http_code}' "$web/$path")" 404
 done
 curl -sI "$web/" | grep -q "connect-src 'self' https://auth.example.com;" || { echo "the policy does not admit ward" >&2; failed=1; }
-for setting in TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'BRIDGE_APP=a"b' NONE=1; do
-    if timeout 10 docker run --rm -e WARD_ISSUER=https://a.example -e BRIDGE_APP=app -e "$setting" "$image" >/dev/null 2>&1; then
+curl -sI "$web/" | grep -q "img-src 'self' data: https://images.luminyra.dev https://auth.example.com https://files.example.com https://img.example.com http://chat.example.com:9000;" || { echo "the policy does not admit the files" >&2; failed=1; }
+for setting in "CRATE_FILES=https://a.example; script-src *" LARK_FILES=https://a.example/x 'LARK_FILES=*' TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'BRIDGE_APP=a"b' NONE=1; do
+    if timeout 10 docker run --rm -e WARD_ISSUER=https://a.example -e BRIDGE_APP=app -e WARD_SERVER=http://127.0.0.1:1 -e "$setting" "$image" >/dev/null 2>&1; then
         echo "$setting was taken" >&2
         failed=1
     fi

@@ -19,11 +19,12 @@ export function AppSwitcher() {
       <Layers className="size-4" />
     </span>
   );
-  const name = current?.name ?? t("apps.every");
+  // One that ward does not know has no name.
+  const name = current?.name ?? (app || t("apps.every"));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger aria-label={t("apps.switch", { name })} className={switcherTrigger}>
-        {current ? <AppMark id={current.appId} name={current.name} icon={current.iconUrl} size="sm" beside /> : every}
+        {app ? <AppMark id={app} name={name} icon={current?.iconUrl} size="sm" beside /> : every}
         <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
         <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted" />
       </DropdownMenuTrigger>

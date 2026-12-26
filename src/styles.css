@@ -8,6 +8,15 @@
 
 /* The consoles embedded here: their classes, and the colors that only they
    have. */
+@import "ward-console/embed.css";
+@import "bell-console/embed.css";
 @import "till-console/embed.css";
+@import "mast-console/embed.css";
+@import "crate-console/embed.css";
+@import "murmur-console/embed.css";
+@import "lark-console/embed.css";
+@import "quay-console/embed.css";
+@import "weir-console/embed.css";
+@import "coffer-console/embed.css";
 
 @source "./";

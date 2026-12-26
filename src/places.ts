@@ -2,8 +2,10 @@
 // is the part of its paths that bridge calls, which its nginx passes on and
 // nothing else (deploy/services.envsh has the same list), and who a light
 // request that is refused with 403 to whoever may not use the console. ward
-// tells anyone who they are, and its operators alone what apps there are. This
-// file is read by Node too, for the dev server and the tests.
+// tells anyone who they are, and its operators alone what apps there are. The
+// console of one that is apart switches its session between organizations, so it
+// always has a session of its own. This file is read by Node too, for the dev
+// server and the tests.
 export const places = {
   ward: { under: "/v1/", who: "/v1/apps" },
   bell: { under: "/v1/admin/", who: "/v1/admin/operator" },
@@ -14,7 +16,7 @@ export const places = {
   lark: { under: "/v1/admin/", who: "/v1/admin/operator" },
   quay: { under: "/v1/", who: "/v1/me" },
   weir: { under: "/weir/v1/", who: "/weir/v1/me" },
-  coffer: { under: "/v1/", who: "/v1/me" },
+  coffer: { under: "/v1/", who: "/v1/me", apart: true },
 } as const;
 
 export type Name = keyof typeof places;

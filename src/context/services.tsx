@@ -22,17 +22,25 @@ export interface Shown extends Service {
 
 const refused = (e: unknown) => e instanceof CallError && e.status === 403;
 
-// whoQuery asks a service who the operator is there: null when they may not
-// use its console.
+// Who is the operator at a service: null when they may not use its console, and
+// over when the session that the service has of its own has ended.
+type Who = { who: unknown } | { over: true } | null;
+
+// whoQuery asks a service who the operator is there. What becomes of a session
+// of the service's own says nothing of bridge's: a refusal of it is no 401
+// here, which would sign the operator out of everything.
 const whoQuery = (config: Config, { name, may }: Service, enabled: boolean) =>
   queryOptions({
     queryKey: ["who", name],
     queryFn: () =>
       call<unknown>(config, name, whoPath(name)).then(
-        (who) => (may && !may(who) ? null : { who }),
-        (e: unknown) => {
+        (who): Who => (may && !may(who) ? null : { who }),
+        (e: unknown): Who => {
           if (refused(e)) return null;
-          throw e;
+          if (!config.services[name]?.client_id || !(e instanceof CallError) || e.status !== 401) throw e;
+          if (!e.over) throw new CallError(0, e.message);
+          sessionOf(config, name).forget();
+          return { over: true };
         },
       ),
     enabled,
@@ -48,7 +56,8 @@ export function useServices(): Shown[] {
   return here.flatMap((s, i): Shown[] => {
     const { data, error, isEnabled } = answers[i];
     if (data === null) return [];
-    return [{ ...s, error: data ? null : error, standing: data ? "open" : !isEnabled ? "apart" : error ? "failed" : "asking" }];
+    const over = !!data && "over" in data;
+    return [{ ...s, error: data ? null : error, standing: over || (!data && !isEnabled) ? "apart" : data ? "open" : error ? "failed" : "asking" }];
   });
 }
 
@@ -59,7 +68,7 @@ export function useWard(): boolean | undefined {
   const ward = services.find((s) => s.name === "ward")!;
   const asked = !!config.services.ward && sessionOf(config, "ward").signedIn();
   const q = useQuery(whoQuery(config, ward, asked));
-  return asked && q.isPending ? undefined : !!q.data;
+  return asked && q.isPending ? undefined : !!q.data && !("over" in q.data);
 }
 
 // How long after a renewed token a refusal is the service's own doing.
@@ -88,14 +97,22 @@ export function useModules() {
           if (!(e instanceof SessionOver)) return;
           if (!config.services[name]?.client_id) return expired();
           session.forget();
-          anew();
+          client.setQueryData<Who>(["who", name], { over: true });
         }
       };
       return queryOptions({
         queryKey: ["module", name],
         queryFn: async (): Promise<Module> => {
           const { default: module } = await load!();
-          await module.connect({ server: config.services[name]!.server, bearer: () => sessionOf(config, name).bearer(), ward: providerOf(config, name), expired: () => void refusedToken() });
+          const session = () => sessionOf(config, name);
+          await module.connect({
+            server: config.services[name]!.server,
+            bearer: () => session().bearer(),
+            // A session that others share is not for one console to switch.
+            ...(config.services[name]!.client_id && { actFor: (organization: string) => session().actFor(organization) }),
+            ward: providerOf(config, name),
+            expired: () => void refusedToken(),
+          });
           return module;
         },
         staleTime: Infinity,

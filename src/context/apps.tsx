@@ -1,6 +1,6 @@
 import { useAppProfiles } from "@luminyra/console/lib/apps";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 
 import { useModules, useServices, useWard } from "@/context/services";
 import { useSession } from "@/context/session";
@@ -38,6 +38,11 @@ export function AppsProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const modules = useModules();
   const [picked, setPicked] = useState(read);
+  // unheard is an app that a service's console picked and that the list did not
+  // have: one just made there, which the list has once it is read again, or one
+  // that ward does not know. That one stays picked too, or the console, whose
+  // page is of it, would pick it for ever.
+  const [unheard, setUnheard] = useState("");
   const ofWard = useQuery({ queryKey: ["apps"], queryFn: () => appsOfWard(config), enabled: ward === true, staleTime: 60_000 });
   // Where ward does not say, the services' consoles name those they serve.
   const others = useQueries({
@@ -58,16 +63,22 @@ export function AppsProvider({ children }: { children: ReactNode }) {
     [ofWard.data, others.apps, profiles],
   );
   const loading = ward !== false && ofWard.isPending ? true : others.loading;
-  // One that is gone, or that somebody else picked in this browser.
-  const app = picked && (loading || list.some((a) => a.appId === picked)) ? picked : "";
+  // One that is gone, or that somebody else picked in this browser, is none.
+  const app = picked && (loading || picked === unheard || list.some((a) => a.appId === picked)) ? picked : "";
+  const known = useRef(list);
+  known.current = list;
   const pick = useCallback((next: string) => {
+    if (next && !known.current.some((a) => a.appId === next)) {
+      setUnheard(next);
+      void client.invalidateQueries({ queryKey: ["apps"] });
+    }
     setPicked(next);
     try {
       localStorage.setItem(key, next);
     } catch {
       // Without storage the pick lasts as long as the page.
     }
-  }, []);
+  }, [client]);
   const value = useMemo(() => ({ list, loading, app, current: list.find((a) => a.appId === app), pick }), [list, loading, app, pick]);
   return <AppsContext value={value}>{children}</AppsContext>;
 }

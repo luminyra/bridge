@@ -73,5 +73,17 @@ service coffer /v1/ COFFER
 printf '{"issuer":"%s","client_id":"%s","look_domain":"%s","services":{%s}}\n' "$WARD_ISSUER" "$BRIDGE_APP" "${LOOK_DOMAIN:-}" "$services" > /usr/share/nginx/html/config.json
 
 WARD_ORIGIN=$(printf '%s' "$WARD_ISSUER" | sed -nE 's#^(https?://[^/]+).*#\1#p')
-export WARD_ORIGIN
+
+# Where the files of crate and lark are served from, so that pictures show in
+# their pages. What could end the policy, or loosen it, is refused.
+FILE_ORIGINS=
+files() {
+    for at in $2; do
+        printf '%s' "$at" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?/?$' || { echo "$1 takes origins, such as https://files.example.com, not $at" >&2; exit 1; }
+        FILE_ORIGINS="$FILE_ORIGINS ${at%/}"
+    done
+}
+files CRATE_FILES "${CRATE_FILES:-}"
+files LARK_FILES "${LARK_FILES:-}"
+export WARD_ORIGIN FILE_ORIGINS
 set +eu

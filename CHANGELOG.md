@@ -13,4 +13,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A page about one user, found by what they sign in with or by their ID, with what every service knows of them.
 - One sign-in at ward for all services, and a second one, which asks nothing, for a service whose operators have an app of their own there.
 - An nginx image that passes on the console API of each configured service, and nothing else of it.
-- till's console, the first one embedded.
+- The consoles of ward, bell, till, mast, crate, murmur, lark, quay, weir and coffer. An app that is made in one of them can be picked at once.
+- coffer has a session of its own at ward, which its managers switch between their organizations without the other services noticing.
+- A card on the first page shows four of what waits, and leads to the rest.
+- `CRATE_FILES` and `LARK_FILES`, which name the origins that the pictures of crate and lark are shown from.
