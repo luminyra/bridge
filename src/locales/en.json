@@ -13,7 +13,10 @@
     "title": "Apps",
     "every": "Every app",
     "switch": "App: {{name}}. Pick another",
-    "pick": "Switch the app"
+    "pick": "Switch the app",
+    "unsaved": "Switch without saving?",
+    "unsavedHint": "What you changed on this page is not saved yet and will be lost.",
+    "leave": "Switch"
   },
   "home": {
     "ofAll": "What happens in every app, and what waits for somebody.",

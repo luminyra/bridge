@@ -67,7 +67,8 @@ All services take the operators of one ward app, bridge's. It needs:
 | Service | Roles |
 | --- | --- |
 | ward | `ward.admin` |
-| bell, till, crate, murmur, lark | `<service>.viewer`, `<service>.admin` |
+| bell, till | `<service>.viewer`, `<service>.admin` |
+| crate, murmur, lark | `<service>.viewer`, `<service>.admin`, and `<service>.settings` for whoever sets up apps, their rules and keys. An admin does not have it by itself, nor the other way round |
 | mast | `mast.viewer`, `mast.editor`, `mast.publisher` |
 | quay | `quay.viewer`, `quay.editor`, `quay.publisher` |
 | weir | `weir.admin`. List the app in `ward.admin_only_apps` in the same step as in `ward.apps`: otherwise everybody in it becomes a member of weir, who can make keys |

@@ -13,7 +13,7 @@ export function useRows(): (typed: string) => HostRows[] {
   const { t } = useTranslation();
   const services = useServices();
   const ward = useWard();
-  const { list, app, pick } = useApps();
+  const { list, app, choose } = useApps();
   const go = useGo();
   return useCallback(
     (typed: string) => [
@@ -25,8 +25,8 @@ export function useRows(): (typed: string) => HostRows[] {
           ...services.map((s) => ({ value: s.name, title: t(`services.${s.name}.name`), sub: s.name, keywords: [s.name], icon: s.icon, runs: () => go(`/${s.name}`) })),
         ],
       },
-      ...(typed && list.length ? [{ heading: t("apps.pick"), rows: [...(app ? [{ value: "every app", title: t("apps.every"), icon: AppWindow, runs: () => pick("") }] : []), ...list.filter((a) => a.appId !== app).map((a) => ({ value: `app ${a.appId}`, title: a.name, sub: a.appId, keywords: [a.appId], icon: AppWindow, runs: () => pick(a.appId) }))] }] : []),
+      ...(typed && list.length ? [{ heading: t("apps.pick"), rows: [...(app ? [{ value: "every app", title: t("apps.every"), icon: AppWindow, runs: () => choose("") }] : []), ...list.filter((a) => a.appId !== app).map((a) => ({ value: `app ${a.appId}`, title: a.name, sub: a.appId, keywords: [a.appId], icon: AppWindow, runs: () => choose(a.appId) }))] }] : []),
     ],
-    [t, services, ward, list, app, pick, go],
+    [t, services, ward, list, app, choose, go],
   );
 }

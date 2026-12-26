@@ -1,10 +1,13 @@
+import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { useAppProfiles } from "@luminyra/console/lib/apps";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useModules, useServices, useWard } from "@/context/services";
 import { useSession } from "@/context/session";
 import { type App, apps as appsOfWard } from "@/lib/ward-api";
+import { unsaved } from "@/router";
 
 // The app that the pages are about, "" for every app, is picked here and kept
 // in the browser.
@@ -18,7 +21,11 @@ export interface Apps {
   loading: boolean;
   app: string;
   current?: App;
+  // pick is for a page that is of an app already. choose is for the operator:
+  // the open page goes away with the app that it is of, so it asks first where
+  // something that was typed there is not saved.
   pick: (app: string) => void;
+  choose: (app: string) => void;
 }
 
 const AppsContext = createContext<Apps | null>(null);
@@ -32,6 +39,7 @@ function read(): string {
 }
 
 export function AppsProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const { config } = useSession();
   const ward = useWard();
   const services = useServices();
@@ -79,8 +87,23 @@ export function AppsProvider({ children }: { children: ReactNode }) {
       // Without storage the pick lasts as long as the page.
     }
   }, [client]);
-  const value = useMemo(() => ({ list, loading, app, current: list.find((a) => a.appId === app), pick }), [list, loading, app, pick]);
-  return <AppsContext value={value}>{children}</AppsContext>;
+  const [asked, setAsked] = useState<string | null>(null);
+  const choose = useCallback((next: string) => (next !== app && unsaved() ? setAsked(next) : pick(next)), [app, pick]);
+  const value = useMemo(() => ({ list, loading, app, current: list.find((a) => a.appId === app), pick, choose }), [list, loading, app, pick, choose]);
+  return (
+    <AppsContext value={value}>
+      {children}
+      <ConfirmDialog
+        open={asked !== null}
+        onOpenChange={(open) => !open && setAsked(null)}
+        title={t("apps.unsaved")}
+        description={t("apps.unsavedHint")}
+        confirmLabel={t("apps.leave")}
+        done={null}
+        onConfirm={async () => pick(asked!)}
+      />
+    </AppsContext>
+  );
 }
 
 export function useApps(): Apps {

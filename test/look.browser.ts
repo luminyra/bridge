@@ -38,9 +38,9 @@ const pages = [
   ...["", "/todos", "/audit", `/apps/${shop}/notifications`, `/apps/${shop}/templates/order.shipped`, `/apps/${shop}/channels/email`, `/apps/${shop}/preferences?user=${buyer}`].map((p) => `bell${p}`),
   ...["", "/payments", "/disputes", "/payments/pay_01kd4x7m0001q8r2v5w9z3", "/nowhere"].map((p) => `till${p}`),
   ...["", "/flags", "/flags/search.semantic", "/draft", "/instances", "/apps", "/settings"].map((p) => `mast/${shop}/prod${p}`),
-  ...["", "/files", `/files?app=${shop}`, `/files/${shop}/${photo}`, "/purposes", "/audit"].map((p) => `crate${p}`),
-  ...[`/apps/${shop}`, `/apps/${shop}/reports`, `/apps/${shop}/posts`, `/apps/${shop}/users/${buyer}`, "/audit"].map((p) => `murmur${p}`),
-  ...["", `/apps/${shop}/reports`, `/apps/${shop}/groups`, `/apps/${shop}/users/${buyer}`, "/audit"].map((p) => `lark${p}`),
+  ...["", "/files", `/files?app=${shop}`, `/files/${shop}/${photo}`, "/purposes", `/purposes/${shop}/review-photo`, `/settings?app=${shop}`, "/audit"].map((p) => `crate${p}`),
+  ...[`/apps/${shop}`, `/apps/${shop}/reports`, `/apps/${shop}/posts`, `/apps/${shop}/users/${buyer}`, `/apps/${shop}/settings`, `/apps/${shop}/settings/words`, "/audit"].map((p) => `murmur${p}`),
+  ...["", `/apps/${shop}/reports`, `/apps/${shop}/groups`, `/apps/${shop}/users/${buyer}`, `/apps/${shop}/settings`, `/apps/${shop}/settings/words`, `/apps/${shop}/settings/push`, "/audit"].map((p) => `lark${p}`),
   ...["", "/routes", "/routes/weir-models", "/draft", "/revisions/6", "/gateways", "/audit"].map((p) => `quay${p}`),
   ...["", "/usage?by=member", "/providers/anthropic", "/routes/sonnet", "/members", "/keys", "/applications/app-reader", "/mcp", "/audit", "/me"].map((p) => `weir${p}`),
   ...["", `/approvals/${call}`, "/credentials", "/grants", "/invocations", "/audit"].map((p) => `coffer${p}`),
@@ -299,6 +299,65 @@ describe("the picked app", { concurrency: 3 }, () => {
     await page.getByRole("heading", { name: "till does not serve this app" }).first().waitFor();
     await page.goto(`${base}/#/`);
     await card(page, "Payments").getByText("till does not serve this app").waitFor();
+    await close();
+  });
+
+  // Each page with a form that stays open, and what is typed there.
+  const forms: [string, (page: Page) => Promise<unknown>][] = [
+    [`murmur/apps/${shop}/settings`, (page) => page.getByLabel("Where their files must be").fill("mine/")],
+    [`lark/apps/${shop}/settings`, (page) => page.getByLabel("Members of a group at most").fill("77")],
+    [`crate/purposes/${shop}/review-photo`, (page) => page.getByRole("checkbox", { name: "Machine accounts" }).click()],
+  ];
+  for (const [address, type] of forms) {
+    test(`/${address} is not left with something unsaved before it asked`, async () => {
+      const { page, problems, close } = await open(address);
+      const ask = page.getByRole("alertdialog");
+      const stays = async () => {
+        await ask.waitFor();
+        await ask.getByRole("button", { name: "Cancel" }).click();
+        await ask.waitFor({ state: "detached" });
+        await page.waitForTimeout(150);
+        assert.equal(new URL(page.url()).hash, `#/${address}`);
+        await page.getByRole("button", { name: /^Save/ }).first().waitFor();
+        assert.equal(await page.evaluate(() => (window as { kept?: boolean }).kept), true, "not loaded anew");
+      };
+      await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
+      await page.evaluate(() => void ((window as { kept?: boolean }).kept = true));
+      await type(page);
+      await pick(page, "Fieldnotes");
+      await stays();
+      await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
+      await page.getByRole("navigation").getByRole("link", { name: "Payments" }).click();
+      await stays();
+      await page.keyboard.press("ControlOrMeta+k");
+      await page.getByRole("dialog").getByRole("combobox").fill("till");
+      await page.getByRole("option", { name: /Payments/ }).first().click();
+      await stays();
+      // Going on asks once.
+      await pick(page, "Fieldnotes");
+      await ask.getByRole("button", { name: "Switch" }).click();
+      await page.getByRole("button", { name: "App: Fieldnotes. Pick another" }).waitFor();
+      await page.waitForURL((u) => u.hash !== `#/${address}`);
+      await ask.waitFor({ state: "detached" });
+      await page.locator("h1").first().waitFor();
+      assert.deepEqual(problems, []);
+      await close();
+    });
+  }
+
+  test("Back asks too, and an app is changed without a question where nothing was typed", async () => {
+    const { page, problems, close } = await open(`lark/apps/${shop}/groups`);
+    await page.getByRole("navigation").getByRole("link", { name: "Settings" }).last().click();
+    await page.getByLabel("Members of a group at most").fill("77");
+    await page.goBack();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+    await page.waitForURL((u) => u.hash === `#/lark/apps/${shop}/settings`);
+    assert.equal(await page.getByLabel("Members of a group at most").inputValue(), "77");
+    await page.getByRole("button", { name: "Discard" }).click();
+    await pick(page, "Fieldnotes");
+    await page.waitForURL((u) => u.hash === `#/lark/apps/${notes}/settings`);
+    assert.equal(await page.getByRole("alertdialog").count(), 0);
+    assert.deepEqual(problems, []);
     await close();
   });
 

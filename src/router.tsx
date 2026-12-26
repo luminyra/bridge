@@ -21,6 +21,10 @@ const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/$service/$", component: ServicePage }),
 ]);
 
+// unsaved says whether the open page holds something typed that is not saved:
+// whether it would have the browser ask before the tab is closed.
+export const unsaved = () => history._getBlockers().some(({ enableBeforeUnload: asks = true }) => (typeof asks === "function" ? asks() : asks));
+
 // serviceOf is the service whose console an address belongs to.
 export const serviceOf = (pathname: string) => names.find((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
 

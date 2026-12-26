@@ -11,7 +11,7 @@ import { useApps } from "@/context/apps";
 // every app.
 export function AppSwitcher() {
   const { t } = useTranslation();
-  const { list, loading, app, current, pick } = useApps();
+  const { list, loading, app, current, choose } = useApps();
   if (loading) return <Skeleton className="h-10 w-full rounded-lg" />;
   if (!list.length) return null;
   const every = (
@@ -29,7 +29,7 @@ export function AppSwitcher() {
         <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-96 min-w-56">
-        <DropdownMenuItem onClick={() => pick("")}>
+        <DropdownMenuItem onClick={() => choose("")}>
           <Layers />
           {t("apps.every")}
           {!app && <Check className="ml-auto" />}
@@ -38,7 +38,7 @@ export function AppSwitcher() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t("apps.title")}</DropdownMenuLabel>
           {list.map((a) => (
-            <DropdownMenuItem key={a.appId} onClick={() => pick(a.appId)}>
+            <DropdownMenuItem key={a.appId} onClick={() => choose(a.appId)}>
               <AppMark id={a.appId} name={a.name} icon={a.iconUrl} size="xs" beside />
               <span className="truncate">{a.name}</span>
               {a.appId === app && <Check className="ml-auto" />}
