@@ -7,6 +7,7 @@ import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Copyable } from "@luminyra/console/facts";
 import { MemberAvatar } from "@luminyra/console/member-avatar";
 import { moreLink } from "@luminyra/console/overview";
+import { Heading } from "@luminyra/console/records";
 import { Badge } from "@luminyra/console/ui/badge";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { When } from "@luminyra/console/when";
@@ -41,7 +42,7 @@ export function PersonPage() {
   return (
     <>
       <Crumbs items={[{ label: t("nav.pages.people"), to: "/people" }, { label: name }]} back={{ label: t("nav.pages.people"), to: "/people" }} />
-      {q.data ? <Profile app={app} user={q.data} /> : q.error ? <DetailError name={user} error={q.error} /> : ward === false ? <h1 className="mb-5 font-mono text-title break-all">{user}</h1> : <DetailHeaderSkeleton name={user} />}
+      {q.data ? <Profile app={app} user={q.data} /> : q.error ? <DetailError name={user} error={q.error} /> : ward === false ? <Heading className="mb-5 font-mono text-title break-all">{user}</Heading> : <DetailHeaderSkeleton name={user} />}
       <div className="flex flex-col gap-7">
         {services.map((s) => <Part key={s.name} service={s} app={app} user={user} />)}
       </div>

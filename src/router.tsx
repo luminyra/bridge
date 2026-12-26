@@ -1,5 +1,6 @@
 import { NotFound } from "@luminyra/console/not-found";
-import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent } from "@tanstack/react-router";
+import { record, scrolls, withRecords } from "@luminyra/console/records";
+import { type AnyRouter, createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { Layout } from "@/components/layout/layout";
@@ -14,11 +15,12 @@ export const history = createHashHistory();
 const root = createRootRoute({ component: Layout, notFoundComponent: NotFound });
 const getParentRoute = () => root;
 
+const people = createRoute({ getParentRoute, path: "/people", validateSearch: z.object({ q: z.coerce.string().optional().catch(undefined) }), component: withRecords(lazyRouteComponent(() => import("@/features/people"), "People")) });
+
 const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/", component: lazyRouteComponent(() => import("@/features/home"), "HomePage") }),
-  createRoute({ getParentRoute, path: "/people", validateSearch: z.object({ q: z.coerce.string().optional().catch(undefined) }), component: lazyRouteComponent(() => import("@/features/people"), "People") }),
-  createRoute({ getParentRoute, path: "/people/$app/$user", component: lazyRouteComponent(() => import("@/features/people/person"), "PersonPage") }),
-  createRoute({ getParentRoute, path: "/$service/$", component: ServicePage }),
+  people.addChildren([createRoute({ getParentRoute: () => people, path: "$app/$user", ...record(lazyRouteComponent(() => import("@/features/people/person"), "PersonPage")) })]),
+  createRoute({ getParentRoute, path: "/$service/$", staticData: { embeds: true }, component: ServicePage }),
 ]);
 
 // unsaved says whether the open page holds something typed that is not saved:
@@ -33,7 +35,7 @@ export const router = createRouter({
   history,
   defaultPreload: "intent",
   // A console sees to its own pages.
-  scrollRestoration: ({ location }) => !serviceOf(location.pathname),
+  scrollRestoration: (at) => !serviceOf(at.location.pathname) && scrolls((): AnyRouter => router)(at),
 });
 
 declare module "@tanstack/react-router" {

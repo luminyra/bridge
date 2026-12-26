@@ -108,12 +108,25 @@ async function audit(page: Page): Promise<string[]> {
 }
 
 async function sound({ page, problems }: { page: Page; problems: string[] }) {
+  // An address of a record opens it over its list, but for whom every
+  // service refuses: they are told so, in place of deck.
+  const refused = await page.getByRole("heading", { name: /^(You have no access|没有访问权限)$/ }).count();
+  if (!refused && /#\/(people\/[^/]+|till\/(payments|subscriptions|reconciliation|ledger|apps|providers)|quay\/(routes|clusters|providers|revisions)|weir\/(providers|routes|models|applications)|coffer\/(approvals|credentials|invocations))\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side");
   assert.equal(await page.locator("h1").count(), 1, "one h1");
   assert.equal(await page.locator("main").count(), 1, "one main");
   assert.deepEqual(await audit(page), []);
   assert.deepEqual(problems, []);
 }
+
+// picked waits until an app is the one picked, also while a record that is open
+// covers the switcher; shut closes the record, which gives the switcher back.
+const picked = (page: Page, app: string) => page.getByRole("button", { name: `App: ${app}. Pick another`, includeHidden: true }).waitFor();
+const shut = async (page: Page) => {
+  await page.locator("[data-slot=record]").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("[data-slot=record]").waitFor({ state: "detached" });
+};
 
 const card = (page: Page, name: string) => page.locator("main section", { has: page.getByRole("heading", { name }) });
 
@@ -209,7 +222,8 @@ describe("the picked app", { concurrency: 3 }, () => {
     await page.waitForURL((u) => u.hash === `#/till/payments?app=${notes}`);
     await page.waitForFunction(() => [...document.querySelectorAll("tbody tr")].every((r) => r.textContent?.includes("Fieldnotes")));
     await page.goto(`${base}/#/till/credit/${shop}/${buyer}`);
-    await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
+    await picked(page, "山隅书店");
+    await shut(page);
     // Another app has customers of its own.
     await pick(page, "Fieldnotes");
     await page.waitForURL((u) => u.hash === `#/till/credit?app=${notes}`);
@@ -230,7 +244,8 @@ describe("the picked app", { concurrency: 3 }, () => {
 
   test("ward's and bell's pages of an app go along, and stand aside when every app is picked", async () => {
     const { page, problems, close } = await open(`ward/apps/${shop}/users/${buyer}`);
-    await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
+    await picked(page, "山隅书店");
+    await shut(page);
     // Items are an app's own: its list is where the other's are.
     await pick(page, "Fieldnotes");
     await page.waitForURL((u) => u.hash === `#/ward/apps/${notes}/users`);
@@ -239,7 +254,8 @@ describe("the picked app", { concurrency: 3 }, () => {
     await page.waitForURL((u) => u.hash === "#/ward/apps");
     assert.equal(await page.getByRole("navigation").getByRole("link", { name: "Machines" }).count(), 0);
     await page.goto(`${base}/#/bell/apps/${shop}/templates/order.shipped`);
-    await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
+    await picked(page, "山隅书店");
+    await shut(page);
     await pick(page, "Fieldnotes");
     await page.waitForURL((u) => u.hash === `#/bell/apps/${notes}/templates`);
     await page.getByRole("navigation").getByRole("link", { name: "Audit log" }).click();
@@ -306,7 +322,6 @@ describe("the picked app", { concurrency: 3 }, () => {
   const forms: [string, (page: Page) => Promise<unknown>][] = [
     [`murmur/apps/${shop}/settings`, (page) => page.getByLabel("Where their files must be").fill("mine/")],
     [`lark/apps/${shop}/settings`, (page) => page.getByLabel("Members of a group at most").fill("77")],
-    [`crate/purposes/${shop}/review-photo`, (page) => page.getByRole("checkbox", { name: "Machine accounts" }).click()],
   ];
   for (const [address, type] of forms) {
     test(`/${address} is not left with something unsaved before it asked`, async () => {
@@ -344,6 +359,37 @@ describe("the picked app", { concurrency: 3 }, () => {
       await close();
     });
   }
+
+  test("a record is not closed with something unsaved before it asked", async () => {
+    const { page, problems, close } = await open(`crate/purposes/${shop}/review-photo`);
+    const ask = page.getByRole("alertdialog");
+    const box = page.getByRole("checkbox", { name: "Machine accounts" });
+    const was = await box.isChecked();
+    await box.click();
+    const leave = [
+      () => page.keyboard.press("Escape"),
+      () => page.mouse.click(5, 450),
+      async () => {
+        await page.keyboard.press("ControlOrMeta+k");
+        await page.locator("[role=combobox]:focus").fill("till");
+        await page.getByRole("option", { name: /Payments/ }).first().click();
+      },
+    ];
+    for (const by of leave) {
+      await by();
+      await ask.waitFor();
+      await ask.getByRole("button", { name: "Cancel" }).click();
+      await ask.waitFor({ state: "detached" });
+      assert.equal(new URL(page.url()).hash, `#/crate/purposes/${shop}/review-photo`);
+      assert.equal(await box.isChecked(), !was);
+    }
+    await page.keyboard.press("Escape");
+    await ask.getByRole("button", { name: "Leave" }).click();
+    await page.locator("[data-slot=record]").waitFor({ state: "detached" });
+    assert.match(page.url(), /crate\/purposes(\?|$)/);
+    assert.deepEqual(problems, []);
+    await close();
+  });
 
   test("Back asks too, and an app is changed without a question where nothing was typed", async () => {
     const { page, problems, close } = await open(`lark/apps/${shop}/groups`);
@@ -390,8 +436,8 @@ describe("mast", { concurrency: 3 }, () => {
     await page.waitForURL((u) => u.hash === `#/mast/${notes}/staging/instances`);
     await page.getByRole("heading", { name: "Instances", level: 1 }).waitFor();
     await page.goto(`${base}/#/mast/${shop}/prod/flags/search.semantic`);
-    await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
-    await page.getByRole("heading", { name: "search.semantic", level: 1 }).waitFor();
+    await picked(page, "山隅书店");
+    await page.getByRole("heading", { name: "search.semantic", level: 2 }).waitFor();
     assert.deepEqual(problems, []);
     await close();
   });
@@ -457,10 +503,10 @@ describe("crate", { concurrency: 3 }, () => {
     await page.locator("main").getByRole("link", { name: "Fieldnotes" }).click();
     await page.getByRole("button", { name: "App: Fieldnotes. Pick another" }).waitFor();
     await page.goto(`${base}/#/crate/files/${shop}/${photo}`);
-    await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
+    await picked(page, "山隅书店");
     await page.getByRole("button", { name: "Open and record" }).click();
     await page.getByRole("img", { name: /Content of the file/ }).waitFor();
-    await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>("[data-slot=record] img")].every((i) => i.complete && i.naturalWidth > 0));
     await close();
   });
 
@@ -557,7 +603,7 @@ describe("weir", { concurrency: 3 }, () => {
     const models = card(page, "Models");
     await models.getByText("Last 7 days").waitFor();
     await models.getByRole("link", { name: "See route" }).click();
-    await page.getByRole("heading", { name: "cellar-llama", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: "cellar-llama", level: 2 }).waitFor();
     assert.match(page.url(), /#\/weir\/routes\/cellar-llama/);
     assert.deepEqual(problems, []);
     await close();
@@ -663,6 +709,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     const next = await page.context().newPage();
     await next.goto(`${base}/#/coffer/approvals/${call}`);
     await next.getByRole("button", { name: "Approve", exact: true }).waitFor();
+    await shut(next);
     await switcher(next, "山隅书店").waitFor();
     assert.deepEqual(asked.map(([, organization]) => organization), [null, null, bookstore], "two sign-ins, and the switch");
     await close();
@@ -759,9 +806,11 @@ describe("going around", { concurrency: 3 }, () => {
     await page.getByRole("region", { name: "Preferences for notifications" }).getByText("Asia/Shanghai").waitFor();
     const payments = page.getByRole("region", { name: "Payments" }).last();
     await payments.getByText("The Winter Catalogue, hardcover").waitFor();
+    await shut(page);
     await page.getByRole("button", { name: /Pick another/ }).click();
     await page.getByRole("menuitem", { name: "Fieldnotes" }).click();
-    await page.waitForURL((u) => u.hash === `#/people/${notes}/${buyer}`);
+    await page.getByRole("link", { name: /周砚秋/ }).click();
+    await page.waitForURL((u) => u.hash.startsWith(`#/people/${notes}/${buyer}`));
     await page.getByRole("link", { name: "Statement" }).click();
     await page.waitForURL((u) => u.hash === `#/till/credit/${notes}/${buyer}`);
     assert.deepEqual(problems, []);

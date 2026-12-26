@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- A user that was found, and every record in the consoles of the services, opens in a dialog over its list, with an address of its own. Closing it leads back to the page it was opened from, also from one console to another.
+
 ## [0.1.0] - 2026-12-27
 
 Released as `v0.1.0`.

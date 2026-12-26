@@ -36,7 +36,7 @@ export function People() {
       id: "user",
       header: t("people.user"),
       cell: ({ row: { original: f } }) => (
-        <Link to="/people/$app/$user" params={{ app: f.app.appId, user: f.user.userId }} className="group block max-w-72 rounded-sm outline-ring focus-visible:outline-2">
+        <Link to="/people/$app/$user" params={{ app: f.app.appId, user: f.user.userId }} search className="group block max-w-72 rounded-sm outline-ring focus-visible:outline-2">
           <TitleCell mark={<MemberAvatar name={nameOf(f.user)} size="sm" />} title={<span className="group-hover:text-brand-ink">{nameOf(f.user)}</span>} sub={<span className="font-mono" title={f.user.userId}>{f.user.userId}</span>} />
         </Link>
       ),

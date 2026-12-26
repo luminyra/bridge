@@ -1,6 +1,7 @@
+import { usePagePath } from "@luminyra/console/records";
 import { Shell } from "@luminyra/console/shell";
 import { UserMenu } from "@luminyra/console/user-menu";
-import { Outlet, useLocation } from "@tanstack/react-router";
+import { Outlet } from "@tanstack/react-router";
 import { lazy, useState } from "react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -19,7 +20,7 @@ const CommandMenu = lazy(() => import("@/components/layout/command-menu"));
 // one that is open, the top bar, and the page.
 export function Layout() {
   const [panel, setPanel] = useState<HTMLElement | null>(null);
-  const pathname = useLocation({ select: (l) => l.pathname });
+  const pathname = usePagePath();
   if (useServices().length === 0) return <NoAccess />;
   return (
     <AppsProvider>
