@@ -1,8 +1,10 @@
+<img align="right" src="https://images.luminyra.dev/luminyra/github/deck/logo-v5.webp" alt="A wooden ship’s wheel with a teal compass rose." width="96" height="96">
+
 # deck
 
 deck is one web console for all services of the [Luminyra](https://github.com/luminyra) platform. An operator signs in at [ward](https://github.com/luminyra/ward) once, picks an app, and finds its users, payments, notices, files and flags in one place, beside the gateways and credentials of the platform.
 
-<p align="center"><img src="docs/images/home.webp" alt="The first page of deck: the services at the left, and a card for each with its figures and what waits for somebody." width="760"></p>
+<p align="center"><img src="https://images.luminyra.dev/luminyra/github/deck/cover.webp" alt="A wooden helm with a compass star, two gauges and a pair of red levers." width="640"></p>
 
 It is a static site and has no server of its own. The pages are those of the services' own consoles, which stay in the services' repositories and go on working by themselves; deck embeds them. What somebody may do is decided by each service at every call.
 
@@ -25,6 +27,8 @@ pnpm install
 pnpm look           # deck over made-up data: no service has to run
 ```
 
+<p align="center"><img src="docs/images/home.webp" alt="The first page of deck: the services at the left, and a card for each with its figures and what waits for somebody." width="760"></p>
+
 ## Configure
 
 `config.json`, beside `index.html`, names ward, deck's app there and the services:
@@ -46,6 +50,8 @@ pnpm look           # deck over made-up data: no service has to run
 - `services` has those that deck shows, by name. `server` is where the service's console API is: a path on deck's own origin, which a reverse proxy passes on, as the [image](#deploy) does, or an address, whose service then lists deck's origin among its CORS origins.
 - A service's own `client_id` is for one whose operators [sign in to another app](#coffer).
 - `look_domain`, optional, is the domain in which the consoles [share the language, the scheme and the theme color](https://github.com/luminyra/theme/tree/main/console#one-look-in-all-of-a-deployments-consoles).
+
+<p align="center"><a href="https://images.luminyra.dev/luminyra/github/deck/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/deck/demo.webp" alt="deck shows Payments to a till viewer, hides it when access is denied and marks it unavailable if till does not respond." width="760"></a></p>
 
 ### The app at ward
 
