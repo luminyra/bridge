@@ -85,7 +85,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/ward
-          ref: 7fdb540141281275101c6fcf7728e28d1c9e8b36
+          ref: 784d12115fc605290f055bfe1388950bafd9467e
           path: ward-source
           persist-credentials: false
       - if: matrix.module == 'ward'
@@ -97,9 +97,6 @@ jobs:
         working-directory: ward-source
         run: |
           openssl version
-          # This pin predates the move of Ward's login fixture.
-          mkdir -p internal/consolelook
-          cp web/look/login.go internal/consolelook/
           GOWORK=off go build -o "$RUNNER_TEMP/login" internal/consolelook/login.go
           echo "WARD_SOURCE=$PWD" >> "$GITHUB_ENV"
       - run: node --test --test-concurrency=1 "modules/$MODULE/test/"*.browser.ts

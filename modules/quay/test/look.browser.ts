@@ -140,8 +140,7 @@ describe("what people come to do", () => {
 
   test("a step of a route leads to its settings, and the focus with it", async () => {
     const { page, close } = await open("routes/weir-models");
-    await node(page, /^service-keys/).focus();
-    await page.keyboard.press("Enter");
+    await node(page, /^service-keys/).press("Enter");
     await page.getByRole("button", { name: "Change limits" }).press("Enter");
     await page.waitForFunction(() => document.activeElement?.closest("section")?.getAttribute("aria-label") === "Rate limits");
     await close();
