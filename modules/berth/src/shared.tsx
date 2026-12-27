@@ -1,3 +1,4 @@
+import { useHost } from "@luminyra/console/embed";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,10 +13,11 @@ export function useText() {
 }
 export function useRead<T>(path: string) {
   const api = useAPI();
+  const host = useHost();
   return useQuery(
     {
       queryKey: [path],
-      queryFn: ({ signal }) => api.request<T>(path, "GET", undefined, signal),
+      queryFn: ({ signal }) => host?.probe?.<T>("/v1/" + path) ?? api.request<T>(path, "GET", undefined, signal),
       refetchInterval: path.includes("approvals?") ? 30000 : false,
     },
     api.client,

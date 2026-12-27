@@ -53,6 +53,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
       }));
       agent.events = [
         { type: "tool.started", text: "Read", at: new Date().toISOString() },
+        { type: "berth.connected", text: "3", at: new Date().toISOString() },
         { type: "approval.pending", text: "mcp__berth__notes__send · t1", at: new Date().toISOString() },
         { type: "approval.done", text: "mcp__berth__notes__send · t1", at: new Date().toISOString() },
       ];
@@ -102,6 +103,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
   await page.getByLabel("任务内容").fill("test");
   await click("发送任务");
   await click("取消任务");
+  await page.getByText("Berth 已连接 · 可用工具数", { exact: true }).waitFor();
   await page.getByText("等待插件审批", { exact: true }).waitFor();
   await page.getByText("审批通过 · 已返回工具结果", { exact: true }).waitFor();
   await click("全部事件");
@@ -235,10 +237,20 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     const workspace = page.locator("input[name=workspace]");
     assert.equal(await template.locator('option[value="local-template"]').count(), 1);
     assert(await node.locator('option[value="worker-c"]').isDisabled());
+    await workspace.fill("/work/project-A");
+    await template.selectOption("local-template");
+    await template.selectOption("");
+    assert.equal(await workspace.inputValue(), "/work/project-A");
     await node.selectOption("worker-a");
     assert.equal(await model.inputValue(), "model-b");
     assert.equal(await workspace.inputValue(), ".");
     await workspace.fill("example");
+    await template.selectOption("python");
+    await template.selectOption("");
+    await node.selectOption("");
+    assert.equal(await workspace.inputValue(), "/work/project-A");
+    await node.selectOption("worker-a");
+    assert.equal(await workspace.inputValue(), "example");
     await page.getByLabel("名称").fill("远程测试");
     await click("保存");
     await click("编辑");
@@ -302,6 +314,54 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await box.getByText(/等待 Atoll 返回容器指标/).waitFor();
     assert.equal(await box.getByRole("img").count(), 0);
     await summary.getByText("12.0 MiB").waitFor();
+    assert.equal(await page.getByRole("link", { name: "查看执行器" }).getAttribute("href"), "#/crew?node=worker-a");
+    assert.equal(await page.getByRole("link", { name: "查看沙箱租约" }).getAttribute("href"), "#/atoll?lease=sandbox-123");
+    await page.getByRole("link", { name: "查看容器指标" }).click();
+    await page.getByText(/未找到此运行中租约/).waitFor();
+    assert.equal(await page.getByRole("meter").count(), 0);
+    await page.goBack();
+    await page.getByText("sandbox-123", { exact: true }).waitFor();
+  });
+  await t.test("offline workers keep valid placements editable", async () => {
+    agent = { id: "abc", name: "offline", status: "stopped", node: "worker-c", model: "model-b", workspace: "demo", pid: 0, berthMachineId: machine };
+    await page.reload();
+    await click("编辑");
+    await page.getByLabel("名称").fill("renamed");
+    await page.getByLabel(/Berth 机器 ID/).fill("");
+    await page.getByText(/节点离线，可保存配置/).waitFor();
+    await click("保存");
+    await page.getByRole("heading", { name: "renamed" }).waitFor();
+    assert.deepEqual(JSON.parse(actions.at(-1)[2]), { name: "renamed", workspace: "demo", node: "worker-c", model: "model-b" });
+  });
+  await t.test("English agent management, deep links and missing selection", async () => {
+    const en = await browser.newPage({ locale: "en-US", viewport: { width: 375, height: 800 } });
+    try {
+      const base = new URL(page.url()).origin;
+      en.setDefaultTimeout(15_000);
+      await en.goto(base + "/#/fleet?agent=missing");
+      await en.getByRole("heading", { name: "Manage agents" }).waitFor();
+      await en.getByText(/Agent not found in this list/).waitFor();
+      assert.equal(await en.locator("article").count(), 0);
+      await en.getByRole("region", { name: "Agent list" }).getByRole("button").first().click();
+      await en.waitForURL((url) => url.hash.startsWith("#/fleet?agent=") && !url.hash.endsWith("missing"));
+      await en.reload();
+      await en.getByRole("button", { name: "Plugins and tools" }).waitFor();
+      await en.getByRole("region", { name: "Agent process tree" }).waitFor();
+      await en.getByRole("link", { name: "View lease" }).click();
+      await en.waitForURL((url) => url.hash.startsWith("#/atoll?lease="));
+      const lease = en.url().split("?lease=")[1];
+      await en.locator("main").getByText(lease, { exact: true }).first().waitFor();
+      await en.getByRole("link", { name: "Metrics", exact: true }).click();
+      await en.waitForURL((url) => url.hash === "#/isle?lease=" + lease);
+      await en.getByRole("heading", { name: "Resource usage" }).waitFor();
+      assert.equal(await en.getByRole("link", { name: "View lease" }).getAttribute("href"), "#/atoll?lease=" + lease);
+      await en.goto(base + "/#/fleet?agent=review");
+      await en.getByRole("button", { name: "New agent" }).click();
+      await en.getByLabel("Name", { exact: true }).waitFor();
+      assert.equal(await en.evaluate(() => document.body.scrollWidth <= innerWidth), true);
+    } finally {
+      await en.close();
+    }
   });
   await t.test("without Berth, editing an Agent preserves its existing binding", async () => {
     await page.route("**/config.json", async (route) => {

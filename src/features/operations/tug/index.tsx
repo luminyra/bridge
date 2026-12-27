@@ -3,9 +3,11 @@ import { Filters, TextFilter } from "@luminyra/console/filters";
 import { time, when } from "@luminyra/console/lib/format";
 import { List, Section } from "@luminyra/console/section";
 import { Segmented } from "@luminyra/console/segmented";
+import { useLocation } from "@tanstack/react-router";
 import { ChevronRight, Network } from "lucide-react";
 import { useState } from "react";
 
+import { useServices } from "@/context/services";
 import { operation } from "../operation";
 import { dependents, matching, snapshot, type Snapshot, type State } from "./model";
 
@@ -15,7 +17,7 @@ export const tug = operation("tug", {
     const running = data.services.filter((s) => s.pid > 0).length;
     return [
       { label: zh ? "运行中" : "Running", value: running },
-      { label: zh ? "已停止" : "Stopped", value: data.services.length - running },
+      { label: zh ? "已停止" : "Stopped", value: data.services.length - running, tone: running < data.services.length ? "warn" : undefined },
       { label: zh ? "采集时间" : "Observed", value: when(data.observedAt) },
     ];
   },
@@ -25,7 +27,9 @@ export const tug = operation("tug", {
 function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
   const [search, setSearch] = useState<string>();
   const [state, setState] = useState<State>("all");
-  const rows = matching(data, state, search ?? "");
+  const target = useLocation({ select: (l) => new URLSearchParams(l.searchStr).get("service") });
+  const rows = matching(data, state, search ?? "").filter((s) => !target || s.name === target);
+  const available = useServices().filter((s) => s.standing === "open" && s.name !== "tug");
   const downstream = dependents(data);
   const none = zh ? "无" : "None";
   const empty = data.services.length ? (zh ? "没有匹配的服务" : "No matching services") : (zh ? "快照中没有服务" : "No services in this snapshot");
@@ -42,6 +46,7 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
       }
       className="[&>:last-child]:gap-0"
     >
+      {target && <p className="break-all px-4 py-3 text-sm">{target} · <a className="underline" href="#/tug">{zh ? "清除筛选" : "Clear filter"}</a></p>}
       <Filters
         quick={
           <Segmented<State>
@@ -86,6 +91,7 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
                   <dd className="wrap-anywhere">{downstream.get(name)?.join(", ") || none}</dd>
                 </div>
               </dl>
+              {available.some((s) => s.name === name) && <a className="mb-4 ml-12 inline-block text-sm underline" href={`#/${name}`}>{zh ? "打开管理页面" : "Open console"} · {name}</a>}
             </details>
           </li>
         ))}

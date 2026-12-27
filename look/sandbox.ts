@@ -1,3 +1,4 @@
+import { reviewLease } from "./fleet.ts";
 import { randomUUID } from "node:crypto";
 import type { Connect } from "vite";
 
@@ -19,7 +20,7 @@ function create(t: Template, ttl = t.default_ttl_seconds, age = 0): Lease {
 // One in-memory tenant serves the Atoll and Isle pages. Only running leases
 // have a work container and therefore a stats endpoint.
 export function sandbox(): Connect.NextHandleFunction {
-  const leases = [create(templates[0], 3600, 120), create(templates[1], 7200, 480), create(templates[0], 1800, 3600)];
+  const leases = [create(templates[0], 3600, 120), { ...create(templates[1], 7200, 480), id: reviewLease }, create(templates[0], 1800, 3600)];
   const orders = new Map<string, { lease: Lease; ttl: number }>();
   return async (req, res) => {
     const json = (data: unknown, status = 200) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
@@ -34,6 +35,9 @@ export function sandbox(): Connect.NextHandleFunction {
       }
     }
     if (req.method === "GET" && req.url === "/v1/templates") return json({ templates });
+    if (req.method === "GET" && req.url === "/v1/leases?active=true") {
+      return json({ leases: leases.filter((l) => l.state !== "ended").slice(0, 100), active_only: true });
+    }
     if (req.method === "GET" && req.url === "/v1/leases") return json({ leases: leases.slice(0, 100) });
     const [, id, action] = /^\/v1\/leases\/([a-f0-9-]+)(?:\/(stats|extend))?$/.exec(req.url ?? "") ?? [];
     const l = leases.find((lease) => lease.id === id);

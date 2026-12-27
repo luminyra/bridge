@@ -1,7 +1,6 @@
 import { Crumbs } from "@luminyra/console/crumbs";
-import { type Connection, HomeBody, type HomeFigure, type Module } from "@luminyra/console/embed";
+import { HomeBody, type Connection, type HomeFigure, type Module } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
-import { SessionOver } from "@luminyra/console/lib/ward";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
@@ -10,6 +9,7 @@ import { RefreshCw } from "lucide-react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 
+import { takeProbe } from "@/context/services";
 import { i18n } from "@/lib/text";
 
 type Change = { method: "POST" | "DELETE"; body?: unknown; idempotencyKey?: string };
@@ -19,16 +19,14 @@ function client(connection: Connection): Api {
   return async <T,>(path: string, change?: Change) => {
     const url = new URL(path.replace(/^\//, ""), connection.server);
     if (!url.href.startsWith(connection.server)) throw new Error("Invalid service path");
-    const token = await connection.bearer().catch((error: unknown) => {
-      if (error instanceof SessionOver) connection.expired();
-      throw error;
-    });
+    const token = await connection.bearer();
     const headers = new Headers({ Authorization: `Bearer ${token}`, "Accept-Language": i18n.language });
     if (change?.idempotencyKey) headers.set("Idempotency-Key", change.idempotencyKey);
     if (change?.body) headers.set("Content-Type", "application/json");
     const res = await fetch(url, {
       headers, method: change?.method, body: JSON.stringify(change?.body),
       credentials: "omit", redirect: "error", cache: "no-store",
+      signal: change ? undefined : AbortSignal.timeout(20_000),
     });
     if (res.status === 401) connection.expired();
     if (!res.ok) {
@@ -50,9 +48,15 @@ interface Operation<T> {
 export function operation<T>(name: "atoll" | "isle" | "crew" | "tide" | "tug", { load, figures, View }: Operation<T>): Module {
   let api: Api;
   const queryKey = ["operations", name];
-  function useData() {
+  function useData(summary = false) {
     const { t, i18n } = useTranslation();
-    const query = useQuery({ queryKey, queryFn: () => load(api), refetchInterval: 30_000, retry: false });
+    const cache = useQueryClient();
+    const read: Api = <R,>(path: string, change?: Change) =>
+      (!change ? takeProbe<R>(cache, name, path) : undefined) ?? api<R>(path, change);
+    const query = useQuery({
+      queryKey, queryFn: () => load(read), staleTime: 10_000,
+      refetchInterval: summary ? false : 30_000, retry: false,
+    });
     return { ...query, t, zh: i18n.language.startsWith("zh") };
   }
 
@@ -64,13 +68,20 @@ export function operation<T>(name: "atoll" | "isle" | "crew" | "tide" | "tug", {
     // App provisioning does not affect these platform services.
     async refresh() {},
     Home() {
-      const { data, error, zh, t } = useData();
+      const { data, error, zh, t } = useData(true);
       return <HomeBody loading={!data} error={error} figures={data ? figures(data, zh) : []} count={0} done={t(`services.${name}.about`)} />;
     },
     View() {
       const { data, error, isFetching, zh, t } = useData();
       const cache = useQueryClient();
-      const refresh = () => cache.invalidateQueries({ queryKey });
+      const refresh = async () => {
+        await cache.invalidateQueries({ queryKey });
+        // Both views read the same leases, possibly under separate identities.
+        if (name === "atoll") {
+          await cache.invalidateQueries({ queryKey: ["who", "isle"], refetchType: "none" });
+          await cache.invalidateQueries({ queryKey: ["operations", "isle"] });
+        }
+      };
       const title = t(`services.${name}.name`);
       return (
         <>

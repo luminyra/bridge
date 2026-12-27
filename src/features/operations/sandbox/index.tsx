@@ -6,13 +6,16 @@ import { Figure, Figures, List, ListItem, Section } from "@luminyra/console/sect
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Input } from "@luminyra/console/ui/input";
 import { When } from "@luminyra/console/when";
+import { useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Box, Cpu, HardDrive, MemoryStick, Network } from "lucide-react";
 import { useState } from "react";
 
+import { useByName } from "@/context/services";
+import { useGo } from "@/hooks/use-go";
 import { type Api, operation } from "../operation";
 import { Lifetime, Stop } from "./actions";
-import { bytes, type Lease, leases, sample, templates } from "./model";
+import { bytes, inventory, type Lease, sample, templates } from "./model";
 
 const statuses: Record<Lease["state"], [Tone, string, string]> = {
   queued: ["info", "排队中", "Queued"],
@@ -26,29 +29,35 @@ const reasons: Record<string, string> = {
   absent: "未找到实例", revoked: "授权已撤销", operator: "管理员结束", unreachable: "无法连接", network_unenforced: "网络策略未生效",
 };
 
-const list = async (api: Api) => leases.parse(await api("/v1/leases")).leases;
+const useLeaseID = () => useLocation({ select: (l) => new URLSearchParams(l.searchStr).get("lease") ?? "" });
+const scope = (limited: boolean, zh: boolean) => limited ? (zh ? "（部分）" : " (partial)") : "";
+const partial = (zh: boolean) => zh
+  ? "租约返回数量已达 100 条。仅统计本次返回的租约，部分运行中的沙箱可能未显示。"
+  : "The 100-lease limit was reached. Counts cover only returned leases. Some running sandboxes may be missing.";
 const running = (l: Lease) => l.state === "running";
 const resources = (l: Pick<Lease, "cpu" | "memory_mib" | "disk_mib">, zh: boolean) =>
   `${l.cpu} CPU · ${bytes(l.memory_mib * 1024 ** 2)} ${zh ? "内存" : "RAM"}${l.disk_mib ? " · " + bytes(l.disk_mib * 1024 ** 2) + (zh ? " 磁盘" : " disk") : ""}`;
 
 export const atoll = operation("atoll", {
   async load(api) {
-    const [boxes, offers] = await Promise.all([list(api), api("/v1/templates")]);
-    return { boxes, offers: templates.parse(offers).templates };
+    const [result, offers] = await Promise.all([inventory(api), api("/v1/templates")]);
+    return { ...result, offers: templates.parse(offers).templates };
   },
-  figures: ({ boxes, offers }, zh) => [
-    { label: zh ? "运行中" : "Running", value: boxes.filter(running).length },
-    { label: zh ? "等待启动" : "Pending", value: boxes.filter((l) => l.state === "starting" || l.state === "queued").length },
+  figures: ({ boxes, offers, limited }, zh) => [
+    { label: (zh ? "运行中" : "Running") + scope(limited, zh), value: boxes.filter(running).length },
+    { label: (zh ? "等待启动" : "Pending") + scope(limited, zh), value: boxes.filter((l) => l.state === "starting" || l.state === "queued").length },
     { label: zh ? "可用模板" : "Templates", value: offers.length },
   ],
-  View({ data: { boxes, offers }, zh, api, refresh }) {
+  View({ data: { boxes, offers, limited }, zh, api, refresh }) {
+    const id = useLeaseID();
+    const isle = useByName("isle");
     const [search, setSearch] = useState("");
-    const filtered = boxes.filter((l) => `${l.template} ${l.id}`.toLowerCase().includes(search.trim().toLowerCase()));
+    const filtered = id ? boxes.filter((l) => l.id === id) : boxes.filter((l) => `${l.template} ${l.id}`.toLowerCase().includes(search.trim().toLowerCase()));
     const hint = zh ? "按模板或租约 ID 搜索" : "Find a template or lease ID";
     const actions = { api, refresh, zh };
     return (
       <div className="grid min-w-0 gap-5">
-        <Section title={zh ? "可用模板" : "Available templates"} flush>
+        {!id && <Section title={zh ? "可用模板" : "Available templates"} flush>
           <List empty={!offers.length && (zh ? "当前身份没有可用模板。" : "No templates available to your account.")}>
             {offers.map((o) => (
               <ListItem key={o.name} className="py-3">
@@ -65,14 +74,17 @@ export const atoll = operation("atoll", {
               </ListItem>
             ))}
           </List>
-        </Section>
+        </Section>}
+        {limited && <p role="status" className="text-sm text-muted-foreground">{partial(zh)}</p>}
         <Section
           title={zh ? "我的租约" : "My leases"}
-          description={zh ? "显示当前身份最近的 100 条租约，包含已结束的沙箱。" : "Up to 100 recent leases of this account, including ended sandboxes."}
-          action={<Input type="search" aria-label={hint} placeholder={hint} value={search} onChange={(e) => setSearch(e.target.value)} className="sm:w-56" />}
+          description={id || (zh ? "显示最近 100 条租约及可用的活跃租约。" : "The latest 100 leases and any additional active leases available to you.")}
+          action={id ? <a className="text-sm text-brand-ink hover:underline" href="#/atoll" onClick={() => setSearch("")}>{zh ? "查看全部" : "View all"}</a> : <Input type="search" aria-label={hint} placeholder={hint} value={search} onChange={(e) => setSearch(e.target.value)} className="sm:w-56" />}
           flush
         >
-          <List empty={!filtered.length && (zh ? "没有匹配的租约。" : "No matching leases.")}>
+          <List empty={!filtered.length && (id
+            ? (zh ? "当前身份可见的租约中未找到此沙箱。" : "This sandbox is not in your visible leases.")
+            : (zh ? "没有匹配的租约。" : "No matching leases."))}>
             {filtered.map((l) => {
               const [tone, cn, en] = statuses[l.state];
               return (
@@ -90,6 +102,9 @@ export const atoll = operation("atoll", {
                   </div>
                   {l.state !== "ended" && l.state !== "stopping" && (
                     <div className="ml-auto flex items-center gap-1">
+                      {running(l) && isle && (isle.standing === "open" || isle.standing === "apart") && (
+                        <a href={"#/isle?lease=" + l.id} className="text-sm text-brand-ink hover:underline">{zh ? "容器指标" : "Metrics"}</a>
+                      )}
                       {running(l) && <Lifetime source={l} {...actions} />}
                       <Stop lease={l} {...actions} />
                     </div>
@@ -107,21 +122,39 @@ export const atoll = operation("atoll", {
 export const isle = operation("isle", {
   // Sampling every sandbox would make Docker do two reads per container on
   // every visit to the home page. Only sample the selected running lease.
-  load: async (api) => (await list(api)).filter(running),
-  figures: (boxes, zh) => [
-    { label: zh ? "运行中" : "Running", value: boxes.length },
-    { label: zh ? "分配核数" : "CPU allocated", value: boxes.reduce((n, l) => n + l.cpu, 0) },
-    { label: zh ? "分配内存" : "RAM allocated", value: bytes(boxes.reduce((n, l) => n + l.memory_mib, 0) * 1024 ** 2) },
+  async load(api) {
+    const { boxes, limited } = await inventory(api);
+    return { boxes: boxes.filter(running), limited };
+  },
+  figures: ({ boxes, limited }, zh) => [
+    { label: (zh ? "运行中" : "Running") + scope(limited, zh), value: boxes.length },
+    { label: (zh ? "分配核数" : "CPU allocated") + scope(limited, zh), value: boxes.reduce((n, l) => n + l.cpu, 0) },
+    { label: (zh ? "分配内存" : "RAM allocated") + scope(limited, zh), value: bytes(boxes.reduce((n, l) => n + l.memory_mib, 0) * 1024 ** 2) },
   ],
-  View({ data: boxes, api, zh }) {
-    const [id, setID] = useState("");
-    const selected = boxes.find((l) => l.id === id) ?? boxes[0];
-    if (!selected) return <EmptyState icon={Box}>{zh ? "当前身份没有运行中的沙箱。" : "Your account has no running sandboxes."}</EmptyState>;
+  View({ data: { boxes, limited }, api, zh }) {
+    const id = useLeaseID();
+    const go = useGo();
+    const atoll = useByName("atoll");
+    const selected = id ? boxes.find((l) => l.id === id) : boxes[0];
+    if (!selected) return (
+      <EmptyState icon={Box}>
+        {id ? (
+          <>
+            {zh ? "当前身份可见的沙箱中未找到此运行中租约。" : "This running lease is not in your visible sandboxes."}
+            {" "}<a href="#/isle" className="text-brand-ink hover:underline">{zh ? "查看全部" : "View all"}</a>
+          </>
+        ) : limited ? partial(zh) : (zh ? "当前身份没有运行中的沙箱。" : "Your account has no running sandboxes.")}
+      </EmptyState>
+    );
     return (
       <div className="grid min-w-0 gap-5">
-        <Section title={zh ? "工作容器" : "Work container"} description={zh ? "仅显示最近 100 条租约中运行的沙箱。每 10 秒采样一次。" : "Running sandboxes in your last 100 leases. Sampled every 10 seconds."}>
+        <Section title={zh ? "工作容器" : "Work container"}
+          description={(limited ? partial(zh) + " " : "") + (zh ? "每 10 秒采样一次。" : "Sampled every 10 seconds.")}
+          action={atoll && (atoll.standing === "open" || atoll.standing === "apart") && (
+            <a href={"#/atoll?lease=" + selected.id} className="text-sm text-brand-ink hover:underline">{zh ? "查看租约" : "View lease"}</a>
+          )}>
           <div className="flex min-w-0 items-center gap-2">
-            <SelectDropdown aria-label={zh ? "选择租约" : "Select lease"} className="min-w-0" value={selected.id} onChange={setID}
+            <SelectDropdown aria-label={zh ? "选择租约" : "Select lease"} className="min-w-0" value={selected.id} onChange={(next) => go("/isle?lease=" + encodeURIComponent(next))}
               items={boxes.map((l) => ({ value: l.id, label: `${l.template} · v${l.version} · ${l.id}` }))} />
             <CopyButton compact value={selected.id} />
           </div>

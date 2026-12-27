@@ -18,6 +18,7 @@ function View() {
   const host = useHost()!,
     t = useText();
   const path = useSyncExternalStore(host.history.subscribe, () => host.history.location.pathname);
+  const search = useSyncExternalStore(host.history.subscribe, () => host.history.location.search);
   const identity = useRead<Identity>("console/me"),
     me = identity.data;
   const busy = useIsFetching({}, api.client);
@@ -56,7 +57,7 @@ function View() {
         </header>
         <State query={identity} />
         {page.slug === "approvals" ? (
-          <Approvals me={me} />
+          <Approvals me={me} machine={new URLSearchParams(search).get("machine") || undefined} />
         ) : page.slug === "sources" ? (
           <Sources />
         ) : page.slug === "reviews" ? (

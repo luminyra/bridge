@@ -4,9 +4,11 @@ import { EmptyState } from "@luminyra/console/empty-state";
 import { Filters, PickFilter, TextFilter } from "@luminyra/console/filters";
 import { Figure, Figures, List, ListItem, Section } from "@luminyra/console/section";
 import { When } from "@luminyra/console/when";
+import { useLocation } from "@tanstack/react-router";
 import { ArrowRight, Server } from "lucide-react";
 import { useState } from "react";
 
+import { useByName } from "@/context/services";
 import { operation } from "../operation";
 import { type Crew, crewFigures, type Tide, tideFigures } from "./model";
 
@@ -26,21 +28,40 @@ function Identifier({ id }: { id: string }) {
   return <span className="flex min-w-0 items-center gap-1"><code className="truncate text-xs" title={id}>{id}</code><CopyButton compact value={id} /></span>;
 }
 
+// Parse the literal ID rather than allowing a numeric ID to be coerced.
+function useTarget(key: string) {
+  return useLocation({ select: (location) => new URLSearchParams(location.searchStr).get(key) });
+}
+
+function Target({ label, target, clear }: { label: string; target: string; clear: string }) {
+  const path = useLocation({ select: (location) => location.pathname });
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="min-w-0 break-all">{label} · {target}</span>
+      <a href={`#${path}`} className="underline">{clear}</a>
+    </p>
+  );
+}
+
 function CrewView({ data, zh }: { data: Crew; zh: boolean }) {
   const [query, search] = useState<string>();
   const [status, filter] = useState<string>();
+  const node = useTarget("node");
+  const command = useTarget("command");
+  const tide = useByName("tide")?.standing === "open";
   if (!data.enabled) return <Local zh={zh} />;
   const needle = query?.toLowerCase() ?? "";
-  const sessions = data.executors.filter((e) => e.id.toLowerCase().includes(needle));
-  const commands = data.commands.filter((c) => (!status || c.state === status) && [c.id, c.executor].some((v) => v.toLowerCase().includes(needle)));
+  const sessions = data.executors.filter((e) => (!node || e.id === node) && e.id.toLowerCase().includes(needle));
+  const commands = data.commands.filter((c) => (!node || c.executor === node) && (!command || c.id === command) && (!status || c.state === status) && [c.id, c.executor].some((v) => v.toLowerCase().includes(needle)));
   const noMatches = zh ? "没有匹配项" : "No matches";
   return (
     <div className="flex flex-col gap-5">
       <Figures columns={3}>{crewFigures(data, zh).map((item) => <Figure key={item.label} label={item.label} value={item.value} />)}</Figures>
+      {(node || command) && <Target label={node ? (zh ? "执行器" : "Executor") : (zh ? "命令" : "Command")} target={node || command!} clear={zh ? "清除筛选" : "Clear filter"} />}
       <Section flush title={zh ? "执行器会话" : "Executor sessions"} action={
         <TextFilter search label={zh ? "搜索执行器或命令 ID" : "Search executor or command ID"} value={query} onChange={search} />
       }>
-        <List empty={!sessions.length && (query ? noMatches : zh ? "暂无执行器" : "No executors")}>
+        <List empty={!sessions.length && (query || node ? noMatches : zh ? "暂无执行器" : "No executors")}>
           {sessions.map((e) => (
             <ListItem key={e.id}>
               <TitleCell icon={Server} title={e.id} sub={e.generation ? (zh ? `会话代次 ${e.generation}` : `Generation ${e.generation}`) : (zh ? "尚未连接" : "Never connected")} />
@@ -58,7 +79,7 @@ function CrewView({ data, zh }: { data: Crew; zh: boolean }) {
         description={data.more ? (zh ? "仅显示最早的 200 条命令，筛选范围限于这些记录。" : "Filters apply to the oldest 200 outstanding commands shown here.") : undefined}
         action={<PickFilter label={zh ? "命令状态" : "Command state"} value={status} onChange={filter}
           items={["queued", "delivered", "running", "unknown"].map((value) => ({ value, label: state(value, zh) }))} />}>
-        <List empty={!commands.length && (query || status ? noMatches : zh ? "没有未完成的命令" : "No outstanding commands")}>
+        <List empty={!commands.length && (query || status || node || command ? noMatches : zh ? "没有未完成的命令" : "No outstanding commands")}>
           {commands.map((c) => (
             <ListItem key={c.id} className="flex-wrap">
               <div className="min-w-0">
@@ -68,6 +89,7 @@ function CrewView({ data, zh }: { data: Crew; zh: boolean }) {
                 </p>
               </div>
               <div className="flex items-center gap-5 text-xs">
+                {tide && <a className="underline" href={`#/tide?process=${encodeURIComponent(c.id)}`}>{zh ? "查看流程" : "View process"}</a>}
                 <When value={c.updated} />
                 <StatusPill tone={c.state === "unknown" ? "warn" : "info"}>{state(c.state, zh)}</StatusPill>
               </div>
@@ -82,12 +104,15 @@ function CrewView({ data, zh }: { data: Crew; zh: boolean }) {
 function TideView({ data, zh }: { data: Tide; zh: boolean }) {
   const [query, search] = useState<string>();
   const [source, filter] = useState<string>();
+  const process = useTarget("process");
+  const crew = useByName("crew")?.standing === "open";
   if (!data.enabled) return <Local zh={zh} />;
   const needle = query?.toLowerCase() ?? "";
-  const rows = data.transitions.filter((r) => (!source || r.trigger === source) && [r.id, r.kind, r.event].some((v) => v.toLowerCase().includes(needle)));
+  const rows = data.transitions.filter((r) => (!process || r.id === process) && (!source || r.trigger === source) && [r.id, r.kind, r.event].some((v) => v.toLowerCase().includes(needle)));
   return (
     <div className="flex flex-col gap-5">
       <Figures columns={3}>{tideFigures(data, zh).map((item) => <Figure key={item.label} label={item.label} value={item.value} />)}</Figures>
+      {process && <Target label={zh ? "流程" : "Process"} target={process} clear={zh ? "清除筛选" : "Clear filter"} />}
       <Section flush title={zh ? "状态变更" : "Transitions"} description={zh ? "仅保留本次 Fleet 启动以来最近 100 条已提交的变更，最新的排在前面。" : "The last 100 committed transitions observed since Fleet started, newest first."}>
         <div>
           <Filters active={!!source || !!query} onClear={() => { search(undefined); filter(undefined); }}
@@ -103,6 +128,7 @@ function TideView({ data, zh }: { data: Tide; zh: boolean }) {
                   <p className="text-xs text-muted-foreground">{r.kind} · v{r.version} · {r.event || (zh ? "创建" : "Created")}</p>
                 </div>
                 <div className="flex flex-col gap-1 sm:items-end">
+                  {crew && r.kind.startsWith("crew:") && <a href={`#/crew?command=${encodeURIComponent(r.id)}`} className="text-xs underline">{zh ? "查询未完成命令" : "Find outstanding command"}</a>}
                   <span className="flex items-center gap-2">
                     {r.from && <>{state(r.from, zh)}<ArrowRight className="size-4 text-muted-foreground" aria-label={zh ? "变更为" : "to"} /></>}
                     <StatusPill tone={r.to === "failed" ? "bad" : r.trigger === "signal" ? "info" : "warn"}>{state(r.to, zh)}</StatusPill>

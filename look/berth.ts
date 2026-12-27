@@ -30,6 +30,7 @@ export function berth(): Connect.NextHandleFunction {
     tool: "publish", argumentsJson: '{"title":"部署说明"}', state: "APPROVAL_STATE_PENDING", createTime: now(),
     expireTime: new Date(Date.now() + 3600000).toISOString(),
   }];
+  approvals.push({ ...approvals[0], id: "approval-2", tool: "withdrawn", state: "APPROVAL_STATE_CANCELLED" });
   const policies: Policy[] = [{ pluginId: plugins[0].id, allowed: true, pinnedVersion: "" }];
   const sources = [{ id: "demo", url: "https://example.com/catalog.json", trusted: true, syncTime: now(), syncError: "" }];
   const events = [{ id: "event-1", occurTime: now(), actorKind: "user", actorId: userId, action: "plugin.install", resourceType: "install", resourceId: installs[0].id, outcome: "success", attrsJson: "{}" }];
@@ -103,6 +104,7 @@ export function berth(): Connect.NextHandleFunction {
     if (path.endsWith(":decide")) {
       const approval = approvals.find((a) => id === a.id + ":decide");
       if (!approval) return json({}, 404);
+      if (approval.state !== "APPROVAL_STATE_PENDING") return json({}, 400);
       return json(Object.assign(approval, { state: body.approve ? "APPROVAL_STATE_DONE" : "APPROVAL_STATE_DENIED", reason: body.reason, decidedBy: userId }));
     }
     if (path === "console/app/audit") return json({ events: visible(events) });

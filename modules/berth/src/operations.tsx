@@ -8,7 +8,7 @@ import { Manifest } from "./catalog";
 import { State, date, useRead, useAction, useText, useAPI, usePermission, panel, row, field, muted, jsonObject } from "./shared";
 
 const code = "max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere";
-export function Approvals({ me }: { me?: Identity }) {
+export function Approvals({ me, machine }: { me?: Identity; machine?: string }) {
   const t = useText(),
     [scope, setScope] = useState("pending");
   const action = useAction();
@@ -16,8 +16,16 @@ export function Approvals({ me }: { me?: Identity }) {
   const query = useRead<{ approvals?: Approval[] }>(
     app ? "console/app/approvals?limit=100" : scope === "history" ? "approvals?all=true&limit=100" : "approvals?limit=100",
   );
+  const items = query.data?.approvals?.filter((a) => !machine || a.callerId === machine);
   return (
     <>
+      {machine && (
+        <div className={row}>
+          <span className="min-w-0 break-all">{t("调用方", "Caller")} · {machine}</span>
+          <a className="underline" href="#/berth/approvals">{t("清除筛选", "Clear filter")}</a>
+          <span className={muted}>{t("仅筛选当前列表中最多 100 条记录", "Filtered within the current list of up to 100 records")}</span>
+        </div>
+      )}
       <div className={row}>
         {[
           ["pending", t("待审批", "Pending")],
@@ -30,8 +38,8 @@ export function Approvals({ me }: { me?: Identity }) {
         ))}
       </div>
       {action.feedback}
-      <State query={query} empty={!query.data?.approvals?.length} />
-      {query.data?.approvals?.map((a) => (
+      <State query={query} empty={!items?.length} />
+      {items?.map((a) => (
         <Decision key={scope + a.id} item={a} action={action} admin={app ? me.userId : ""} />
       ))}
     </>
@@ -51,6 +59,7 @@ function Decision({ item: a, admin, action }: { item: Approval; admin: string; a
     PENDING: t("待审批", "Pending"),
     DONE: t("已执行", "Executed"),
     DENIED: t("已拒绝", "Denied"),
+    CANCELLED: t("已取消", "Cancelled"),
     FAILED: t("执行失败", "Failed"),
     EXPIRED: t("已过期", "Expired"),
   };

@@ -1,8 +1,8 @@
 import type { Connection } from "@luminyra/console/embed";
 import { QueryClient } from "@tanstack/react-query";
+import { i18n } from "@/lib/text";
 import { Berth } from "../../berth/src/api";
 
-export const states = { stopped: "已停止", starting: "启动中", running: "运行中", busy: "执行中", stopping: "停止中", failed: "异常" };
 export const machinePattern = "machine_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export type Config = { name: string; workspace: string; model: string; node?: string; template?: string; berthMachineId?: string };
 export type ContainerSample = {
@@ -21,7 +21,7 @@ export type Entry = Placement & { at: string; type: string; text: string; input?
 export type Agent = Config &
   Placement & {
     id: string;
-    status: keyof typeof states;
+    status: "stopped" | "starting" | "running" | "busy" | "stopping" | "failed";
     pid: number;
     session: string;
     startedAt?: string;
@@ -38,7 +38,6 @@ export type WorkerNode = {
   lastSeen: string;
 };
 export type Info = { storage?: "memory" | "postgres"; root: string; models: string[]; nodes?: WorkerNode[]; templates?: string[] };
-export const destination = (node?: string) => (!node || node === "local" ? "本机" : node === "auto" ? "自动调度" : node);
 export type Action = "start" | "stop" | "restart" | "abort" | "prompt" | "delete";
 export const agentPath = (id: string) => "agents/" + encodeURIComponent(id);
 
@@ -90,16 +89,17 @@ export class Fleet {
     if (response.status === 401) this.connection.expired();
     if (!response.ok) {
       const error = await response.json().catch(() => null);
-      throw new Error(errors[error?.error] || error?.error || "请求失败（" + response.status + "）");
+      const zh = i18n.language.startsWith("zh");
+      throw new Error((zh && errors[error?.error]) || error?.error || (zh ? "请求失败" : "Request failed") + " (HTTP " + response.status + ")");
     }
     return response.status === 204 ? (undefined as T) : response.json();
   }
 
-  agents() {
+  agents(interval = 2500) {
     return {
       queryKey: ["agents"],
       queryFn: async ({ signal }: { signal: AbortSignal }) => (await this.request<Agent[]>("agents", "GET", undefined, signal)) ?? [],
-      refetchInterval: 2500,
+      refetchInterval: interval,
     };
   }
 

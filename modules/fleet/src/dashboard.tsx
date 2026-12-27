@@ -1,16 +1,21 @@
+import { stateName, destination, useText } from "./text";
 import { State } from "./state";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { takeProbe } from "@/context/services";
+import { useGo } from "@/hooks/use-go";
+import { useLocation } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Bot, CircleAlert, Cpu, Database, MemoryStick, Plus, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { agentPath, states, destination, type Action, type Agent, type Config, type Fleet, type Info } from "./api";
+import { agentPath, type Action, type Agent, type Config, type Fleet, type Info } from "./api";
 import { Editor, type Dialog } from "./editor";
 import { Nodes } from "./nodes";
 import { Detail } from "./detail";
 import { MiB, stale } from "./resources";
 
 function Summary({ agents }: { agents: Agent[] }) {
+  const t = useText();
   const online = agents.filter((a) => a.pid > 0);
   const samples = online.flatMap((a) => a.samples?.slice(-1) ?? []);
   const partial = samples.length < online.length || samples.some((s) => stale(s.at, 12000));
@@ -19,12 +24,12 @@ function Summary({ agents }: { agents: Agent[] }) {
   const missing = readings.length < boxes.length;
   const cpuPending = readings.some((s) => s.cpu == null);
   const stats = [
-    { icon: Bot, title: "在线 Agent", value: online.length, unit: "/ " + agents.length },
-    { icon: Activity, title: "执行任务中", value: online.filter((a) => a.status === "busy").length, unit: "个" },
-    { icon: Cpu, title: "进程树 CPU", value: partial ? "—" : samples.reduce((n, s) => n + s.cpu, 0).toFixed(1), unit: "%" },
+    { icon: Bot, title: t("在线 Agent", "Agents online"), value: online.length, unit: "/ " + agents.length },
+    { icon: Activity, title: t("执行任务中", "Busy agents"), value: online.filter((a) => a.status === "busy").length, unit: t("个", "") },
+    { icon: Cpu, title: t("进程树 CPU", "Process tree CPU"), value: partial ? "—" : samples.reduce((n, s) => n + s.cpu, 0).toFixed(1), unit: "%" },
     {
       icon: MemoryStick,
-      title: "进程树 RSS",
+      title: t("进程树 RSS", "Process tree RSS"),
       value: partial ? "—" : (samples.reduce((n, s) => n + s.rss, 0) / MiB).toFixed(1),
       unit: "MiB",
     },
@@ -33,19 +38,19 @@ function Summary({ agents }: { agents: Agent[] }) {
     stats.push(
       {
         icon: Cpu,
-        title: "容器 CPU",
+        title: t("容器 CPU", "Container CPU"),
         value: missing || cpuPending ? "—" : readings.reduce((n, s) => n + (s.cpu ?? 0), 0).toFixed(1),
         unit: "%",
       },
       {
         icon: MemoryStick,
-        title: "容器工作集",
+        title: t("容器工作集", "Container working set"),
         value: missing ? "—" : (readings.reduce((n, s) => n + s.memory, 0) / MiB).toFixed(1),
         unit: "MiB",
       },
     );
   return (
-    <section aria-label="概览" className="rounded-xl border bg-card py-4">
+    <section aria-label={t("概览", "Overview")} className="rounded-xl border bg-card py-4">
       <div className={"grid grid-cols-2 gap-y-4 md:divide-x " + (boxes.length ? "md:grid-cols-6" : "md:grid-cols-4")}>
         {stats.map(({ icon: Icon, title, value, unit }) => (
           <div key={title} className="min-w-0 px-3 max-md:even:border-l xl:px-5">
@@ -61,7 +66,7 @@ function Summary({ agents }: { agents: Agent[] }) {
       </div>
       {(missing || cpuPending) && (
         <p role="status" className="mt-3 border-t px-4 pt-3 text-xs text-muted-foreground">
-          {missing ? `容器采样不完整（${readings.length}/${boxes.length}），暂不显示容器合计。` : "正在等待下一次采样计算容器 CPU。"}
+          {missing ? t(`容器采样不完整（${readings.length}/${boxes.length}），暂不显示容器合计。`, `Container samples incomplete (${readings.length}/${boxes.length}). Totals unavailable.`) : t("正在等待下一次采样计算容器 CPU。", "Waiting for another sample to calculate container CPU usage.")}
         </p>
       )}
     </section>
@@ -69,31 +74,38 @@ function Summary({ agents }: { agents: Agent[] }) {
 }
 
 export function Dashboard({ fleet }: { fleet: Fleet }) {
-  const [id, setID] = useState("");
+  const t = useText();
+  const go = useGo();
+  const deck = useQueryClient();
+  const requested = useLocation({ select: (l) => new URLSearchParams(l.searchStr).get("agent") });
+  const [first, setFirst] = useState("");
+  const select = (id: string) => go(id ? "/fleet?agent=" + encodeURIComponent(id) : "/fleet");
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState<Dialog>();
   const info = useQuery(
-    { queryKey: ["info"], queryFn: ({ signal }) => fleet.request<Info>("info", "GET", undefined, signal), refetchInterval: 5000 },
+    { queryKey: ["info"], queryFn: ({ signal }) => takeProbe<Info>(deck, "fleet", "/api/info") ?? fleet.request<Info>("info", "GET", undefined, signal), refetchInterval: 5000 },
     fleet.client,
   );
   const list = useQuery(fleet.agents(), fleet.client);
   const agents = list.data ?? [];
   const filtered = agents.filter((a) =>
-    [a.model, a.name, a.workspace, states[a.status], destination(a.node), a.assignedNode ?? "", a.template ?? "", a.sandboxId ?? ""].some(
+    [a.id, a.model, a.name, a.workspace, stateName(t, a.status), destination(t, a.node), a.assignedNode ?? "", a.template ?? "", a.sandboxId ?? ""].some(
       (s) => s.toLowerCase().includes(search.trim().toLowerCase()),
     ),
   );
-  const selected = filtered.find((a) => a.id === id) ?? filtered[0];
+  const selected = requested
+    ? agents.find((a) => a.id === requested)
+    : filtered.find((a) => a.id === first) ?? filtered[0];
   // Keep the selection stable when another operator adds or renames an agent.
   useEffect(() => {
-    if (!id && selected) setID(selected.id);
-  }, [id, selected]);
+    if (!first && !requested && selected) setFirst(selected.id);
+  }, [first, requested, selected]);
   const current = useQuery(
     {
       queryKey: ["agent", selected?.id],
       enabled: !!selected,
       refetchInterval: 2000,
-      queryFn: ({ signal }) => fleet.request<Agent>(agentPath(selected.id), "GET", undefined, signal),
+      queryFn: ({ signal }) => fleet.request<Agent>(agentPath(selected!.id), "GET", undefined, signal),
     },
     fleet.client,
   );
@@ -126,12 +138,12 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
       const path = create ? "agents" : agentPath(dialog.agent.id);
       if (!body) {
         await fleet.request(path + (dialog.action === "delete" ? "" : "/" + dialog.action), dialog.action === "delete" ? "DELETE" : "POST");
-        if (dialog.action === "delete") setID(agents.find((a) => a.id !== dialog.agent.id)?.id ?? "");
+        if (dialog.action === "delete") select(agents.find((a) => a.id !== dialog.agent.id)?.id ?? "");
         return;
       }
       const saved = await fleet.request<Agent>(path, create ? "POST" : "PUT", body);
       setSearch("");
-      setID(saved.id);
+      select(saved.id);
     });
   }
   const error = list.error ?? info.error ?? current.error ?? (!modal ? change.error : null);
@@ -140,18 +152,18 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
     <div className="grid min-w-0 gap-5">
       <div className="flex items-center gap-2">
         <div className="mr-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-          <h1 className="text-xl font-semibold sm:text-2xl">Agent 管理</h1>
+          <h1 className="text-xl font-semibold sm:text-2xl">{t("Agent 管理", "Manage agents")}</h1>
           {info.data?.storage && (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Database size={14} aria-hidden="true" />
-              调度存储 · {info.data.storage === "postgres" ? "PostgreSQL" : "内存"}
+              {t("调度存储", "Scheduler storage")} · {info.data.storage === "postgres" ? "PostgreSQL" : t("内存", "In memory")}
             </span>
           )}
         </div>
         <Button
           variant="outline"
           size="icon"
-          aria-label="刷新数据"
+          aria-label={t("刷新数据", "Refresh data")}
           onClick={() => {
             if (!busy) change.reset();
             void fleet.refresh();
@@ -161,7 +173,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
         </Button>
         <Button disabled={busy || !info.data} onClick={() => open({ action: "create" })}>
           <Plus />
-          新建 Agent
+          {t("新建 Agent", "New agent")}
         </Button>
       </div>
       {error && (
@@ -172,24 +184,24 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
       )}
       {list.data && <Summary agents={agents} />}
       {!!info.data?.nodes?.length && <Nodes nodes={info.data.nodes} />}
-      {list.isPending && <p role="status">正在读取 Agent…</p>}
+      {list.isPending && <p role="status">{t("正在读取 Agent…", "Loading agents…")}</p>}
       {list.data && !agents.length && (
         <section className="grid justify-items-center gap-3 rounded-xl border bg-card px-4 py-20 text-center">
           <Bot className="size-10 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">还没有 Agent</h2>
-          <p className="text-muted-foreground">新建 Agent，选择模型和工作目录。启动后即可发送任务并查看资源占用。</p>
+          <h2 className="text-lg font-semibold">{t("还没有 Agent", "No agents yet")}</h2>
+          <p className="text-muted-foreground">{t("新建 Agent，选择模型和工作目录。启动后即可发送任务并查看资源占用。", "Create an agent with a model and a workspace. Start it to send tasks and view resource usage.")}</p>
         </section>
       )}
       {!!agents.length && (
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(260px,27%)_minmax(0,1fr)]">
-          <section aria-label="Agent 列表" className="min-w-0 rounded-xl border bg-card">
+          <section aria-label={t("Agent 列表", "Agent list")} className="min-w-0 rounded-xl border bg-card">
             <div className="relative border-b p-3">
               <Search className="absolute top-6 left-6 size-4 text-muted-foreground" />
               <Input
                 type="search"
                 className="pl-9"
-                aria-label="搜索 Agent"
-                placeholder="搜索名称、模型、节点或模板…"
+                aria-label={t("搜索 Agent", "Search agents")}
+                placeholder={t("搜索名称、模型、节点或模板…", "Search by name, model, worker or template…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -202,7 +214,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
                   aria-pressed={a.id === selected?.id}
                   className="min-w-0 rounded-lg border border-transparent p-3 text-left hover:bg-muted aria-pressed:border-primary/25 aria-pressed:bg-primary/5"
                   onClick={() => {
-                    setID(a.id);
+                    select(a.id);
                     if (!busy) change.reset();
                   }}
                 >
@@ -211,14 +223,17 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
                     <State agent={a} />
                   </span>
                   <span className="mt-1 block truncate text-xs text-muted-foreground">
-                    {a.model} · {destination(a.assignedNode || a.node)}
+                    {a.model} · {destination(t, a.assignedNode || a.node)}
                     {a.template && " · " + a.template}
                   </span>
                 </button>
               ))}
-              {!filtered.length && <p className="p-4 text-muted-foreground">没有匹配的 Agent</p>}
+              {!filtered.length && <p className="p-4 text-muted-foreground">{t("没有匹配的 Agent", "No matching agents")}</p>}
             </div>
           </section>
+          {requested && !selected && (
+            <p role="status">{t("当前列表中找不到此 Agent，请重新选择。", "Agent not found in this list. Choose another agent.")}</p>
+          )}
           {current.data && (
             <Detail
               key={current.data.id}
@@ -229,7 +244,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
               edit={() => open({ action: "edit", agent: current.data! })}
             />
           )}
-          {current.isLoading && <p role="status">正在读取详情…</p>}
+          {current.isLoading && <p role="status">{t("正在读取详情…", "Loading details…")}</p>}
         </div>
       )}
       {modal && info.data && (

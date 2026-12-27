@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import type { Api } from "../operation";
-import { extension, type Lease, type Template } from "./model";
+import { extended, extension, type Lease, type Template } from "./model";
 
 interface Props {
   api: Api;
@@ -51,9 +51,16 @@ export function Lifetime({ api, zh, refresh, source }: Props & { source: Lease |
         if (!Number.isInteger(ttl_seconds) || ttl_seconds < min || ttl_seconds > max) {
           throw new Error(zh ? `请填写 ${min} 到 ${max} 之间的整数。` : `Enter a whole number from ${min} to ${max}.`);
         }
-        if (lease) await api(`/v1/leases/${source.id}/extend`, { method: "POST", body: { ttl_seconds } });
-        else await api("/v1/leases", { method: "POST", idempotencyKey: key.current, body: { template: source.name, ttl_seconds } });
-        await refresh();
+        if (lease) {
+          const result = await api(`/v1/leases/${source.id}/extend`, { method: "POST", body: { ttl_seconds } });
+          await refresh();
+          if (!extended(source, result)) throw new Error(zh
+            ? "未确认租约到期时间延后，请核对最新时间后再试。"
+            : "Could not confirm a later expiry. Check the current expiry before retrying.");
+        } else {
+          await api("/v1/leases", { method: "POST", idempotencyKey: key.current, body: { template: source.name, ttl_seconds } });
+          await refresh();
+        }
       }}
     >
       <FormField

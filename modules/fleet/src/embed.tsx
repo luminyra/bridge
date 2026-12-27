@@ -19,7 +19,7 @@ export default {
   refresh: () => fleet.refresh(),
   View() {
     const host = useHost();
-    const title = "Agent 管理";
+    const title = useTranslation().i18n.language.startsWith("zh") ? "Agent 管理" : "Manage agents";
     return (
       <>
         <DocumentTitle>{title}</DocumentTitle>
@@ -32,7 +32,7 @@ export default {
   Home() {
     const { i18n } = useTranslation();
     const zh = i18n.language.startsWith("zh");
-    const { data, error } = useQuery(fleet.agents(), fleet.client);
+    const { data, error } = useQuery(fleet.agents(30_000), fleet.client);
     const failed = data?.filter((a) => a.status === "failed") ?? [];
     return (
       <HomeBody

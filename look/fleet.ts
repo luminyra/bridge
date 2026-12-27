@@ -9,6 +9,7 @@ const ago = (seconds = 0) => new Date(Date.now() - seconds * 1000).toISOString()
 const event = (type: string, text = "", seconds = 0) => ({ type, text, at: ago(seconds) });
 const MiB = 1024 ** 2;
 
+export const reviewLease = "0190a1b2-0000-7000-8000-0000000000a2";
 export const reviewMachine = "machine_0190a1b2-0000-7000-8000-0000000000a1";
 
 interface Agent {
@@ -31,12 +32,12 @@ function reading(agent: Agent) {
     const container = agent.template ? { at, cpu: cpu * 3, cpuLimit: 2, memory: (120 + i * 2) * MiB, memoryLimit: 512 * MiB, pids: 6, readBytes: 18 * MiB, writeBytes: 4 * MiB } : undefined;
     return { at, cpu, rss: (58 + i + cpu) * MiB, processes: 3, container };
   });
-  return { ...agent, samples, assignedNode: agent.node ? "worker-east" : undefined, sandboxId: agent.template ? "sandbox-" + agent.id : undefined };
+  return { ...agent, samples, assignedNode: agent.node ? "worker-east" : undefined, sandboxId: agent.template ? (agent.id === "review" ? reviewLease : "sandbox-" + agent.id) : undefined };
 }
 
 export function fleet(): Connect.NextHandleFunction {
   const agents: Agent[] = [
-    { id: "review", berthMachineId: reviewMachine, name: "代码审阅", model: models[0], workspace: "/work", node: "auto", template: "go", pid: 1408, status: "running", events: [event("node.assigned", "worker-east", 80), event("sandbox.created", "sandbox-review", 78), event("assistant.message", "已检查路由配置，发现一条重复的规则。", 40)] },
+    { id: "review", berthMachineId: reviewMachine, name: "代码审阅", model: models[0], workspace: "/work", node: "auto", template: "go", pid: 1408, status: "running", events: [event("node.assigned", "worker-east", 80), event("sandbox.created", reviewLease, 78), event("assistant.message", "已检查路由配置，发现一条重复的规则。", 40)] },
     { id: "docs", name: "文档整理", model: models[1], workspace: "/work/docs", pid: 1462, status: "busy", events: [event("user.message", "整理本周的发布记录。", 15), event("run.started", "", 14)] },
     { id: "checks", name: "回归测试", model: models[0], workspace: "/work", pid: 0, status: "stopped", events: [] },
   ];
