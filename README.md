@@ -10,11 +10,11 @@ Deck is a static site. The management pages live here, with one dependency lockf
 
 - **A place for each service.** The rail and search menu group services under Security, App services, Traffic, AI services and Operations. Search for IAM to open Identity & access (ward). Services that refuse the operator and empty groups disappear. An unavailable service keeps its place and shows an error.
 - **Scope.** App services follow the selected app. Platform cards stay separate and show the resources available to your current identity. A link to a page of another app picks that one.
-- **Apps, in one place.** *Apps* shows which services each app is set up in, makes new ones at ward and sets them up in the services you pick. The settings stay in each service.
+- **Apps, in one place.** *Apps* shows where each app is set up and provisions the services you pick. Deploy Ward with `closeSignUp` support first to enforce closed registration at creation. With older versions, Deck closes sign-up in a separate request and pauses provisioning if that fails. Registration can be open between those requests.
 - **Workspace.** Filter by scope, pending work or alerts. The figures on the filters count services. Visible and starred cards load first, then the remaining summaries. Services that require a separate sign-in are identified in the review views.
-- **Shortcuts.** Open the service directory at `#/services` to search or star a service. Deck keeps favorites and up to four recently opened service names in local browser storage per operator. It only shows links for services visible to that operator.
+- **Shortcuts.** Open the service directory at `#/services` to search or star a service. Favorites and the four most recently opened service names sync separately across tabs for the same operator. Deck only shows links for services visible to that operator.
 - **One user, everywhere.** *Find a user* looks somebody up by their whole email address, username, phone number or ID, and shows what every service knows of them.
-- **One search** (⌘K): the pages of the open service and what it finds itself, the other services, the apps and users.
+- **One search** (⌘K). Use English or Chinese service names, service codes or aliases such as IAM. Exact service and app matches take precedence over free-form lookups. The command menu keeps recent pages in memory within the current session and app. Ward user details are excluded.
 
 ## Status
 
@@ -47,6 +47,8 @@ For a live instance, set `FLEET_SERVER` to the Fleet service root. Set Fleet's `
 The selected agent has a link at `#/fleet?agent=<id>`. Follow its worker ID into Crew, a command ID into Tide, its caller ID into Berth approvals and its lease ID into Atoll or Isle. Crew and Tide each keep a bounded history, so an older command may be missing. For a model named `weir/<name>`, Deck offers a search in Weir. With a public Weir URL configured, Quay can check which route would handle the model endpoint. A Tug search by cluster name is a lookup only.
 
 ### Berth
+
+Upgrade Berth before rolling out Deck. New installs require the server to advertise `checksExpectedVersion` and check `expectedVersion` against the offered version. If the version changes, review its tools and permissions again. Existing installations remain accessible on older servers.
 
 Set `BERTH_SERVER` to the Berth service root to enable the plugin marketplace, installations and approvals at `#/berth`. The operator manages sources and reviews versions. The app admin manages policies, approvals and audit records. Deck checks these roles through `/v1/console/me`. Both the development server and nginx restrict requests to [the Berth console routes](deploy/berth.routes). Neither exposes the machine admin API, the bridge or MCP.
 

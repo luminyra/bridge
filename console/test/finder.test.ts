@@ -25,3 +25,11 @@ test("exact services and apps win over the generic person lookup", () => {
   assert.ok(ward > app && app > match("page", "IAM", ["IAM"]) && fallback < match("page", "IAM", ["view IAM users"]));
   assert.ok(fallback > 0);
 });
+
+test("a typed payment query is a fallback, even when its only keyword is an exact echo", () => {
+  const lookup = match("look up payments IAM", "IAM", ["IAM"]);
+  assert.ok(match("host service ward", "IAM", ["Identity & access", "ward", "IAM"]) > lookup);
+  assert.ok(match("host app x", "IAM", ["IAM"]) > lookup);
+  assert.ok(match("page /", "IAM", ["Manage IAM"]) > lookup);
+  assert.ok(lookup > match("host person IAM", "IAM", ["Find user IAM"]));
+});

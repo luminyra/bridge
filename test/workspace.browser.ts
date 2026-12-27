@@ -34,25 +34,23 @@ test("workspace groups scopes, shows pending work and keeps favorites through re
 
 test("exact services and apps beat local lookups when Enter is pressed inside Till", async (t) => {
   const page = await openDeck(t, "till/payments", undefined, "zh-CN");
-  const search = async (query: string) => {
+  const search = async (query: string, expected: string) => {
     await page.getByRole("main").getByRole("heading", { level: 1 }).first().waitFor();
     await page.getByRole("button", { name: /当前应用：全部应用/ }).waitFor();
     await page.keyboard.press("ControlOrMeta+k");
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("combobox").fill(query);
-    const chosen = dialog.getByRole("option", { selected: true });
-    await chosen.waitFor();
-    assert.match(await chosen.innerText(), new RegExp(({ IAM: "ward", tug: "tug", Identity: "ward", Fieldnotes: "Fieldnotes" } as Record<string, string>)[query]));
+    await dialog.getByRole("option", { selected: true }).filter({ hasText: expected }).waitFor();
     await page.keyboard.press("Enter");
   };
   const start = page.url().split("#")[0];
   for (const [query, target] of [["IAM", "ward"], ["tug", "tug"], ["Identity", "ward"]]) {
-    await search(query);
+    await search(query, target);
     await page.waitForURL((url) => url.hash.startsWith("#/" + target));
     await page.goto(start + "#/till/payments");
     await page.reload();
   }
-  await search("Fieldnotes");
+  await search("Fieldnotes", "Fieldnotes");
   await page.waitForURL((url) => url.hash.includes("app=01a2a202-8d51-76f5-a2d8-edf9261bb394"));
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("dialog").getByRole("combobox").fill("pay_123456");
@@ -75,7 +73,7 @@ test("directory search is bilingual and a visit in another tab preserves favorit
   await favorite(page).click();
   const pinned = (tab: typeof page) => favorite(tab).and(tab.locator('[aria-pressed="true"]'));
   await pinned(other).waitFor();
-  await other.getByRole("main").locator('a[href="#/quay"]').click();
+  await other.getByRole("main").getByRole("link", { name: /quay/ }).click();
   await other.getByRole("main").getByRole("heading", { level: 1 }).first().waitFor();
   await page.reload();
   await pinned(page).waitFor();

@@ -1,3 +1,5 @@
+import type { HostRows } from "./host";
+
 // match ranks a result for what was typed: every word typed must be in
 // its title or keywords, a title that starts with the query first, then
 // a word that does, then anywhere. cmdk's own match takes letters in
@@ -20,4 +22,17 @@ export function match(value: string, search: string, keywords?: string[]): numbe
   if (title.startsWith(q)) return 0.9;
   if (fields.some((f) => f.split(/[\s\-_/.·]+/).some((part) => part.startsWith(words[0])))) return 0.7;
   return 0.4;
+}
+
+// cmdk can select the first matching group in DOM order even when another
+// group scores higher. Give exact destinations their place in the markup.
+export function orderGroups(groups: HostRows[], query: string) {
+  const first: HostRows[] = [];
+  const rest: HostRows[] = [];
+  for (const group of groups) {
+    const exact = query && group.rows.some((row) =>
+      match("host " + row.value, query, [row.title, ...(row.keywords ?? [])]) >= 0.99);
+    (exact ? first : rest).push(group);
+  }
+  return { first, rest };
 }

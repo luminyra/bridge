@@ -6,7 +6,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { accents } from "./lib/accent";
-import { match } from "./lib/finder";
+import { match, orderGroups } from "./lib/finder";
 import { type HostRows, useHost } from "./lib/host";
 import { type Language, languages, pickLanguage } from "./lib/i18n";
 import { type Place, remember } from "./lib/recent";
@@ -20,9 +20,9 @@ const Pick = createContext<{ open: (place: Place) => void; run: (action: () => u
 // with ⌘K / Ctrl K and picked from by the keyboard: the places opened last,
 // before anything is typed, then the console's own groups as children, then
 // the preferences. What is typed is the console's to keep, as it looks things
-// up by it. In a unified console the host's rows follow them. tip is a hint
+// up by it. Exact host destinations come first. tip is a hint
 // at the foot while nothing is typed.
-export function CommandPalette({ open, onOpenChange, query, onQueryChange, placeholder, tip, loading, onSignOut, children }: { open: boolean; onOpenChange: (open: boolean) => void; query: string; onQueryChange: (query: string) => void; placeholder?: string; tip?: string; loading?: boolean; onSignOut: () => void; children: ReactNode }) {
+export function CommandPalette({ open, onOpenChange, query, onQueryChange, placeholder, tip, loading, onSignOut, rows, children }: { open: boolean; onOpenChange: (open: boolean) => void; query: string; onQueryChange: (query: string) => void; placeholder?: string; tip?: string; loading?: boolean; onSignOut: () => void; rows?: (typed: string) => HostRows[]; children?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const { setTheme, setAccent } = useTheme();
   const navigate = useNavigate();
@@ -33,6 +33,7 @@ export function CommandPalette({ open, onOpenChange, query, onQueryChange, place
   if (saved && saved.scope !== scope) setSaved(undefined);
   const recent = saved && saved.scope === scope ? saved.places : [];
   const typed = query.trim();
+  const groups = orderGroups((rows ?? host?.rows)?.(typed) ?? [], typed);
 
   const close = (next: boolean) => {
     onOpenChange(next);
@@ -77,9 +78,9 @@ export function CommandPalette({ open, onOpenChange, query, onQueryChange, place
                 </PaletteGroup>
               )}
 
+              <HostGroups groups={groups.first} />
               {children}
-
-              {host && <HostGroups groups={host.rows(typed)} />}
+              <HostGroups groups={groups.rest} />
 
               <PaletteGroup heading={t("finder.preferences")}>
                 {schemes.map(([value, label, Icon]) => (
