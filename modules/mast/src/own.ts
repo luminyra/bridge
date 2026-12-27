@@ -1,4 +1,5 @@
 import type { Product } from "@luminyra/console/console";
+import type { ConsoleMutationMeta } from "@luminyra/console/lib/query";
 import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -8,8 +9,7 @@ import { productArt } from "@/product-art";
 
 declare module "@tanstack/react-query" {
   interface Register {
-    // inline marks a mutation whose error its form or dialog shows.
-    mutationMeta: { inline?: boolean };
+    mutationMeta: ConsoleMutationMeta;
   }
 }
 
