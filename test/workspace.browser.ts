@@ -34,14 +34,15 @@ test("workspace groups scopes, shows pending work and keeps favorites through re
 
 test("exact services and apps beat local lookups when Enter is pressed inside Till", async (t) => {
   const page = await openDeck(t, "till/payments", undefined, "zh-CN");
-  page.setDefaultTimeout(6500);
   const search = async (query: string) => {
     await page.getByRole("main").getByRole("heading", { level: 1 }).first().waitFor();
-    await page.getByRole("button", { name: /所有应用|全部应用/ }).first().waitFor();
+    await page.getByRole("button", { name: /当前应用：全部应用/ }).waitFor();
     await page.keyboard.press("ControlOrMeta+k");
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("combobox").fill(query);
-    await dialog.getByRole("option", { selected: true }).waitFor();
+    const chosen = dialog.getByRole("option", { selected: true });
+    await chosen.waitFor();
+    assert.match(await chosen.innerText(), new RegExp(({ IAM: "ward", tug: "tug", Identity: "ward", Fieldnotes: "Fieldnotes" } as Record<string, string>)[query]));
     await page.keyboard.press("Enter");
   };
   const start = page.url().split("#")[0];
@@ -57,6 +58,41 @@ test("exact services and apps beat local lookups when Enter is pressed inside Ti
   await page.getByRole("dialog").getByRole("combobox").fill("pay_123456");
   await page.keyboard.press("Enter");
   await page.waitForURL((url) => url.hash.includes("q=pay_123456"));
+});
+
+test("directory search is bilingual and a visit in another tab preserves favorites", async (t) => {
+  const page = await openDeck(t, "services", undefined, "zh-CN");
+  const main = page.getByRole("main");
+  for (const [query, label] of [["identity", "身份与访问"], ["IAM", "身份与访问"], ["payments", "支付"]]) {
+    await main.getByRole("searchbox").fill(query);
+    await main.getByRole("link", { name: new RegExp(label) }).waitFor();
+    assert.equal(await main.getByRole("link").count(), 1);
+  }
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  const favorite = (tab: typeof page) => tab.getByRole("main").getByRole("button", { name: /支付/ });
+  await favorite(other).waitFor();
+  await favorite(page).click();
+  const pinned = (tab: typeof page) => favorite(tab).and(tab.locator('[aria-pressed="true"]'));
+  await pinned(other).waitFor();
+  await other.getByRole("main").locator('a[href="#/quay"]').click();
+  await other.getByRole("main").getByRole("heading", { level: 1 }).first().waitFor();
+  await page.reload();
+  await pinned(page).waitFor();
+  await other.goBack();
+  await pinned(other).click();
+  await pinned(page).waitFor({ state: "hidden" });
+});
+
+test("Weir reports a failed status read even with usage data", async (t) => {
+  const page = await openDeck(t, "", async (p) => {
+    await p.route("**/api/weir/weir/v1/admin/status", (route) => route.fulfill({ status: 503, json: { message: "Unavailable" } }));
+  });
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: /^Alerts/ }).click();
+  await main.getByText("Could not read: service status").waitFor();
+  await main.getByRole("button", { name: /^Needs attention/ }).click();
+  await main.getByText("Could not read: service status").waitFor();
 });
 
 test("service directory, compact rail, keyboard selection and recent services", async (t) => {
@@ -104,12 +140,23 @@ test("the public Weir endpoint is searched in Quay without copying a credential"
     await p.route("**/config.json", async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      json.services.weir.public_url = "https://weir.harbor.example.com";
+      json.services.weir.public_url = "https://gateway:8443/relay";
+      await route.fulfill({ response, json });
+    });
+    await p.route("**/api/quay/v1/resources*", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      for (const item of json.items) {
+        if (item.name === "weir-models") item.spec.match = { hosts: ["gateway"], prefix: "/relay/v1" };
+      }
       await route.fulfill({ response, json });
     });
   });
   await page.getByRole("link", { name: "Check endpoint in Quay" }).click();
   await page.waitForURL((u) => u.hash.startsWith("#/quay/routes?lookup="));
   await page.waitForFunction(() => [...document.querySelectorAll("main input")].some((i) =>
-    (i as HTMLInputElement).value === "https://weir.harbor.example.com/v1/models"));
+    (i as HTMLInputElement).value === "https://gateway:8443/relay/v1/models"));
+  const result = page.getByText("GET gateway/relay/v1/models", { exact: true }).locator("..");
+  await result.getByRole("link", { name: "weir-models", exact: true }).click();
+  await page.waitForURL((u) => u.hash.startsWith("#/quay/routes/weir-models"));
 });

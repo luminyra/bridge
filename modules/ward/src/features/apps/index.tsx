@@ -118,12 +118,18 @@ function CreateApp({ apps }: { apps: App[] }) {
       title={t("apps.create")}
       description={t("apps.createHint")}
       submitLabel={t("common.create")}
-      done={t("common.done")}
+      done={null}
       onSubmit={async (v) => {
-        const app = await api.post<App>("/v1/apps", { name: v.name, shareUsersWith: v.share === "own" ? "" : v.share });
+        const app = await api.post<App>("/v1/apps", { name: v.name, shareUsersWith: v.share === "own" ? "" : v.share, closeSignUp: !v.open });
         created.current = true;
-        // The app is there whether or not this works; its page shows which.
-        if (!v.open) await api.post(appPath(app.appId, ":setSignUp"), { identifiers: [] }).catch((e: Error) => toast.error(e.message));
+        // An older Ward might ignore closeSignUp. Open the existing app's
+        // settings for retry so a failed update cannot create a second app.
+        try {
+          if (!v.open && app.signUp?.length !== 0) await api.post(appPath(app.appId, ":setSignUp"), { identifiers: [] });
+          toast.success(t("common.done"));
+        } catch (e) {
+          toast.error(t("apps.closeFailed"), { description: e instanceof Error ? e.message : undefined });
+        }
         void navigate({ to: "/apps/$app/sign-in", params: { app: app.appId } });
       }}
     >

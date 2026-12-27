@@ -118,6 +118,7 @@
     "none": "No apps yet. Create one to start.",
     "open": "Let anyone sign up",
     "openHint": "Off, accounts come from an operator. You can change this later.",
+    "closeFailed": "The app was created but sign-up may still be open. Retry in Sign-up settings.",
     "signUpOpen": "Open",
     "signUpClosed": "Closed"
   },
