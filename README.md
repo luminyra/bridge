@@ -18,7 +18,7 @@ Deck is a static site. The management pages live here, with one dependency lockf
 
 ## Status
 
-The next version of Deck owns the management pages for Ward, Bell, Till, Mast, Crate, Murmur, Lark, Quay, Weir, Coffer, Fleet and Berth, along with the five Operations pages below. Each deployment enables the services it needs.
+Deck v0.3.0 owns the management pages for Ward, Bell, Till, Mast, Crate, Murmur, Lark, Quay, Weir, Coffer, Fleet and Berth, along with the five Operations pages below. Each deployment enables the services it needs.
 
 ### Operations
 
