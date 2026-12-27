@@ -6,6 +6,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+Released as `v0.3.0`.
+
+### Added
+
+- The workspace filters services by scope, pending work and alerts. The service directory supports favorites and per-operator shortcuts.
+- Follow an agent from Fleet to its worker, command, sandbox or plugin approvals. Atoll and Isle also look for active leases beyond the most recent 100.
+- Configure `WEIR_PUBLIC_URL` for model and MCP client instructions. Without a public address, example commands use a placeholder for the key.
+
+### Fixed
+
+- A service with a separate sign-in can expire without ending the shared session. A failed app lookup identifies the service that could not answer.
+- App setup stops if an older Ward cannot close sign-up. User lookups from Till use the payment's app.
+- The proxy allows larger requests only for Berth package imports.
+
 ### Changed
 
 - Deck now builds its management pages from local modules. One image includes Fleet and all other services. Configure only the APIs used in your deployment.
