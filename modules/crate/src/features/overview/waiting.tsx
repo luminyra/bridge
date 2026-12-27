@@ -15,7 +15,7 @@ const most = 3;
 // broken are the apps, or the one, whose settings crate cannot use.
 const broken = (apps: App[], app?: string) => apps.filter((a) => a.problem && (!app || a.appId === app));
 
-// waiting is how many things need somebody's eye.
+// Leftover files need review but are not a failure.
 export const failures = (o: Overview | undefined, apps: App[], app?: string) => broken(apps, app).length + Number(!!failing(o));
 export const waiting = (o: Overview | undefined, apps: App[], app?: string) => failures(o, apps, app) + leftover(o, apps).length;
 

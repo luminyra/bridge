@@ -2,7 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { names } from "../places.ts";
-import { serviceGroups } from "./navigation.ts";
+import { serviceGroups, serviceKeywords } from "./navigation.ts";
+
+test("service search always includes both catalogs, code names and aliases", () => {
+  for (const name of names) {
+    const words = serviceKeywords(name);
+    assert.ok(words.includes(name));
+    assert.ok(words.every((w) => w.length > 0));
+  }
+  for (const word of ["IAM", "Identity", "身份"]) assert.ok(serviceKeywords("ward").includes(word));
+  for (const word of ["Payments", "支付"]) assert.ok(serviceKeywords("till").includes(word));
+});
 
 test("the rail and command menu list every service once, grouped by purpose", () => {
   const groups = serviceGroups(names.map((name) => ({ name })));

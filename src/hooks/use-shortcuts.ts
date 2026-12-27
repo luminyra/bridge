@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useEffectEvent, useState } from "react";
 
 import { main } from "@/lib/sessions";
 import { names, type Name } from "@/places";
@@ -38,13 +38,15 @@ export function useShortcuts(current?: Name) {
     return () => window.removeEventListener("storage", sync);
   }, [key]);
 
-  useEffect(() => {
-    if (!current) return;
-    const recent = read(key, "recent");
-    if (recent[0] === current) return;
-    const next = [current, ...recent.filter((s) => s !== current)].slice(0, 4);
+  const visit = useEffectEvent((name: Name) => {
+    const saved = read(key, "recent", recent);
+    if (saved[0] === name) return;
+    const next = [name, ...saved.filter((s) => s !== name)].slice(0, 4);
     setRecent(next);
     save(key, "recent", next);
+  });
+  useEffect(() => {
+    if (current) visit(current);
   }, [key, current]);
 
   const toggle = (name: Name) => {

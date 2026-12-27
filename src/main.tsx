@@ -8,8 +8,8 @@ import { startTheme } from "@luminyra/console/theme-provider";
 import { App, expireSession } from "./app";
 import { i18n } from "./lib/text";
 import en from "./locales/en.json";
-import { names } from "./places";
 import zh from "./locales/zh.json";
+import { names } from "./places";
 import "sonner/dist/styles.css";
 import "./styles.css";
 

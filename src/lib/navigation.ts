@@ -27,10 +27,11 @@ const groupOf: Record<Name, (typeof order)[number]> = {
 
 // Both the directory and the command menu understand both languages, even
 // when the operator has never switched the console's language.
-export function serviceKeywords(name: Name) {
+export function serviceKeywords(name: Name, includeDescription = false) {
   const group = groupOf[name];
   const aliases = name === "ward" ? ["IAM", "Identity", "身份", en.apps.users, zh.apps.users] : [];
-  return [name, en.services[name].name, zh.services[name].name, ...aliases, en.nav.groups[group], zh.nav.groups[group]];
+  const about = includeDescription ? [en.services[name].about, zh.services[name].about] : [];
+  return [name, en.services[name].name, zh.services[name].name, ...aliases, en.nav.groups[group], zh.nav.groups[group], ...about];
 }
 
 export function serviceGroups<T extends { name: Name }>(visible: T[]) {

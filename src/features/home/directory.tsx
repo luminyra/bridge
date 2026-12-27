@@ -30,7 +30,7 @@ export function Directory() {
   const needle = query.trim().toLowerCase();
   const groups = serviceGroups(useServices()).map(({ group, services }) => ({
     group,
-    services: services.filter(({ name }) => [...serviceKeywords(name), t(`services.${name}.about`)]
+    services: services.filter(({ name }) => serviceKeywords(name, true)
       .some((field) => field.toLowerCase().includes(needle))),
   })).filter(({ services }) => services.length);
   return (

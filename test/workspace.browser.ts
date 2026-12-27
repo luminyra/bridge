@@ -35,7 +35,7 @@ test("workspace groups scopes, shows pending work and keeps favorites through re
 test("exact services and apps beat local lookups when Enter is pressed inside Till", async (t) => {
   const page = await openDeck(t, "till/payments", undefined, "zh-CN");
   const search = async (query: string, expected: string) => {
-    await page.getByRole("main").getByRole("heading", { level: 1 }).first().waitFor();
+    await page.getByRole("main").getByRole("table").first().waitFor();
     await page.getByRole("button", { name: /当前应用：全部应用/ }).waitFor();
     await page.keyboard.press("ControlOrMeta+k");
     const dialog = page.getByRole("dialog");
@@ -54,6 +54,7 @@ test("exact services and apps beat local lookups when Enter is pressed inside Ti
   await page.waitForURL((url) => url.hash.includes("app=01a2a202-8d51-76f5-a2d8-edf9261bb394"));
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("dialog").getByRole("combobox").fill("pay_123456");
+  await page.getByRole("option", { selected: true }).filter({ hasText: "pay_123456" }).waitFor();
   await page.keyboard.press("Enter");
   await page.waitForURL((url) => url.hash.includes("q=pay_123456"));
 });
