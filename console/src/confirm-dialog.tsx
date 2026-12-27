@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { cn } from "cn";
 
 import { ErrorAlert } from "./error-alert";
+import type { ConsoleMutationMeta } from "./lib/query";
 import { useAction } from "./lib/use-action";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   tone = "danger",
   confirmLabel,
   onConfirm,
+  invalidates,
   onDone,
   done,
   open: controlled,
@@ -36,6 +38,7 @@ export function ConfirmDialog({
   tone?: "danger" | "default";
   confirmLabel?: string;
   onConfirm: () => Promise<unknown>;
+  invalidates?: ConsoleMutationMeta["invalidates"];
   onDone?: () => void;
   // done is said after it worked; null says nothing.
   done?: string | null;
@@ -51,7 +54,7 @@ export function ConfirmDialog({
   };
   const action = useAction({
     mutationFn: onConfirm,
-    meta: { inline: true },
+    meta: { inline: true, invalidates },
     onSuccess: () => {
       setOpen(false);
       if (done !== null) toast.success(done ?? t("common.done"));

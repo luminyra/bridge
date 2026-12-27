@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { cn } from "cn";
 
 import { ErrorAlert } from "./error-alert";
+import type { ConsoleMutationMeta } from "./lib/query";
 import { useAction } from "./lib/use-action";
 import { Button } from "./ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
@@ -26,6 +27,7 @@ export function FormDialog<T extends FieldValues, R>({
   title,
   description,
   submitLabel,
+  invalidates,
   done,
   wide,
   destructive,
@@ -40,6 +42,7 @@ export function FormDialog<T extends FieldValues, R>({
   title: string;
   description?: ReactNode;
   submitLabel?: string;
+  invalidates?: ConsoleMutationMeta["invalidates"];
   // done is the confirmation shown after a successful submit; null shows none.
   done?: string | null;
   wide?: boolean;
@@ -52,7 +55,7 @@ export function FormDialog<T extends FieldValues, R>({
   const id = useId();
   const submit = useAction({
     mutationFn: onSubmit,
-    meta: { inline: true },
+    meta: { inline: true, invalidates },
     onSuccess: () => {
       onOpenChange(false);
       const note = done === undefined ? t("common.saved") : done;

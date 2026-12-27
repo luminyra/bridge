@@ -31,7 +31,7 @@ test("Atoll templates stay available when the lease inventory fails", async (t) 
     await p.route("**/api/atoll/v1/leases", (route) => route.fulfill({ status: 503, json: { detail: "Inventory unavailable" } }));
   });
   const leases = page.getByRole("region", { name: "My leases" });
-  await leases.getByText("Inventory unavailable").waitFor();
+  await leases.getByRole("alert").filter({ hasText: /503|Inventory unavailable/ }).waitFor();
   await page.getByRole("button", { name: "Create", exact: true }).first().waitFor();
   await page.unroute("**/api/atoll/v1/leases");
   await leases.getByRole("button", { name: "Try again" }).click();
@@ -62,7 +62,7 @@ test("Weir keeps cached tools visible but requires confirmed MCP status to refre
     await page.getByRole("button", { name: "Tools and access" }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("tab", { name: /^Tools/ }).click();
-    await dialog.getByText("search_books", { exact: true }).waitFor();
+    await dialog.getByRole("tabpanel", { name: /^Tools/ }).getByText("search_books", { exact: true }).waitFor();
     return dialog.getByRole("button", { name: "Read now" }).isEnabled();
   };
   assert.equal(await tools(), false);

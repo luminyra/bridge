@@ -30,6 +30,7 @@ export function Lifetime({ api, zh, refresh, source }: Props & { source: Lease |
   return (
     <FormDialog
       form={form}
+      invalidates={false}
       open={open}
       trigger={<Button size="sm" variant={lease ? "quiet" : "outline"}>{!lease && <Plus />}{action}</Button>}
       title={title}
@@ -85,6 +86,7 @@ export function Stop({ api, zh, refresh, lease }: Props & { lease: Lease }) {
       title={zh ? "结束沙箱？" : "End sandbox?"}
       description={zh ? `将停止 ${lease.template}（${lease.id}）中的进程并删除沙箱内的文件。此操作无法撤销。` : `This stops all processes in ${lease.template} (${lease.id}) and deletes its files. This cannot be undone.`}
       confirmLabel={label}
+      invalidates={false}
       done={zh ? "已请求结束沙箱" : "Sandbox termination requested"}
       onConfirm={async () => {
         await api(`/v1/leases/${lease.id}`, { method: "DELETE" });
