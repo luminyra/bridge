@@ -43,10 +43,26 @@ service() {
     at=$host
     case "$host" in *:[0-9]*) ;; *) at=$host:$port ;; esac
     echo "upstream deck_$name { server $at; keepalive 8; }" >> "$upstreams"
+    # Only these tenant and operator endpoints are needed. In particular the
+    # sandbox command, file and preview APIs are not part of this console.
+    allow=
+    case "$name" in
+    berth)
+        allow="($(paste -sd '|' /etc/nginx/berth.routes))([?].*)?" ;;
+    atoll) allow='GET:/api/atoll/v1/(templates|leases)|POST:/api/atoll/v1/leases(/[a-f0-9-]+/extend)?|DELETE:/api/atoll/v1/leases/[a-f0-9-]+' ;;
+    isle) allow='GET:/api/isle/v1/leases(/[a-f0-9-]+/stats)?' ;;
+    crew|tide|tug) allow="GET:/api/$name/api/$name" ;;
+    esac
+    guard=
+    if [ -n "$allow" ]; then
+        guard="set \$operation \"\$request_method:\$request_uri\";
+    if (\$operation !~ \"^($allow)\$\") { return 404; }"
+    fi
     # The path goes on as it was sent, by a variable: nginx would decode the
     # %2F in the name of a model, say. So one that climbs is refused here.
     cat >> "$routes" <<EOF
 location ^~ /api/$name$under {
+    $guard
     if (\$request_uri ~* "^[^?]*(\.|%2e)(\.|%2e)") { return 404; }
     if (\$request_uri !~ "^/api/$name(?<rest_$name>$under.*)\$") { return 404; }
     proxy_pass ${server%%://*}://deck_$name$path\$rest_$name;
@@ -68,6 +84,13 @@ service lark /v1/admin/ LARK
 service quay /v1/ QUAY
 service weir /weir/v1/ WEIR
 service coffer /v1/ COFFER
+service fleet /api/ FLEET
+service berth /v1/ BERTH
+service atoll /v1/ ATOLL
+service isle /v1/leases ISLE
+service crew /api/crew CREW
+service tide /api/tide TIDE
+service tug /api/tug TUG
 [ -n "$services" ] || { echo "name at least one service, such as TILL_SERVER=http://till:8081" >&2; exit 1; }
 
 printf '{"issuer":"%s","client_id":"%s","look_domain":"%s","services":{%s}}\n' "$WARD_ISSUER" "$DECK_APP" "${LOOK_DOMAIN:-}" "$services" > /usr/share/nginx/html/config.json

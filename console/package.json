@@ -1,0 +1,21 @@
+{
+  "name": "@luminyra/console",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./styles.css": "./styles.css",
+    "./lib/format": {
+      "types": "./src/lib/format.d.ts",
+      "default": "./src/lib/format.js"
+    },
+    "./vite": {
+      "types": "./src/vite.d.ts",
+      "default": "./src/vite.js"
+    },
+    "./lib/*": "./src/lib/*.ts",
+    "./locales/*.json": "./src/locales/*.json",
+    "./package.json": "./package.json",
+    "./*": "./src/*.tsx"
+  },
+  "private": true
+}

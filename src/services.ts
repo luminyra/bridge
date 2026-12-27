@@ -1,5 +1,5 @@
 import type { Module } from "@luminyra/console/embed";
-import { Bell, CreditCard, Fingerprint, FolderOpen, KeyRound, type LucideIcon, MessagesSquare, Newspaper, Route, Sparkles, ToggleRight } from "lucide-react";
+import { Bell, Bot, Boxes, Container, CreditCard, Fingerprint, FolderOpen, GitBranch, KeyRound, type LucideIcon, MessagesSquare, Network, Newspaper, Puzzle, Route, Server, Sparkles, ToggleRight } from "lucide-react";
 
 import { type Name, names, places } from "./places";
 
@@ -8,28 +8,41 @@ export interface Service {
   icon: LucideIcon;
   // of is what its pages are about: the app picked in deck, or the platform.
   of: "app" | "platform";
-  // load brings its console, a chunk of its own. A service without one is not
-  // shown.
-  load?: () => Promise<{ default: Module }>;
+  load: () => Promise<{ default: Module }>;
   // may reads the answer to places.who, where being answered is not enough.
   may?: (who: unknown) => boolean;
 }
 
-// The services in the order of the rail. README.md, "Adding a console", says
-// what else a new one needs.
+// Each router and its translations have their own TypeScript project. Vite
+// loads the local entry only when Deck needs that service.
+const modules = import.meta.glob<{ default: Module }>("../modules/*/src/embed.tsx");
+function load(name: Name) {
+  const entry = modules[`../modules/${name}/src/embed.tsx`];
+  if (!entry) throw new Error(`Missing console module: ${name}`);
+  return entry;
+}
+
+// README.md, "Adding a console", says what else a new one needs.
 const known: Record<Name, Omit<Service, "name">> = {
-  ward: { icon: Fingerprint, of: "app", load: () => import("ward-console/embed") },
-  bell: { icon: Bell, of: "app", load: () => import("bell-console/embed") },
-  till: { icon: CreditCard, of: "app", load: () => import("till-console/embed") },
-  mast: { icon: ToggleRight, of: "app", load: () => import("mast-console/embed") },
-  crate: { icon: FolderOpen, of: "app", load: () => import("crate-console/embed") },
-  murmur: { icon: Newspaper, of: "app", load: () => import("murmur-console/embed") },
-  lark: { icon: MessagesSquare, of: "app", load: () => import("lark-console/embed") },
-  quay: { icon: Route, of: "platform", load: () => import("quay-console/embed") },
-  weir: { icon: Sparkles, of: "platform", load: () => import("weir-console/embed") },
+  fleet: { icon: Bot, of: "platform", load: load("fleet") },
+  berth: { icon: Puzzle, of: "platform", load: load("berth") },
+  atoll: { icon: Boxes, of: "platform", load: async () => ({ default: (await import("./features/operations/sandbox")).atoll }) },
+  isle: { icon: Container, of: "platform", load: async () => ({ default: (await import("./features/operations/sandbox")).isle }) },
+  crew: { icon: Network, of: "platform", load: async () => ({ default: (await import("./features/operations/scheduler")).crew }) },
+  tide: { icon: GitBranch, of: "platform", load: async () => ({ default: (await import("./features/operations/scheduler")).tide }) },
+  tug: { icon: Server, of: "platform", load: async () => ({ default: (await import("./features/operations/tug")).tug }) },
+  ward: { icon: Fingerprint, of: "app", load: load("ward") },
+  bell: { icon: Bell, of: "app", load: load("bell") },
+  till: { icon: CreditCard, of: "app", load: load("till") },
+  mast: { icon: ToggleRight, of: "app", load: load("mast") },
+  crate: { icon: FolderOpen, of: "app", load: load("crate") },
+  murmur: { icon: Newspaper, of: "app", load: load("murmur") },
+  lark: { icon: MessagesSquare, of: "app", load: load("lark") },
+  quay: { icon: Route, of: "platform", load: load("quay") },
+  weir: { icon: Sparkles, of: "platform", load: load("weir") },
   // Who manages nothing in one organization may in another, which its console
   // leads to.
-  coffer: { icon: KeyRound, of: "platform", load: () => import("coffer-console/embed"), may: (who) => (who as { manager?: boolean }).manager === true || !!(who as { organization_id?: string }).organization_id },
+  coffer: { icon: KeyRound, of: "platform", load: load("coffer"), may: (who) => (who as { manager?: boolean }).manager === true || !!(who as { organization_id?: string }).organization_id },
 };
 
 export const services: Service[] = names.map((name) => ({ name, ...known[name] }));

@@ -1,0 +1,27 @@
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+
+import { DocumentTitle } from "./console";
+import { Heading } from "./records";
+import { Button } from "./ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+
+// NotFound is what an address without a page shows.
+export function NotFound() {
+  const { t } = useTranslation();
+  return (
+    <Empty className="mt-16">
+      <DocumentTitle>{t("notFound.title")}</DocumentTitle>
+      <EmptyHeader>
+        <Heading className="sr-only">{t("notFound.title")}</Heading>
+        <EmptyTitle aria-hidden="true" className="mb-1 text-5xl font-semibold text-muted-foreground tabular-nums">404</EmptyTitle>
+        <EmptyDescription>{t("notFound.description")}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button nativeButton={false} render={<Link to="/" />}>
+          {t("notFound.home")}
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+}

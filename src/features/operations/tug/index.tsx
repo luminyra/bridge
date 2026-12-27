@@ -1,0 +1,95 @@
+import { StatusPill } from "@luminyra/console/cells";
+import { Filters, TextFilter } from "@luminyra/console/filters";
+import { time, when } from "@luminyra/console/lib/format";
+import { List, Section } from "@luminyra/console/section";
+import { Segmented } from "@luminyra/console/segmented";
+import { ChevronRight, Network } from "lucide-react";
+import { useState } from "react";
+
+import { operation } from "../operation";
+import { dependents, matching, snapshot, type Snapshot, type State } from "./model";
+
+export const tug = operation("tug", {
+  load: async (api) => snapshot.parse(await api<unknown>("/api/tug")),
+  figures: (data, zh) => {
+    const running = data.services.filter((s) => s.pid > 0).length;
+    return [
+      { label: zh ? "运行中" : "Running", value: running },
+      { label: zh ? "已停止" : "Stopped", value: data.services.length - running },
+      { label: zh ? "采集时间" : "Observed", value: when(data.observedAt) },
+    ];
+  },
+  View: Processes,
+});
+
+function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
+  const [search, setSearch] = useState<string>();
+  const [state, setState] = useState<State>("all");
+  const rows = matching(data, state, search ?? "");
+  const downstream = dependents(data);
+  const none = zh ? "无" : "None";
+  const empty = data.services.length ? (zh ? "没有匹配的服务" : "No matching services") : (zh ? "快照中没有服务" : "No services in this snapshot");
+  return (
+    <Section
+      flush
+      title={zh ? "本机服务" : "Local services"}
+      description={
+        <>
+          {zh ? "采集于 " : "Observed "}
+          <time dateTime={data.observedAt}>{time(data.observedAt)}</time>
+          {zh ? "。展开服务可查看启动顺序和依赖关系。" : ". Expand a service to see its startup dependencies."}
+        </>
+      }
+      className="[&>:last-child]:gap-0"
+    >
+      <Filters
+        quick={
+          <Segmented<State>
+            size="sm"
+            label={zh ? "进程状态" : "Process state"}
+            items={[
+              { value: "all", label: zh ? "全部" : "All" },
+              { value: "running", label: zh ? "运行中" : "Running" },
+              { value: "stopped", label: zh ? "已停止" : "Stopped" },
+            ]}
+            value={state}
+            onChange={setState}
+          />
+        }
+        search={<TextFilter search label={zh ? "搜索服务、PID 或地址" : "Search service, PID or address"} value={search} onChange={setSearch} />}
+        active={!!search || state !== "all"}
+        onClear={() => {
+          setSearch(undefined);
+          setState("all");
+        }}
+      />
+      <List empty={!rows.length && empty}>
+        {rows.map(({ name, pid, address, after }) => (
+          <li key={name}>
+            <details className="group">
+              <summary className="flex min-w-0 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-open:rotate-90" />
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate font-medium">{name}</strong>
+                  {address && <span className="block truncate text-xs text-muted-foreground" title={address}>{address}</span>}
+                </span>
+                {!!pid && <span className="text-xs text-muted-foreground tabular-nums">PID {pid}</span>}
+                <StatusPill tone={pid ? "ok" : "off"}>{pid ? (zh ? "运行中" : "Running") : (zh ? "已停止" : "Stopped")}</StatusPill>
+              </summary>
+              <dl className="grid gap-3 px-4 pb-4 text-sm sm:grid-cols-2 sm:pl-12">
+                <div>
+                  <dt className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><Network aria-hidden="true" className="size-3.5" />{zh ? "启动前需要" : "Starts after"}</dt>
+                  <dd className="wrap-anywhere">{after.join(", ") || none}</dd>
+                </div>
+                <div>
+                  <dt className="mb-1 text-xs text-muted-foreground">{zh ? "依赖此服务" : "Required by"}</dt>
+                  <dd className="wrap-anywhere">{downstream.get(name)?.join(", ") || none}</dd>
+                </div>
+              </dl>
+            </details>
+          </li>
+        ))}
+      </List>
+    </Section>
+  );
+}

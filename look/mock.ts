@@ -3,6 +3,11 @@ import path from "node:path";
 import { type Connect, type Plugin, runnerImport } from "vite";
 
 import type { Name } from "../src/places.ts";
+import { berth } from "./berth.ts";
+import { fleet } from "./fleet.ts";
+import { sandbox } from "./sandbox.ts";
+import { scheduler } from "./scheduler.ts";
+import { tug } from "./tug.ts";
 
 // mock serves deck over made-up data: config.json, a ward that lets everyone
 // in at once, and each service's API from the look/mock.ts of its console.
@@ -61,12 +66,17 @@ export async function mock(): Promise<Plugin> {
   const aparts = new Map<string, Apart>();
   let open: Handle | undefined;
   for (const { name, called = {} } of consoles) {
-    // Vite reads the file, as Node strips no types under node_modules.
-    const { module } = await runnerImport<{ api: Handle; open?: Handle; ward?: Apart }>(path.join(import.meta.dirname, `../node_modules/${name}-console/look/mock.ts`));
+    const { module } = await runnerImport<{ api: Handle; open?: Handle; ward?: Apart }>(path.join(import.meta.dirname, `../modules/${name}/look/mock.ts`));
     apis.set(name, translated(module.api, called));
     if (name === "ward") open = module.open;
     else if (module.ward) aparts.set(name, module.ward);
   }
+  apis.set("fleet", fleet());
+  apis.set("berth", berth());
+  const boxes = sandbox();
+  const jobs = scheduler();
+  const operations = new Map<string, Handle>([["atoll", boxes], ["isle", boxes], ["crew", jobs], ["tide", jobs], ["tug", tug()]]);
+  for (const [name, handler] of operations) apis.set(name, handler);
   const handle: Handle = async (req, res, next) => {
     const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
     const json = (v: unknown) => {
@@ -77,7 +87,7 @@ export async function mock(): Promise<Plugin> {
     if (url.pathname === "/config.json") {
       // The API's requests carry no cookies: the state goes in their address.
       const at = (name: string) => `/api/${name}/${state && state !== "apart" && (!only || only === name) ? `look-${state}/` : ""}`;
-      const services = Object.fromEntries([...apis.keys()].filter((name) => only || state !== "denied" || !aparts.has(name)).map((name) => [name, { server: at(name), ...(aparts.has(name) ? { client_id: aparts.get(name)!.client } : state === "apart" && name === "till" ? { client_id: "look-till" } : {}) }]));
+      const services = Object.fromEntries([...apis.keys()].filter((name) => only || state !== "denied" || !aparts.has(name)).map((name) => [name, { server: at(name), ...(aparts.has(name) ? { client_id: aparts.get(name)!.client } : state === "apart" && name === "till" ? { client_id: "look-till" } : state === "separate" && name === "berth" ? { client_id: "look-berth" } : {}) }]));
       return json({ issuer: url.origin, client_id: "look", services });
     }
     const there = (p: string) => `${url.origin}/oauth2/${p}`;
@@ -92,7 +102,7 @@ export async function mock(): Promise<Plugin> {
       // Its sessions begin outside of any organization.
       if (apart) return json(apart.token(url.origin, asked, nonce, "look."));
       const claims = { iss: url.origin, aud: asked.get("client_id"), nonce, sub: "look", name: "林夏", email: "linxia@example.com", exp: Math.floor(Date.now() / 1000) + 86_400 };
-      return json({ access_token: "look", token_type: "Bearer", expires_in: 86_400, id_token: `${b64({ alg: "none" })}.${b64(claims)}.` });
+      return json({ access_token: asked.get("client_id") === "look-berth" ? "look-berth" : "look", token_type: "Bearer", expires_in: 86_400, id_token: `${b64({ alg: "none" })}.${b64(claims)}.` });
     }
     if (url.pathname === "/v1/me/organizations") return json([...aparts.values()].find((a) => a.client === req.headers["x-ward-app"])?.organizations() ?? {});
     if (url.pathname.startsWith("/oauth2/apps") && open) return open(req, res, next);
@@ -106,6 +116,13 @@ export async function mock(): Promise<Plugin> {
     const api = name && apis.get(name);
     if (!api) return next();
     req.url = `${url.pathname.slice(`/api/${name}`.length)}${url.search}`;
+    if (operations.has(name)) {
+      if (req.headers.authorization !== "Bearer look") return void res.writeHead(401).end();
+      if (req.url.startsWith("/look-denied/")) return void res.writeHead(403).end();
+      if (req.url.startsWith("/look-error/")) return void res.writeHead(503).end();
+      if (req.url.startsWith("/look-slow/")) return;
+      req.url = req.url.replace(/^\/look-(?!empty\/)\w+\//, "/");
+    }
     api(req, res, next);
   };
   return {

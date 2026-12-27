@@ -12,6 +12,9 @@ docker run -d --name "$net-echo" --network "$net" --network-alias echo node:24-a
   require("node:http").createServer((q, r) => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`)).listen(8081)' >/dev/null
 sleep 1
 docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -e WARD_ISSUER=https://auth.example.com -e DECK_APP=app \
+    -e FLEET_SERVER=http://echo:8081 -e BERTH_SERVER=http://echo:8081 -e BERTH_APP=plugins \
+    -e ATOLL_SERVER=http://echo:8081 -e ISLE_SERVER=http://echo:8081 \
+    -e CREW_SERVER=http://echo:8081 -e TIDE_SERVER=http://echo:8081 -e TUG_SERVER=http://echo:8081 \
     -e TILL_SERVER=http://echo:8081/ -e WEIR_SERVER=http://echo:8081/base -e COFFER_SERVER=http://echo:8081 -e COFFER_APP=machines \
     -e "CRATE_FILES=https://files.example.com https://img.example.com/" -e LARK_FILES=http://chat.example.com:9000 "$image" >/dev/null
 web=http://$(docker port "$net-web" 80)
@@ -21,8 +24,33 @@ failed=0
 same() {
     [ "$2" = "$3" ] || { printf '%s\n  got  %s\n  want %s\n' "$1" "$2" "$3" >&2; failed=1; }
 }
+operations=
+for name in atoll isle crew tide tug; do
+    operations="$operations,\"$name\":{\"server\":\"/api/$name/\"}"
+done
 same "config.json" "$(curl -fsS "$web/config.json")" \
-    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","services":{"till":{"server":"/api/till/"},"weir":{"server":"/api/weir/"},"coffer":{"server":"/api/coffer/","client_id":"machines"}}}'
+    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","services":{"till":{"server":"/api/till/"},"weir":{"server":"/api/weir/"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"'}}'
+for name in crew tide tug; do
+    same "$name snapshot" "$(curl -fsS "$web/api/$name/api/$name")" "GET /api/$name host=echo:8081 auth=undefined origin=undefined cookie=undefined"
+    same "$name is read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/$name/api/$name")" 404
+done
+for op in "GET atoll/v1/templates" "GET atoll/v1/leases" "POST atoll/v1/leases" "POST atoll/v1/leases/ab-cd/extend" \
+    "DELETE atoll/v1/leases/ab-cd" "GET isle/v1/leases" "GET isle/v1/leases/ab-cd/stats"; do
+    same "$op" "$(curl -s -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/${op#* }")" 200
+done
+for path in atoll/v1/leases/ab/commands atoll/v1/leases/ab/files isle/v1/leases/ab/previews crew/crew/ tide/api/tide/extra tug/api/tug/extra; do
+    same "$path" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/$path")" 404
+done
+same "Isle is read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/isle/v1/leases")" 404
+for op in "GET plugins?kind=search" "GET console/me" "PATCH installs/i1" "POST approvals/a1:decide" "PUT installs/i1/credentials/token" "POST console/plugins/pkg/versions/1.0.0%2Bmeta:review"; do
+    same "$op" "$(curl -s -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/berth/v1/${op#* }")" 200
+done
+for op in "GET v1/admin/plugins" "GET mcp" "POST v1/bridge/tools/x:call" "DELETE v1/plugins" "GET v1/plugins/x%2Fy" "GET v1/console/../admin/sources"; do
+    same "$op" "$(curl -s --path-as-is -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/berth/${op#* }")" 404
+done
+same "fleet API" "$(curl -fsS -H 'Authorization: Bearer x' "$web/api/fleet/api/info")" \
+        'GET /api/info host=echo:8081 auth=Bearer x origin=undefined cookie=undefined'
+same "crew is private" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/fleet/crew/")" 404
 same "a request" "$(curl -fsS -X POST -H 'Authorization: Bearer x' -H 'Origin: https://b' -H 'Cookie: a=b' "$web/api/till/v1/payments/a%2Fb?q=1%20..")" \
     'POST /v1/payments/a%2Fb?q=1%20.. host=echo:8081 auth=Bearer x origin=undefined cookie=undefined'
 same "a server with a path" "$(curl -fsS "$web/api/weir/weir/v1/models/openai%2Fgpt")" 'GET /base/weir/v1/models/openai%2Fgpt host=echo:8081 auth=undefined origin=undefined cookie=undefined'

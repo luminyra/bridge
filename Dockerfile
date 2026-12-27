@@ -7,9 +7,10 @@
 #	  -e WARD_SERVER=http://ward:8080 -e TILL_SERVER=http://till:8081 deck
 FROM node:24-alpine AS build
 WORKDIR /src
-RUN corepack enable && apk add --no-cache git
+RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
+COPY console/package.json ./console/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
@@ -17,5 +18,6 @@ RUN pnpm build
 FROM nginx:1.29-alpine
 COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY deploy/proxy.conf /etc/nginx/deck-proxy.conf
+COPY deploy/berth.routes /etc/nginx/berth.routes
 COPY deploy/services.envsh /docker-entrypoint.d/10-deck-services.envsh
 COPY --from=build /src/dist /usr/share/nginx/html

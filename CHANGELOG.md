@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Deck now builds its management pages from local modules. One image includes Fleet and all other services. Configure only the APIs used in your deployment.
+- Shared components and styles now live in the private `console/` package. Deck builds without cloning other Luminyra repositories.
+
 ## [0.2.0] - 2026-12-27
 
 Released as `v0.2.0`.

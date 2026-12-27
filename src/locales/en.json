@@ -1,9 +1,16 @@
 {
   "nav": {
     "tagline": "one console for all services",
-    "home": "Home",
+    "home": "Workspace",
     "homeHint": "Every service at a glance",
     "services": "Services",
+    "groups": {
+      "security": "Security",
+      "apps": "App services",
+      "traffic": "Traffic",
+      "ai": "AI services",
+      "operations": "Operations"
+    },
     "pages": {
       "home": "Overview",
       "apps": "Apps",
@@ -118,7 +125,7 @@
     "apartHint": "This service's operators sign in to an app of its own in ward.",
     "signIn": "Sign in",
     "ward": {
-      "name": "Users",
+      "name": "Identity & access",
       "about": "Accounts, sign-in, organizations and machines"
     },
     "bell": {
@@ -152,6 +159,34 @@
     "weir": {
       "name": "Models",
       "about": "The model gateway: providers, keys and usage"
+    },
+    "fleet": {
+      "name": "Agents",
+      "about": "Keel agents, processes and resource usage"
+    },
+    "berth": {
+      "name": "Plugins",
+      "about": "Browse and install plugins, manage tool permissions and review requests."
+    },
+    "atoll": {
+      "name": "Sandboxes",
+      "about": "View available templates, create sandboxes and extend or end your leases."
+    },
+    "isle": {
+      "name": "Containers",
+      "about": "Workload resources for your Atoll sandboxes, excluding network sidecars."
+    },
+    "crew": {
+      "name": "Executors",
+      "about": "Remote executor sessions and commands in Fleet."
+    },
+    "tide": {
+      "name": "Processes",
+      "about": "Recent process transitions since this Fleet instance started."
+    },
+    "tug": {
+      "name": "Services",
+      "about": "Processes and dependencies in a Tug workspace. Refresh reads the latest exported snapshot."
     },
     "coffer": {
       "name": "Secrets",

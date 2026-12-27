@@ -16,6 +16,7 @@ import { after, before, describe, test } from "node:test";
 import { type Browser, type BrowserContextOptions, chromium, type Page } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
 
+
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
 const notes = "01a2a202-8d51-76f5-a2d8-edf9261bb394";
@@ -26,7 +27,8 @@ const buyer = "01a2a202-8db2-72e1-b280-002527dc3780";
 const photo = `${buyer}/US55LK2KEJNJ5RX4BIRQNG5BLL`;
 const call = "01a2a202-8db2-72e1-b280-002527dff671";
 const [bookstore, harbor] = ["01a2a202-0000-7000-8000-000000000001", "01a2a202-0000-7000-8000-000000000002"];
-const names = ["ward", "bell", "till", "mast", "crate", "murmur", "lark", "quay", "weir", "coffer"];
+const operations = ["atoll", "isle", "crew", "tide", "tug"];
+const names = ["ward", "bell", "till", "mast", "crate", "murmur", "lark", "quay", "weir", "coffer", "fleet", "berth", ...operations];
 const pages = [
   "",
   "apps",
@@ -47,6 +49,9 @@ const pages = [
   ...["", "/routes", "/routes/weir-models", "/draft", "/revisions/6", "/gateways", "/audit"].map((p) => `quay${p}`),
   ...["", "/usage?by=member", "/providers/anthropic", "/routes/sonnet", "/members", "/keys", "/applications/app-reader", "/mcp", "/audit", "/me"].map((p) => `weir${p}`),
   ...["", `/approvals/${call}`, "/credentials", "/grants", "/invocations", "/audit"].map((p) => `coffer${p}`),
+  "fleet",
+  ...["", "/installs", "/approvals", "/sources", "/reviews", "/policies", "/audit"].map((p) => `berth${p}`),
+  ...operations,
 ];
 const looks = [
   { locale: "en-US", colorScheme: "light", viewport: { width: 1440, height: 900 } },
@@ -166,9 +171,22 @@ for (const look of looks) {
 }
 
 describe("the services", { concurrency: 3 }, () => {
+  test("the rail groups visible services and the command menu finds IAM", async (t) => {
+    const { page, close } = await open("apps", {}, "quay-denied");
+    t.after(close);
+    const rail = page.getByRole("navigation");
+    await rail.getByRole("list", { name: "Security" }).getByRole("link", { name: "Identity & access" }).waitFor();
+    await page.waitForLoadState("networkidle");
+    assert.equal(await rail.getByRole("list", { name: "Traffic" }).count(), 0);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("dialog").getByRole("combobox").fill("IAM");
+    await page.getByRole("option", { name: /Identity & access/ }).click();
+    await page.waitForURL((u) => u.hash.startsWith("#/ward"));
+  });
+
   test("one that refuses the operator is not there", async () => {
     const { page, close } = await open("", {}, "till-denied");
-    await card(page, "Users").getByText("Sign-up").waitFor();
+    await card(page, "Identity & access").getByText("Sign-up").waitFor();
     await page.waitForLoadState("networkidle");
     assert.equal(await page.getByRole("link", { name: /Payments/ }).count(), 0);
     await close();
@@ -1031,4 +1049,114 @@ describe("going around", { concurrency: 3 }, () => {
     await page.waitForFunction(() => !sessionStorage.getItem("deck.session") && !sessionStorage.getItem("deck.till.session"));
     await close();
   });
+});
+
+test("Operations: create, extend and end an Atoll lease and read a container sample", async (t) => {
+  const { page, close, problems } = await open("atoll", looks[1]);
+  t.after(close);
+  const dialog = page.getByRole("dialog");
+  const created = page.waitForResponse((res) => res.request().method() === "POST" && res.url().endsWith("/v1/leases"));
+  await page.getByRole("button", { name: "创建", exact: true }).first().click();
+  await dialog.getByRole("button", { name: "创建", exact: true }).click();
+  const response = await created;
+  assert.ok(response.request().headers()["idempotency-key"]);
+  const { id } = await response.json();
+  const row = page.locator("main li").filter({ hasText: id });
+  await row.getByRole("button", { name: "延长" }).click();
+  const extended = page.waitForResponse((r) => r.url().endsWith(`/${id}/extend`));
+  await dialog.getByRole("button", { name: "延长", exact: true }).click();
+  assert.equal((await extended).status(), 200);
+  await row.getByRole("button", { name: "结束" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "结束", exact: true }).click();
+  await row.getByText("已结束", { exact: true }).waitFor();
+  await page.getByRole("link", { name: /容器 · isle/ }).click();
+  await page.getByRole("heading", { name: "资源使用率" }).waitFor();
+  assert.equal(await page.getByRole("meter").count(), 2);
+  assert.deepEqual(problems, []);
+});
+
+test("Operations: follow the scheduler and inspect a Tug dependency", async (t) => {
+  const { page, close, problems } = await open("crew", looks[1]);
+  t.after(close);
+  await page.getByRole("heading", { name: "执行器会话" }).waitFor();
+  await page.getByLabel("搜索执行器或命令 ID").fill("worker-east");
+  await page.getByText("worker-west", { exact: true }).waitFor({ state: "hidden" });
+  await page.getByRole("link", { name: /流程 · tide/ }).click();
+  await page.getByLabel("搜索流程 ID、类型或事件").fill("ack");
+  await page.getByText(/crew:fleet.agent.*ack/).waitFor();
+  await page.getByRole("link", { name: /服务状态 · tug/ }).click();
+  await page.locator("summary").filter({ hasText: "ward" }).click();
+  await page.getByText("atoll, bell, quay").waitFor();
+  assert.deepEqual(problems, []);
+});
+
+test("Fleet opens in deck with the shared session", async (t) => {
+  const { page, close, problems } = await open("", { locale: "zh-CN" });
+  t.after(close);
+  const summary = card(page, "智能体");
+  assert.equal(await summary.locator('dt:text-is("在线") + dd').innerText(), "2");
+  await summary.getByRole("link").click();
+  await page.getByRole("heading", { name: "Agent 管理" }).waitFor();
+  await page.getByText("worker-east", { exact: true }).first().waitFor();
+  await page.getByRole("region", { name: "Atoll 工作容器" }).getByText("采样正常").waitFor();
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await click("新建 Agent");
+  assert.equal(await page.locator("input[name=workspace]").inputValue(), "/work");
+  await page.locator("input[name=name]").fill("预览助手");
+  await click("保存");
+  await page.getByRole("heading", { name: "预览助手" }).waitFor();
+  await click("启动");
+  await page.getByLabel("任务内容").fill("检查发布记录");
+  await click("发送任务");
+  await click("取消任务");
+  await page.getByText("任务已取消").waitFor();
+  for (const action of ["停止", "删除"]) {
+    await click(action);
+    await page.getByRole("dialog").getByRole("button", { name: action }).click();
+  }
+  await page.getByRole("heading", { name: "预览助手" }).waitFor({ state: "detached" });
+  assert.deepEqual(problems, []);
+});
+
+test("Berth opens from the Deck home and installs a personal plugin", async (t) => {
+  const { page, close, problems } = await open("", { locale: "zh-CN" });
+  t.after(close);
+  await card(page, "插件").getByRole("link").click();
+  await page.getByRole("heading", { name: "插件市场" }).waitFor();
+  await page.getByRole("searchbox", { name: "搜索插件" }).fill("observatory");
+  await page.getByRole("button", { name: "查看详情" }).click();
+  await page.getByRole("checkbox", { name: "安装后保持停用" }).check();
+  await page.getByRole("button", { name: "个人 · 安装", exact: true }).click();
+  await page.getByRole("link", { name: "已安装", exact: true }).click();
+  await page.getByRole("heading", { name: "Observatory" }).waitFor();
+  await page.locator("section").filter({ hasText: "Observatory" }).getByText("已停用", { exact: true }).first().waitFor();
+  assert.deepEqual(problems, []);
+});
+
+test("Berth hides privileged pages from ordinary users", async (t) => {
+  const { page, close, problems } = await open("berth/sources", { locale: "zh-CN" }, "berth-viewer");
+  t.after(close);
+  await page.getByRole("heading", { name: "Notebook" }).waitFor();
+  await page.getByRole("link", { name: "已安装", exact: true }).waitFor();
+  assert.equal(await page.getByRole("link", { name: /插件源|应用策略|版本审核/ }).count(), 0);
+  assert.deepEqual(problems, []);
+});
+
+test("Fleet uses Berth's separate Ward session for plugin access", async (t) => {
+  const { page, close, problems } = await open("fleet", { locale: "zh-CN" }, "berth-separate");
+  t.after(close);
+  const toggle = page.getByRole("button", { name: "插件与工具" });
+  await toggle.click();
+  await page.getByText("请先进入 Berth 登录。").waitFor();
+  await page.getByRole("link", { name: "进入 Berth" }).click();
+  await page.getByRole("heading", { name: "Notebook" }).waitFor();
+  await page.goto(`${base}/#/fleet`);
+  await toggle.click();
+  const change = page.waitForRequest((r) => r.method() === "PATCH" && r.url().endsWith("/installs/install-notebook"));
+  await page.getByRole("button", { name: "关联插件", exact: true }).first().click();
+  const request = await change;
+  assert.equal(request.headers().authorization, "Bearer look-berth");
+  assert.deepEqual(request.postDataJSON().agents, { "machine_0190a1b2-0000-7000-8000-0000000000a1": true });
+  await page.getByRole("button", { name: "禁用关联" }).waitFor();
+  assert.deepEqual(problems, []);
 });

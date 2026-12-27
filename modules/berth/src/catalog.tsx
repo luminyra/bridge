@@ -1,0 +1,416 @@
+import { Button } from "@luminyra/console/ui/button";
+import { Input } from "@luminyra/console/ui/input";
+import { Textarea } from "@luminyra/console/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@luminyra/console/ui/dialog";
+import { Cloud, Box, Search, KeyRound, Settings2, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { authorizationURL, segment, type Identity, type Install, type Plugin, type Tool, type Version } from "./api";
+import { State, useRead, useAction, useText, useAPI, usePermission, panel, row, field, muted, jsonObject } from "./shared";
+
+export function Catalog({ installed, me }: { installed: boolean; me?: Identity }) {
+  const t = useText(),
+    market = useRead<{ plugins?: Plugin[] }>("plugins"),
+    list = useRead<{ installs?: Install[] }>("installs");
+  const [search, setSearch] = useState(""),
+    [selected, select] = useState("");
+  const plugins = market.data?.plugins ?? [],
+    installs = list.data?.installs ?? [];
+  const cards = installed
+    ? installs.map((i) => ({ key: i.id, id: i.pluginId, plugin: plugins.find((p) => p.id === i.pluginId), install: i }))
+    : plugins.map((p) => ({ key: p.id, id: p.id, plugin: p, install: undefined }));
+  const filtered = cards.filter(({ plugin: p, id }) =>
+    [id, p?.name, p?.summary, p?.package, ...Object.values(p?.summaries ?? {})].join(" ").toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const active = cards.find((c) => c.key === selected);
+  const org = me?.organizationRoles?.some((r) => r === "owner" || r === "admin") ? me.organizationId : undefined;
+  return (
+    <>
+      <div className={row}>
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label={t("搜索插件", "Search plugins")}
+            placeholder={t("按名称、包名或描述搜索…", "Search by name, package or summary…")}
+          />
+        </div>
+        <span className={muted}>
+          {filtered.length} {t("个插件", "plugins")}
+        </span>
+      </div>
+      <State query={market} empty={!installed && !filtered.length} />
+      <State query={list} empty={installed && !filtered.length} />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {filtered.map(({ key, id, plugin: p, install: i }) => {
+          const Icon = p?.runtime === "RUNTIME_REMOTE" ? Cloud : Box;
+          const summary = p?.summaries?.[t("zh", "en")] || p?.summaries?.[t("zh-CN", "en-US")] || p?.summary;
+          return (
+            <section key={key} className={panel + " grid-rows-[auto_1fr_auto] transition-colors hover:border-primary/35"}>
+              <div className={row}>
+                <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
+                  <Icon size={22} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base font-semibold">{p?.name || id}</h2>
+                  <p className={muted}>
+                    {id} · {i?.version || p?.latestVersion}
+                  </p>
+                </div>
+                {i ? (
+                  <span className={i.enabled ? "text-xs text-emerald-700 dark:text-emerald-400" : muted}>
+                    {i.enabled ? t("已启用", "Enabled") : t("已停用", "Disabled")}
+                  </span>
+                ) : (
+                  installs.some((x) => x.pluginId === id) && <span className={muted}>{t("已安装", "Installed")}</span>
+                )}
+              </div>
+              <p className="line-clamp-3 flex-1 leading-relaxed text-muted-foreground">{summary || p?.package || i?.ownerId || id}</p>
+              <div className={row + " mt-auto border-t pt-3"}>
+                <span className={muted}>
+                  {i
+                    ? i.scope === "SCOPE_ORG"
+                      ? t("组织", "Organization")
+                      : t("个人", "Personal")
+                    : Icon === Cloud
+                      ? t("远程", "Remote")
+                      : t("托管", "Hosted")}{" "}
+                  {p?.kind}
+                </span>
+                <Button variant="outline" className="ml-auto" size="sm" onClick={() => select(key)}>
+                  {i ? <Settings2 /> : <ArrowUpRight />}
+                  {i ? t("管理", "Manage") : t("查看详情", "Details")}
+                </Button>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      {active && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) select("");
+          }}
+        >
+          <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{active.plugin?.name || active.id}</DialogTitle>
+              <DialogDescription>
+                {active.id} · {active.install?.version || active.plugin?.latestVersion}
+              </DialogDescription>
+            </DialogHeader>
+            <Details id={active.id} install={active.install} installs={installs} org={org} close={() => select("")} />
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export function Manifest({ version: v }: { version: Version }) {
+  const t = useText();
+  const items = [
+    [t("工具", "Tools"), v.tools?.map((x) => x.name)],
+    [t("权限", "Permissions"), v.permissions],
+    [t("网络访问", "Network"), v.network],
+    [t("凭据", "Credentials"), v.credentials?.map((x) => (x.label || x.name) + (x.required ? " *" : ""))],
+    [t("页面", "Pages"), v.pages?.map((x) => x.title || x.id)],
+    [t("订阅事件", "Events"), v.events],
+  ] as const;
+  return (
+    <dl className="grid gap-2 rounded-lg bg-muted/60 p-3 text-sm wrap-anywhere">
+      {items.map(([label, values]) =>
+        values?.length ? (
+          <div key={label} className="grid grid-cols-[7rem_1fr]">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd>{values.join(", ")}</dd>
+          </div>
+        ) : null,
+      )}
+      <div className="grid grid-cols-[7rem_1fr]">
+        <dt className="text-muted-foreground">{t("版本", "Version")}</dt>
+        <dd>{v.version}</dd>
+      </div>
+    </dl>
+  );
+}
+function Details({ id, install: i, installs, org, close }: { id: string; install?: Install; installs: Install[]; org?: string; close: () => void }) {
+  const t = useText(),
+    api = useAPI(),
+    detail = useRead<{ version: Version; plugin: Plugin }>("plugins/" + segment(id));
+  const v = detail.data?.version;
+  const { busy, run, feedback } = useAction();
+  const [disabled, setDisabled] = useState(false);
+  const add = (organizationId?: string) =>
+    run(async () => {
+      await api.request("installs", "POST", { pluginId: id, scope: organizationId ? "SCOPE_ORG" : "SCOPE_USER", organizationId, disabled });
+      close();
+    });
+  const writable = i?.scope !== "SCOPE_ORG" || org === i.ownerId;
+  return (
+    <div className="grid min-w-0 gap-4 text-sm wrap-anywhere">
+      <State query={detail} />
+      {i ? (
+        <>
+          <div className={row}>
+            <span className={muted}>{i.ownerId}</span>
+            {writable && (
+              <>
+                <Button
+                  size="sm"
+                  className="ml-auto"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => run(() => api.updateInstall(i, { enabled: !i.enabled }))}
+                >
+                  {i.enabled ? t("停用", "Disable") : t("启用", "Enable")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm(t("卸载插件并移除凭据？", "Uninstall and remove credentials?")))
+                      void run(async () => {
+                        await api.request("installs/" + segment(i.id), "DELETE");
+                        close();
+                      });
+                  }}
+                >
+                  {t("卸载", "Uninstall")}
+                </Button>
+              </>
+            )}
+          </div>
+          {v && v.version !== i.version && (
+            <>
+              <h3>{t("市场版本", "Marketplace version")}</h3>
+              <Manifest version={v} />
+              {writable && (
+                <Button variant="outline" disabled={busy} onClick={() => run(() => api.updateInstall(i, { version: v.version }))}>
+                  {t("切换到", "Switch to")} {v.version}
+                </Button>
+              )}
+            </>
+          )}
+          {writable && !detail.isPending && <Credentials i={i} version={v?.version === i.version ? v : undefined} />}
+          <Tools i={i} writable={writable} />
+          {writable && <Options key={JSON.stringify([i.options, i.agents, i.agentsDefault])} i={i} />}
+        </>
+      ) : (
+        v && (
+          <>
+            <p>{detail.data?.plugin?.summary}</p>
+            <Manifest version={v} />
+            <p className={muted}>
+              {t("新安装的插件默认对当前范围内的 Agent 开放。若只授权特定机器，请勾选下方选项，再到「已安装」调整授权后启用。",
+                "New plugins are available to agents in the selected scope by default. To restrict access, install disabled and configure agent access before enabling.")}
+            </p>
+            <label className={row}>
+              <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
+              {t("安装后保持停用", "Install disabled")}
+            </label>
+            <div className={row}>
+              {[undefined, ...(org ? [org] : [])].map((o) => {
+                const exists = installs.some((x) => x.pluginId === id && x.scope === (o ? "SCOPE_ORG" : "SCOPE_USER"));
+                return (
+                  <Button key={o || "personal"} variant={o ? "outline" : "default"} disabled={busy || exists} onClick={() => add(o)}>
+                    {o ? t("组织", "Organization") : t("个人", "Personal")} · {exists ? t("已安装", "Installed") : t("安装", "Install")}
+                  </Button>
+                );
+              })}
+            </div>
+          </>
+        )
+      )}
+      {feedback}
+    </div>
+  );
+}
+function Tools({ i, writable }: { i: Install; writable: boolean }) {
+  const t = useText(),
+    api = useAPI(),
+    permissions = usePermission(),
+    { run, busy, feedback } = useAction();
+  const query = useRead<{ tools?: Tool[] }>("installs/" + segment(i.id) + "/tools");
+  return (
+    <section className="grid gap-3 border-t pt-4">
+      <h3 className={row + " font-medium"}>
+        <ShieldCheck size={16} />
+        {t("工具权限", "Tool permissions")}
+      </h3>
+      <State query={query} empty={!query.data?.tools?.length} />
+      {query.data?.tools?.map((tool) => {
+        const name = tool.name.replace(i.pluginId + "__", "");
+        return (
+          <div className={row} key={name}>
+            <div className="min-w-0 flex-1">
+              <strong>{name}</strong>
+              <p className={muted}>{tool.description}</p>
+              <p className={muted}>
+                {t("实际权限", "Effective")} · {permissions[tool.permission] || "—"}
+              </p>
+            </div>
+            {writable && (
+              <select
+                className={field}
+                aria-label={tool.name}
+                disabled={busy}
+                value={i.toolPermissions?.[name] || "PERMISSION_UNSPECIFIED"}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  void run(() => api.updateInstall(i, { toolPermissions: { [name]: value } }));
+                }}
+              >
+                {Object.entries(permissions).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        );
+      })}
+      {feedback}
+    </section>
+  );
+}
+function Credentials({ i, version }: { i: Install; version?: Version }) {
+  const t = useText(),
+    api = useAPI(),
+    { run, busy, feedback } = useAction(),
+    path = "installs/" + segment(i.id);
+  const specs = version?.credentials ?? [];
+  const names = [...new Set([...specs.filter((x) => x.kind !== "oauth2").map((x) => x.name), ...(i.credentials ?? []).filter((x) => x !== "oauth")])];
+  const remove = (name: string) => {
+    if (confirm(t("确认移除凭据？", "Remove credential?"))) void run(() => api.request(path + "/credentials/" + segment(name), "DELETE"));
+  };
+  const signed = i.auth === "AUTH_STATE_SIGNED_IN",
+    oauth = signed || i.auth === "AUTH_STATE_REQUIRED";
+  if (version && !names.length && !oauth) return null;
+  return (
+    <section className="grid gap-3 border-t pt-4">
+      <h3 className={row + " font-medium"}>
+        <KeyRound size={16} />
+        {t("凭据与授权", "Credentials & authorization")}
+      </h3>
+      {oauth && (
+        <div className={row}>
+          <span>{signed ? t("已授权", "Connected") : t("需要授权", "Authorization required")}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const result = await api.request<{ authorizationUrl: string }>(path + ":authorize", "POST", {
+                  returnUrl: location.origin + location.pathname,
+                });
+                location.assign(authorizationURL(result.authorizationUrl));
+              })
+            }
+          >
+            OAuth <ArrowUpRight />
+          </Button>
+          {signed && (
+            <Button size="sm" variant="quietDanger" disabled={busy} onClick={() => remove("oauth")}>
+              {t("解除授权", "Disconnect")}
+            </Button>
+          )}
+        </div>
+      )}
+      {[...names, ...(!version ? [""] : [])].map((name) => {
+        const saved = i.credentials?.includes(name),
+          spec = specs.find((x) => x.name === name);
+        return (
+          <form
+            key={name}
+            className="grid gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget,
+                data = new FormData(form);
+              form.reset();
+              void run(() => api.request(path + "/credentials/" + segment(name || String(data.get("name"))), "PUT", { value: data.get("secret") }));
+            }}
+          >
+            {name ? (
+              <span>
+                {spec?.label || name}
+                {spec?.required ? " *" : ""} · {saved ? t("已配置", "Configured") : t("未配置", "Missing")}
+              </span>
+            ) : (
+              <Input name="name" required placeholder={t("凭据名", "Credential name")} aria-label={t("凭据名", "Credential name")} />
+            )}
+            <div className={row}>
+              <Input
+                className="min-w-32 flex-1"
+                type="password"
+                autoComplete="new-password"
+                name="secret"
+                required
+                aria-label={name || t("凭据值", "Secret")}
+                placeholder={t("输入新凭据", "New secret")}
+              />
+              <Button type="submit" size="sm" disabled={busy}>
+                {t("保存", "Save")}
+              </Button>
+              {saved && (
+                <Button type="button" size="sm" variant="quietDanger" disabled={busy} onClick={() => remove(name)}>
+                  {t("删除", "Delete")}
+                </Button>
+              )}
+            </div>
+          </form>
+        );
+      })}
+      {feedback}
+    </section>
+  );
+}
+function Options({ i }: { i: Install }) {
+  const t = useText(),
+    api = useAPI(),
+    { run, busy, feedback } = useAction();
+  return (
+    <form
+      className="grid gap-3 border-t pt-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        void run(async () => {
+          const agents = jsonObject(String(data.get("agents")));
+          if (Object.values(agents).some((v) => typeof v !== "boolean"))
+            throw new Error(t("Agent 开关值只能为 true 或 false", "Agent overrides must be boolean"));
+          await api.updateInstall(i, {
+            options: jsonObject(String(data.get("options"))),
+            agentsDefault: data.has("default"),
+            agents,
+            clearAgents: Object.keys(i.agents ?? {}).filter((k) => !Object.hasOwn(agents, k)),
+          });
+        });
+      }}
+    >
+      <label>
+        {t("插件设置", "Plugin settings")} · JSON
+        <Textarea className="mt-2 font-mono" name="options" defaultValue={JSON.stringify(i.options ?? {}, null, 2)} />
+      </label>
+      <label className={row}>
+        <input type="checkbox" name="default" defaultChecked={i.agentsDefault} />
+        {t("默认允许 Agent 使用", "Enable for agents by default")}
+      </label>
+      <label>
+        {t("Agent 单独开关", "Agent overrides")} · {'{ "agentId": true }'}
+        <Textarea className="mt-2 font-mono" name="agents" defaultValue={JSON.stringify(i.agents ?? {}, null, 2)} />
+      </label>
+      <Button type="submit" disabled={busy}>
+        {t("保存设置", "Save settings")}
+      </Button>
+      {feedback}
+    </form>
+  );
+}

@@ -1,0 +1,394 @@
+@import "./theme.css";
+@import "./console.css";
+
+@source "./src";
+
+/* Type: IBM Plex Sans, which the console self-hosts (the width axis gives the
+   condensed figures of an overview), with Noto Sans SC or the system's CJK
+   face for Chinese. Monospace is kept for what is copied or is configuration:
+   keys, IDs, names and digests. */
+@theme {
+  --font-sans: "IBM Plex Sans Variable", "Noto Sans SC Variable", "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* One step up from Tailwind's: 15px for what is read, 13px for notes. */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4375rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+}
+
+/* A console is white cards on a page a shade off white, between a white
+   sidebar and top bar. The brand color is for what is pressed, selected or
+   linked. The colors are the theme's (console.css); this names them as
+   shadcn's components do. shadcn's accent and muted are surfaces; Luminyra's names for those mean its accent
+   and its secondary text, so the consoles use shadcn's. */
+@layer theme {
+  :root,
+  .light,
+  .dark {
+    --radius: 0.75rem;
+    --background: var(--lm-sheet);
+    --foreground: var(--lm-sheet-ink);
+    --card: var(--lm-sheet-raised);
+    --card-foreground: var(--lm-sheet-ink);
+    --popover: var(--lm-sheet-float);
+    --popover-foreground: var(--lm-sheet-ink);
+    --primary: var(--lm-brand);
+    --primary-hover: var(--lm-brand-hover);
+    --primary-foreground: var(--lm-on-brand);
+    --secondary: var(--lm-sheet-sunk);
+    --secondary-foreground: var(--lm-sheet-ink);
+    --muted: var(--lm-sheet-sunk);
+    --muted-foreground: var(--lm-sheet-muted);
+    --accent: var(--lm-sheet-sunk);
+    --accent-foreground: var(--lm-sheet-ink);
+    --destructive: var(--lm-bad);
+    --success: var(--lm-ok);
+    --warning: var(--lm-warn);
+    --info: var(--lm-info);
+    --link: var(--lm-sheet-ink);
+    --border: var(--lm-sheet-line);
+    --input: var(--lm-sheet-line-strong);
+    --ring: var(--lm-brand-ring);
+    --sidebar: var(--lm-bar);
+    --sidebar-foreground: var(--lm-on-bar);
+    --sidebar-muted: var(--lm-on-bar-muted);
+    --sidebar-ring: var(--lm-bar-ring);
+    --sidebar-primary: var(--lm-brand-ink);
+    --sidebar-primary-foreground: var(--lm-on-brand);
+    --sidebar-accent: var(--lm-brand-wash);
+    --sidebar-accent-foreground: var(--lm-brand-ink);
+    --sidebar-border: var(--lm-sheet-line);
+    /* What waits, such as changes to be published. */
+    --waiting-wash: color-mix(in oklab, var(--lm-warn) 11%, transparent);
+    --console-shade: light-dark(rgb(16 24 40 / 0.05), rgb(0 0 0 / 0.3));
+    /* A button is raised off a card, in the dark by a lighter face. */
+    --button: light-dark(var(--lm-sheet-raised), oklch(0.262 0.006 265));
+    --button-hover: light-dark(var(--lm-sheet), oklch(0.292 0.007 265));
+    --button-shade: light-dark(rgb(16 24 40 / 0.04), rgb(0 0 0 / 0.2));
+    --console-lift: light-dark(rgb(16 24 40 / 0.12), rgb(0 0 0 / 0.45));
+
+    /* Charts. A single series is the brand's ink, which reads on a card in
+       every theme color. Several take these slots in this order, which passed
+       the palette checks in both schemes against a card (neighbors: CVD ΔE at
+       least 8.1, normal vision 16.4, every slot 3:1); past six, the rest are
+       "other", gray. Red and amber are states, never a series. */
+    --chart-solo: var(--lm-brand-ink);
+    --chart-1: light-dark(#008a7e, #22a596);
+    --chart-2: light-dark(#c27c12, #cf8f2e);
+    --chart-3: light-dark(#3d73c9, #5b8fe0);
+    --chart-4: light-dark(#a8558f, #c375ab);
+    --chart-5: light-dark(#5e8f22, #7fae3e);
+    --chart-6: light-dark(#7a62c4, #9583e0);
+    --chart-other: light-dark(#838da5, #7c8bb0);
+    --chart-quiet: light-dark(#8391b4, #566a9b);
+    --chart-grid: var(--lm-sheet-line);
+    --flow-band: var(--chart-solo);
+  }
+}
+
+/* Theme colors the user may pick instead of the blue (user menu or My
+   account). The picked one is data-accent on <html>; each preset gives
+   its fill, the fill pointed at, the ink on the fill, a wash for what is
+   selected, an ink for text in the color and the focus ring, in light
+   and dark. "custom" derives them all from one color, --accent-custom,
+   which the theme provider sets: text on it is white or near-black by
+   its lightness. Swatches ([data-swatch]) reuse the same variables, as
+   bg-(--accent-fill): a rule here would lose to the buttons' reset. */
+@layer theme {
+  :root[data-accent] {
+    --lm-brand: var(--accent-fill);
+    --lm-brand-hover: var(--accent-hover);
+    --lm-on-brand: var(--accent-on);
+    --lm-brand-wash: var(--accent-wash);
+    --lm-brand-ink: var(--accent-ink);
+    --lm-brand-ring: var(--accent-ring);
+  }
+  [data-swatch="blue"] {
+    --accent-fill: light-dark(#2558e8, #3a6cf4);
+    --accent-on: #ffffff;
+  }
+  /* Yellow is too light to be text: a deep amber stands in for it. */
+  :root[data-accent="butter"],
+  [data-swatch="butter"] {
+    --accent-fill: light-dark(#f7d96b, #f2d675);
+    --accent-hover: light-dark(#f2cf4a, #f6e08f);
+    --accent-on: light-dark(#1d2939, #101828);
+    --accent-wash: light-dark(#fef7dc, #2b2a22);
+    --accent-ink: light-dark(#8a6100, #f2d675);
+    --accent-ring: light-dark(#f2cf4a, #e3bb45);
+  }
+  :root[data-accent="violet"],
+  [data-swatch="violet"] {
+    --accent-fill: light-dark(#7c3aed, #7c4df0);
+    --accent-hover: light-dark(#6d28d9, #6f3fe6);
+    --accent-on: #ffffff;
+    --accent-wash: light-dark(#f3effe, #271f45);
+    --accent-ink: light-dark(#6d28d9, #c4b5fd);
+    --accent-ring: light-dark(#8b5cf6, #a78bfa);
+  }
+  :root[data-accent="teal"],
+  [data-swatch="teal"] {
+    --accent-fill: light-dark(#0f766e, #2dd4bf);
+    --accent-hover: light-dark(#115e59, #5eead4);
+    --accent-on: light-dark(#ffffff, #042f2e);
+    --accent-wash: light-dark(#e6f7f5, #123532);
+    --accent-ink: light-dark(#0f766e, #5eead4);
+    --accent-ring: light-dark(#14b8a6, #2dd4bf);
+  }
+  :root[data-accent="emerald"],
+  [data-swatch="emerald"] {
+    --accent-fill: light-dark(#15803d, #4ade80);
+    --accent-hover: light-dark(#166534, #86efac);
+    --accent-on: light-dark(#ffffff, #052e16);
+    --accent-wash: light-dark(#eaf8ef, #15331f);
+    --accent-ink: light-dark(#15803d, #86efac);
+    --accent-ring: light-dark(#22c55e, #4ade80);
+  }
+  :root[data-accent="orange"],
+  [data-swatch="orange"] {
+    --accent-fill: light-dark(#c2410c, #fb923c);
+    --accent-hover: light-dark(#9a3412, #fdba74);
+    --accent-on: light-dark(#ffffff, #2a1206);
+    --accent-wash: light-dark(#fff2e8, #3a2416);
+    --accent-ink: light-dark(#c2410c, #fdba74);
+    --accent-ring: light-dark(#f97316, #fb923c);
+  }
+  :root[data-accent="pink"],
+  [data-swatch="pink"] {
+    --accent-fill: light-dark(#db2777, #f472b6);
+    --accent-hover: light-dark(#be185d, #f9a8d4);
+    --accent-on: light-dark(#ffffff, #3b0a22);
+    --accent-wash: light-dark(#fdeef6, #3a1830);
+    --accent-ink: light-dark(#be185d, #f9a8d4);
+    --accent-ring: light-dark(#ec4899, #f472b6);
+  }
+  :root[data-accent="graphite"],
+  [data-swatch="graphite"] {
+    --accent-fill: light-dark(#1d2939, #e4e7ec);
+    --accent-hover: light-dark(#344054, #ffffff);
+    --accent-on: light-dark(#ffffff, #101828);
+    --accent-wash: light-dark(#eef0f3, #242f42);
+    --accent-ink: light-dark(#1d2939, #e4e7ec);
+    --accent-ring: light-dark(#667085, #98a2b3);
+  }
+  :root[data-accent="sky"],
+  [data-swatch="sky"] {
+    --accent-fill: light-dark(#0369a1, #38bdf8);
+    --accent-hover: light-dark(#075985, #7dd3fc);
+    --accent-on: light-dark(#ffffff, #082f49);
+    --accent-wash: light-dark(#e6f4fc, #12304a);
+    --accent-ink: light-dark(#0369a1, #7dd3fc);
+    --accent-ring: light-dark(#0ea5e9, #38bdf8);
+  }
+  :root[data-accent="indigo"],
+  [data-swatch="indigo"] {
+    --accent-fill: light-dark(#3730a3, #a5b4fc);
+    --accent-hover: light-dark(#312e81, #c7d2fe);
+    --accent-on: light-dark(#ffffff, #1e1b4b);
+    --accent-wash: light-dark(#ecedfb, #26294f);
+    --accent-ink: light-dark(#3730a3, #c7d2fe);
+    --accent-ring: light-dark(#6366f1, #a5b4fc);
+  }
+  :root[data-accent="plum"],
+  [data-swatch="plum"] {
+    --accent-fill: light-dark(#a21caf, #e879f9);
+    --accent-hover: light-dark(#86198f, #f0abfc);
+    --accent-on: light-dark(#ffffff, #3b0764);
+    --accent-wash: light-dark(#fbeefd, #3a1a42);
+    --accent-ink: light-dark(#a21caf, #f0abfc);
+    --accent-ring: light-dark(#d946ef, #e879f9);
+  }
+  :root[data-accent="custom"],
+  [data-swatch="custom"] {
+    --accent-fill: var(--accent-custom, #6366f1);
+    --accent-hover: light-dark(oklch(from var(--accent-fill) calc(l - 0.07) c h), oklch(from var(--accent-fill) calc(l + 0.07) c h));
+    --accent-on: oklch(from var(--accent-fill) clamp(0.16, (0.7 - l) * 1000, 1) 0.01 h);
+    --accent-wash: light-dark(color-mix(in srgb, var(--accent-fill) 12%, #ffffff), color-mix(in srgb, var(--accent-fill) 20%, #131d36));
+    --accent-ink: light-dark(oklch(from var(--accent-fill) min(l, 0.5) c h), oklch(from var(--accent-fill) max(l, 0.82) c h));
+    --accent-ring: var(--accent-fill);
+  }
+}
+
+@theme inline {
+  --color-chart-solo: var(--chart-solo);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-other: var(--chart-other);
+  --color-chart-quiet: var(--chart-quiet);
+  --color-chart-grid: var(--chart-grid);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --shadow-button: 0 1px 1px 0 var(--button-shade);
+  --shadow-soft: 0 1px 2px 0 var(--console-shade);
+  --color-waiting-wash: var(--waiting-wash);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-link: var(--link);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-optical-sizing: auto;
+  }
+  /* Figures line up in columns everywhere the console shows numbers. */
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Links are ink, underlined in the theme color when pointed at: some of
+   the colors, such as butter, are too light to be text. */
+.text-link {
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.text-link:hover {
+  text-decoration-line: underline;
+}
+
+/* Chart ticks are the secondary text, not the muted surface Recharts would
+   take, so they read on a dark card. */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--muted-foreground);
+}
+
+/* No scrollbars anywhere: pages, menus, lists and tables scroll by
+   wheel, touch and keyboard without a visible track. This also covers
+   Base UI's one injected rule, which the CSP keeps it from adding. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+/* The scheme and the color change by a view transition, the browser's own
+   crossfade. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+/* A table that scrolls sideways shades the edge it can scroll towards;
+   the shades stay put while the table moves under them. */
+[data-slot="table-container"] {
+  --edge: light-dark(rgb(16 24 40 / 0.1), rgb(0 0 0 / 0.5));
+  background:
+    linear-gradient(to right, var(--card) 50%, transparent) left / 1.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 50%, transparent) right / 1.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--edge), transparent) left / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--edge), transparent) right / 0.75rem 100% no-repeat scroll;
+}
+
+/* A state alone in a cell is a block, so that it sits on the middle of the
+   row rather than on a line of text. */
+[data-slot="table-cell"] > .pill {
+  display: flex;
+}
+
+/* Motion. A page comes in as it opens, its blocks a moment after one
+   another, and placeholders shimmer while their content loads. What moves,
+   here and in the components, moves by transform and opacity only, for 120 to
+   200 ms: nothing around it shifts, and nothing waits for it. The rule for
+   reduced motion below stills it all. */
+@theme {
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes console-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.page-enter > * {
+  animation: console-rise 180ms var(--ease-out-quint) backwards;
+}
+.page-enter > :nth-child(2) { animation-delay: 20ms; }
+.page-enter > :nth-child(3) { animation-delay: 40ms; }
+.page-enter > :nth-child(n + 4) { animation-delay: 60ms; }
+
+/* sonner times its toasts at twice that. */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: 180ms;
+}
+
+/* A placeholder: a band of light that sweeps across it. It is not called
+   shimmer, which is a utility of shadcn's that clips to text. */
+@keyframes console-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.sweep {
+  position: relative;
+  overflow: hidden;
+}
+.sweep::after {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(100deg, transparent 20%, color-mix(in oklch, var(--card), transparent 45%) 50%, transparent 80%);
+  animation: console-sweep 1.4s linear infinite;
+  content: "";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

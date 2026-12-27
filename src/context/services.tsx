@@ -49,7 +49,7 @@ const whoQuery = (config: Config, { name, may }: Service, enabled: boolean) =>
 // not refuse the operator.
 export function useServices(): Shown[] {
   const { config } = useSession();
-  const here = services.filter((s) => s.load && config.services[s.name]);
+  const here = services.filter((s) => config.services[s.name]);
   const answers = useQueries({ queries: here.map((s) => whoQuery(config, s, sessionOf(config, s.name).signedIn())) });
   return here.flatMap((s, i): Shown[] => {
     const { data, error, isEnabled } = answers[i];
@@ -84,24 +84,24 @@ export function useModules() {
       // A token refused before its time was revoked, or the service forgot
       // whom it knew: another one settles it, or tells that the session is
       // over. The console is then drawn anew, and reads again what failed.
-      const refusedToken = async () => {
-        if (performance.now() - (renewed.get(name) ?? -again) < again) return;
-        renewed.set(name, performance.now());
-        const session = sessionOf(config, name);
+      const refusedToken = async (target: Name = name) => {
+        if (performance.now() - (renewed.get(target) ?? -again) < again) return;
+        renewed.set(target, performance.now());
+        const session = sessionOf(config, target);
         try {
           await session.renewed();
           anew();
         } catch (e) {
           if (!(e instanceof SessionOver)) return;
-          if (!config.services[name]?.client_id) return expired();
+          if (!config.services[target]?.client_id) return expired();
           session.forget();
-          client.setQueryData<Who>(["who", name], { over: true });
+          client.setQueryData<Who>(["who", target], { over: true });
         }
       };
       return queryOptions({
         queryKey: ["module", name],
         queryFn: async (): Promise<Module> => {
-          const { default: module } = await load!();
+          const { default: module } = await load();
           const session = () => sessionOf(config, name);
           await module.connect({
             server: config.services[name]!.server,
@@ -110,6 +110,15 @@ export function useModules() {
             ...(config.services[name]!.client_id && { actFor: (organization: string) => session().actFor(organization) }),
             ward: providerOf(config, name),
             expired: () => void refusedToken(),
+            // Fleet can inspect plugin access using Berth's own Ward app.
+            ...(name === "fleet" && config.services.berth && {
+              berth: {
+                server: config.services.berth.server,
+                signedIn: () => sessionOf(config, "berth").signedIn(),
+                bearer: () => sessionOf(config, "berth").bearer(),
+                expired: () => void refusedToken("berth"),
+              },
+            }),
           });
           return module;
         },

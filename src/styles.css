@@ -1,22 +1,20 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@luminyra/theme";
-@import "@luminyra/theme/console.css";
 @import "@luminyra/console/styles.css";
 @import "@fontsource-variable/ibm-plex-sans/wdth.css";
 
-/* The consoles embedded here: their classes, and the colors that only they
-   have. */
-@import "ward-console/embed.css";
-@import "bell-console/embed.css";
-@import "till-console/embed.css";
-@import "mast-console/embed.css";
-@import "crate-console/embed.css";
-@import "murmur-console/embed.css";
-@import "lark-console/embed.css";
-@import "quay-console/embed.css";
-@import "weir-console/embed.css";
-@import "coffer-console/embed.css";
+@import "../modules/ward/src/embed.css";
+@import "../modules/bell/src/embed.css";
+@import "../modules/till/src/embed.css";
+@import "../modules/mast/src/embed.css";
+@import "../modules/crate/src/embed.css";
+@import "../modules/murmur/src/embed.css";
+@import "../modules/lark/src/embed.css";
+@import "../modules/quay/src/embed.css";
+@import "../modules/weir/src/embed.css";
+@import "../modules/coffer/src/embed.css";
+@import "../modules/fleet/src/embed.css";
+@import "../modules/berth/src/embed.css";
 
 @source "./";

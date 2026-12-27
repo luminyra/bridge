@@ -17,6 +17,13 @@ export const places = {
   quay: { under: "/v1/", who: "/v1/me" },
   weir: { under: "/weir/v1/", who: "/weir/v1/me" },
   coffer: { under: "/v1/", who: "/v1/me", apart: true },
+  fleet: { under: "/api/", who: "/api/info" },
+  berth: { under: "/v1/", who: "/v1/console/me" },
+  atoll: { under: "/v1/", who: "/v1/leases" },
+  isle: { under: "/v1/leases", who: "/v1/leases" },
+  crew: { under: "/api/crew", who: "/api/crew" },
+  tide: { under: "/api/tide", who: "/api/tide" },
+  tug: { under: "/api/tug", who: "/api/tug" },
 } as const;
 
 export type Name = keyof typeof places;

@@ -1,29 +1,39 @@
 import { readFileSync } from "node:fs";
 
-import { embedConsoles, lookFirst } from "@luminyra/console/vite";
+import { lookFirst } from "@luminyra/console/vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type ProxyOptions } from "vite";
 
 import { names } from "./src/places.ts";
 
 // deck is a static site in dist/. `pnpm dev` passes /api/<service>/ on to
 // the service that <SERVICE>_SERVER names, as deploy/ does, and reads
 // public/config.json, which is not in git.
+// Share the nginx method/path allowlist. Reject traversal before proxy rewriting.
+const routes = readFileSync(new URL("./deploy/berth.routes", import.meta.url), "utf8").trim().split(/\r?\n/);
+const berth = new RegExp(`^(?:${routes.join("|")})$`);
+const guard: ProxyOptions["bypass"] = (req) => {
+  const path = req.url?.split("?")[0] ?? "";
+  if (path.includes("..") || !berth.test(`${req.method}:${path}`)) return false;
+};
 const proxy = Object.fromEntries(
   names.flatMap((name) => {
     const target = process.env[`${name.toUpperCase()}_SERVER`];
-    return target ? [[`/api/${name}`, { target, changeOrigin: true, rewrite: (path: string) => path.slice(`/api/${name}`.length) }]] : [];
+    return target ? [[`/api/${name}`, { target, changeOrigin: true, ...(name === "berth" && { bypass: guard }), rewrite: (path: string) => path.slice(`/api/${name}`.length) }]] : [];
   }),
 );
 
-// The consoles embedded here are the dependencies called <service>-console.
-const { dependencies } = JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8")) as { dependencies: Record<string, string> };
-const consoles = Object.keys(dependencies).filter((name) => /^[a-z]+-console$/.test(name));
-
 export default defineConfig({
   base: "./",
-  plugins: [embedConsoles(consoles), react(), tailwindcss(), lookFirst()],
+  resolve: { tsconfigPaths: true },
+  // The design system ships source. Prebundle its peer imports too so Vite
+  // never serves a transitive CommonJS entry directly to the browser.
+  optimizeDeps: {
+    exclude: ["@luminyra/console"],
+    include: ["@base-ui/react/*", "@tanstack/react-table", "class-variance-authority", "cmdk", "i18next-browser-languagedetector", "react-day-picker", "react-day-picker/locale", "react-dom/client", "zod/v4/locales/en.js", "zod/v4/locales/zh-CN.js"],
+  },
+  plugins: [react(), tailwindcss(), lookFirst()],
   build: { outDir: "dist", emptyOutDir: true, assetsDir: "assets" },
   server: { proxy },
 });

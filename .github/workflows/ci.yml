@@ -55,6 +55,8 @@ jobs:
       - run: node --test "$PART" test/look.browser.ts
         env:
           PART: ${{ matrix.part }}
+      - if: startsWith(matrix.part, '--test-skip-pattern')
+        run: node --test modules/fleet/test/console.browser.mjs
 
   image:
     # The image starts, and passes on what it should.

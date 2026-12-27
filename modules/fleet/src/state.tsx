@@ -1,0 +1,18 @@
+import { states, type Agent } from "./api";
+
+export function State({ agent }: { agent: Agent }) {
+  const color = {
+    running: "text-success",
+    busy: "text-info",
+    failed: "text-destructive",
+    starting: "text-warning",
+    stopping: "text-warning",
+    stopped: "text-muted-foreground",
+  };
+  return (
+    <span className={"inline-flex shrink-0 items-center gap-1.5 text-xs " + color[agent.status]}>
+      <span className="size-1.5 rounded-full bg-current" />
+      {states[agent.status]}
+    </span>
+  );
+}

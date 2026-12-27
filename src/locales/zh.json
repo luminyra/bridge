@@ -1,9 +1,16 @@
 {
   "nav": {
     "tagline": "统一控制台",
-    "home": "首页",
+    "home": "工作台",
     "homeHint": "一眼看完所有服务",
     "services": "服务",
+    "groups": {
+      "security": "身份与安全",
+      "apps": "应用服务",
+      "traffic": "网关与流量",
+      "ai": "AI 基础设施",
+      "operations": "运行与调度"
+    },
     "pages": {
       "home": "概览",
       "apps": "应用",
@@ -118,7 +125,7 @@
     "apartHint": "这个服务的管理员在 ward 中有单独的应用。",
     "signIn": "登录",
     "ward": {
-      "name": "用户",
+      "name": "身份与访问",
       "about": "账号、登录、组织和机器身份"
     },
     "bell": {
@@ -152,6 +159,34 @@
     "weir": {
       "name": "模型",
       "about": "模型网关：供应商、密钥和用量"
+    },
+    "fleet": {
+      "name": "智能体",
+      "about": "Agent 配置、运行进程和资源占用"
+    },
+    "berth": {
+      "name": "插件",
+      "about": "发现和安装插件，管理工具权限与审批。"
+    },
+    "atoll": {
+      "name": "沙箱",
+      "about": "查看当前身份可用的模板，创建、延长或结束沙箱租约。"
+    },
+    "isle": {
+      "name": "容器",
+      "about": "通过 Atoll 查看当前身份的工作容器资源，不含网络边车。"
+    },
+    "crew": {
+      "name": "执行器",
+      "about": "查看 Fleet 的远程执行器会话和调度命令。"
+    },
+    "tide": {
+      "name": "流程",
+      "about": "查看本次 Fleet 启动以来最近的流程状态变更。"
+    },
+    "tug": {
+      "name": "服务状态",
+      "about": "查看 Tug 工作区的进程快照和服务依赖。刷新会重新读取快照。"
     },
     "coffer": {
       "name": "凭据",

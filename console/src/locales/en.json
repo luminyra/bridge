@@ -1,0 +1,177 @@
+{
+  "accent": {
+    "label": "Theme color",
+    "names": {
+      "blue": "Blue",
+      "butter": "Butter",
+      "custom": "Custom color…",
+      "emerald": "Emerald",
+      "graphite": "Graphite",
+      "orange": "Orange",
+      "pink": "Pink",
+      "teal": "Teal",
+      "violet": "Violet",
+      "own": "The console's own (default)",
+      "sky": "Sky",
+      "indigo": "Indigo",
+      "plum": "Plum"
+    },
+    "use": "Use the {{name}} theme color"
+  },
+  "charts": {
+    "up": "up {{value}}",
+    "down": "down {{value}}",
+    "same": "no change",
+    "before_one": "vs the day before",
+    "before_other": "vs the {{count}} days before",
+    "noBefore": "nothing to compare with yet",
+    "other": "Other",
+    "nothing": "Nothing in this range.",
+    "total": "Total"
+  },
+  "common": {
+    "actions": "Actions",
+    "actionsFor": "Actions for {{name}}",
+    "add": "Add",
+    "areYouSure": "Are you sure?",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "close": "Close",
+    "copied": "Copied",
+    "copiedToClipboard": "Copied to the clipboard",
+    "copy": "Copy",
+    "copyRefused": "The browser did not allow copying.",
+    "create": "Create",
+    "created": "Created",
+    "delete": "Delete",
+    "discard": "Discard",
+    "done": "Done",
+    "edit": "Edit",
+    "loading": "Loading",
+    "name": "Name",
+    "noMatches": "No matches.",
+    "nothingHere": "Nothing here yet.",
+    "remove": "Remove",
+    "save": "Save",
+    "saved": "Saved",
+    "search": "Search",
+    "showOptions": "Show options",
+    "time": "Time"
+  },
+  "dates": {
+    "pick": "Pick a date",
+    "time": "Time",
+    "since": "From {{day}}",
+    "until": "Until {{day}}"
+  },
+  "finder": {
+    "button": "Search",
+    "close": "Close",
+    "description": "Find a page, or change preferences.",
+    "empty": "Nothing matches “{{query}}”.",
+    "language": "Switch to {{name}}",
+    "move": "Move",
+    "open": "Search pages",
+    "openHint": "Open",
+    "placeholder": "A page…",
+    "preferences": "Preferences",
+    "recent": "Recent",
+    "scheme": "Use the {{name}} scheme",
+    "title": "Search"
+  },
+  "flow": {
+    "view": "View",
+    "graph": "Flow",
+    "table": "Table",
+    "foldAll": "Fold all",
+    "openAll": "Open all",
+    "fold": "Fold {{name}}",
+    "holds_one": "stands for {{count}}, press to open",
+    "holds_other": "stands for {{count}}, press to open",
+    "from": "from {{names}}",
+    "to": "to {{names}}",
+    "keys": "Arrow keys move along the flow, Enter opens a node.",
+    "none": "Nothing matches.",
+    "clear": "Clear search and filters",
+    "found_one": "{{count}} node left",
+    "found_other": "{{count}} nodes left",
+    "carries_one": "{{count}}",
+    "carries_other": "{{count}}"
+  },
+  "forms": {
+    "required": "Required."
+  },
+  "login": {
+    "expired": "Your session has ended. Sign in again.",
+    "failed": "Signing in failed: {{reason}}",
+    "hint": "You sign in on the login page of {{host}}.",
+    "leaving": "Going to the login page",
+    "submit": "Go to the login page",
+    "errors": {
+      "not_started": "This sign-in was not started in this tab, or has been used already. Sign in again.",
+      "mismatched": "ward's answer does not belong to this sign-in. Sign in again.",
+      "misconfigured": "The issuer in the configuration is not the one ward gives for itself.",
+      "unreachable": "ward could not be reached.",
+      "unanswered": "ward did not answer as expected ({{status}}). Try again later.",
+      "access_denied": "The sign-in was cancelled or not allowed.",
+      "login_required": "You are not signed in at ward.",
+      "temporarily_unavailable": "There were too many attempts. Try again later.",
+      "server_error": "Something went wrong at ward. Try again later.",
+      "invalid_grant": "This sign-in has expired. Sign in again.",
+      "refused": "ward refused the request ({{code}})."
+    }
+  },
+  "nav": {
+    "appearance": "Appearance",
+    "breadcrumb": "Breadcrumb",
+    "dark": "Dark",
+    "language": "Language",
+    "light": "Light",
+    "menu": "Menu",
+    "signOut": "Sign out",
+    "system": "System",
+    "toggleSidebar": "Toggle sidebar"
+  },
+  "notFound": {
+    "description": "There is no page at this address.",
+    "home": "Go to the overview",
+    "title": "Page not found"
+  },
+  "secret": {
+    "once": "This is shown only now and cannot be seen again; copy it before closing.",
+    "saved": "I've saved it"
+  },
+  "table": {
+    "actions": "Actions",
+    "bulk": "Bulk actions",
+    "clear": "Clear",
+    "next": "Next page",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "pageOfMore": "Page {{page}} of {{pages}}+",
+    "previous": "Previous page",
+    "selectPage": "Select this page",
+    "selectRow": "Select row",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected"
+  },
+  "filters": {
+    "any": "Any",
+    "clear": "Clear",
+    "more": "Filters",
+    "anyOf": "{{name}}: any",
+    "dates": "Dates"
+  },
+  "embed": {
+    "all": "See everything that waits",
+    "open": "Open",
+    "failed": "{{name}} did not answer: {{reason}}",
+    "refused": "This account may not use {{name}}.",
+    "unserved": "{{name}} does not serve this app",
+    "unservedHint": "Pick another app at the top of the list of pages, or add this one to the configuration of {{name}}."
+  },
+  "leaving": {
+    "title": "Leave without saving?",
+    "description": "What you changed here is not saved, and will be lost.",
+    "confirm": "Leave"
+  }
+}
