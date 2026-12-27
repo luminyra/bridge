@@ -52,11 +52,102 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: node --test "$PART" test/look.browser.ts
+      - name: Run the page matrix or all integration workflows
+        run: |
+          if [[ "$PART" == --test-skip-pattern* ]]; then
+            node --test --test-concurrency=1 "$PART" test/*.browser.ts modules/fleet/test/*.browser.mjs
+          else
+            node --test "$PART" test/look.browser.ts
+          fi
         env:
           PART: ${{ matrix.part }}
-      - if: startsWith(matrix.part, '--test-skip-pattern')
-        run: node --test modules/fleet/test/console.browser.mjs
+
+  modules:
+    # Each module keeps its own redirect, keyboard and accessibility suites.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [bell, coffer, crate, lark, mast, murmur, quay, till, ward, weir]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - if: matrix.module == 'ward'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: luminyra/ward
+          ref: 7fdb540141281275101c6fcf7728e28d1c9e8b36
+          path: ward-source
+          persist-credentials: false
+      - if: matrix.module == 'ward'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ward-source/go.mod
+          cache-dependency-path: ward-source/go.sum
+      - if: matrix.module == 'ward'
+        working-directory: ward-source
+        run: |
+          openssl version
+          # This pin predates the move of Ward's login fixture.
+          mkdir -p internal/consolelook
+          cp web/look/login.go internal/consolelook/
+          GOWORK=off go build -o "$RUNNER_TEMP/login" internal/consolelook/login.go
+          echo "WARD_SOURCE=$PWD" >> "$GITHUB_ENV"
+      - run: node --test --test-concurrency=1 "modules/$MODULE/test/"*.browser.ts
+        env:
+          MODULE: ${{ matrix.module }}
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: deck
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: luminyra/mast
+          ref: 6168b3d2e7579ce83912b208e48eaad263b6e19e
+          path: mast
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: luminyra/till
+          ref: 61ca91215ceab1c495cf3dca0e30b7da09afd5fc
+          path: till
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: luminyra/bell
+          ref: b0efbaba1a0797e9e52d55848d011cfc07886eb1
+          path: bell
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: deck/.nvmrc
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: till/go.mod
+          cache-dependency-path: |
+            till/go.sum
+            bell/go.sum
+      - name: Exercise the backend checks against Deck's definitions
+        working-directory: deck
+        run: |
+          # These pins still read frontend files at their pre-migration paths.
+          cp modules/till/src/lib/money.ts ../till/web/src/lib/
+          cp modules/bell/src/lib/channel-settings.json ../bell/web/src/lib/
+          sh test/contracts.sh
 
   image:
     # The image starts, and passes on what it should.

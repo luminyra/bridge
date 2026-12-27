@@ -31,6 +31,7 @@ const operations = ["atoll", "isle", "crew", "tide", "tug"];
 const names = ["ward", "bell", "till", "mast", "crate", "murmur", "lark", "quay", "weir", "coffer", "fleet", "berth", ...operations];
 const pages = [
   "",
+  "services",
   "apps",
   `apps/${shop}`,
   "apps/nobody",
@@ -1133,6 +1134,18 @@ test("Berth opens from the Deck home and installs a personal plugin", async (t) 
   assert.deepEqual(problems, []);
 });
 
+test("Berth keeps cancelled calls in history without decision controls", async (t) => {
+  const { page, close, problems } = await open("berth/approvals", { locale: "zh-CN" });
+  t.after(close);
+  await page.getByRole("button", { name: "批准并执行" }).waitFor();
+  assert.equal(await page.getByText("已取消", { exact: true }).count(), 0);
+  await page.getByRole("button", { name: "我的记录" }).click();
+  const item = page.locator("section").filter({ has: page.getByRole("heading", { name: /withdrawn/ }) }).last();
+  await item.getByText("已取消", { exact: true }).waitFor();
+  assert.equal(await item.getByRole("button").count(), 0);
+  assert.deepEqual(problems, []);
+});
+
 test("Berth hides privileged pages from ordinary users", async (t) => {
   const { page, close, problems } = await open("berth/sources", { locale: "zh-CN" }, "berth-viewer");
   t.after(close);
@@ -1159,4 +1172,119 @@ test("Fleet uses Berth's separate Ward session for plugin access", async (t) => 
   assert.deepEqual(request.postDataJSON().agents, { "machine_0190a1b2-0000-7000-8000-0000000000a1": true });
   await page.getByRole("button", { name: "禁用关联" }).waitFor();
   assert.deepEqual(problems, []);
+});
+
+describe("session boundaries", { concurrency: 2 }, () => {
+  async function expire(page: Page, service: string) {
+    await page.evaluate((key) => {
+      const session = JSON.parse(sessionStorage.getItem(key)!);
+      sessionStorage.setItem(key, JSON.stringify({ ...session, expires_at: 0, refresh_token: undefined }));
+    }, `deck.${service}.session`);
+  }
+
+  test("ward has its own sign-in and losing it while finding a user keeps deck signed in", async (t) => {
+    const page = await browser.newPage({ locale: "en-US" });
+    t.after(() => page.close());
+    await page.route("**/config.json", (route) => route.fulfill({ json: {
+      issuer: base, client_id: "look", services: { ward: { server: "/api/ward/", client_id: "look-admin" }, till: { server: "/api/till/" } },
+    } }));
+    const authorizations: (string | null)[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/oauth2/authorize?")) authorizations.push(new URL(r.url()).searchParams.get("client_id"));
+    });
+    await page.goto(`${base}/#/ward`);
+    await page.waitForFunction(() => !!sessionStorage.getItem("deck.ward.session") && !location.search);
+    assert.deepEqual(authorizations, ["look", "look-admin"]);
+    await page.goto(`${base}/#/people`);
+    await page.getByRole("heading", { name: "Find a user" }).waitFor();
+    await page.waitForLoadState("networkidle");
+    await expire(page, "ward");
+    await page.goto(`${base}/#/people?q=zhouyanqiu`);
+    await page.getByRole("link", { name: "Sign in to Identity & access" }).waitFor();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("deck.ward.session")), null);
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem("deck.session")!).client_id), "look");
+    assert.deepEqual(authorizations, ["look", "look-admin"]);
+  });
+
+  test("berth renews only its own session when a token expires before a request", async (t) => {
+    const { page, close } = await open("berth", {}, "berth-separate");
+    t.after(close);
+    await page.getByRole("heading", { name: "Notebook" }).waitFor();
+    await page.waitForLoadState("networkidle");
+    const main = await page.evaluate(() => sessionStorage.getItem("deck.session"));
+    await expire(page, "berth");
+    const signIn = page.waitForRequest(/oauth2\/authorize/);
+    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    assert.equal(new URL((await signIn).url()).searchParams.get("client_id"), "look-berth");
+    await page.waitForFunction(() => !!sessionStorage.getItem("deck.berth.session") && !location.search);
+    await page.getByRole("heading", { name: "Notebook" }).waitFor();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("deck.session")), main);
+  });
+
+  test("a configured service refusing a direct link explains how to regain access", async (t) => {
+    const { page, close, problems } = await open("quay", {}, "quay-denied");
+    t.after(close);
+    await page.getByRole("link", { name: "Back to the workspace" }).waitFor();
+    await page.getByText(/This account cannot open/).waitFor();
+    assert.equal(await page.getByRole("navigation").getByRole("list", { name: "Traffic" }).count(), 0);
+    await sound({ page, problems });
+  });
+
+  for (const partial of [false, true]) {
+    test(`an app list with ${partial ? "one failing source" : "no working source"} reports the problem and preserves the selection`, async (t) => {
+      const page = await browser.newPage({ locale: "en-US" });
+      t.after(() => page.close());
+      await page.addInitScript(() => localStorage.setItem("deck.app", "selected-before-error"));
+      await page.route("**/config.json", (route) => route.fulfill({ json: {
+        issuer: base, client_id: "look", services: { till: { server: "/api/till/" }, ...(partial && { bell: { server: "/api/bell/" } }) },
+      } }));
+      let reads = 0;
+      await page.route("**/api/till/v1/me", (route) => ++reads === 1 ? route.continue() : route.fulfill({ status: 503, json: { message: "Payments unavailable" } }));
+      await page.goto(`${base}/#/apps`);
+      await page.locator("main").getByRole("alert").filter({ hasText: "The apps of Payments could not be read" }).waitFor();
+      assert.equal(await page.getByText("There is no app yet.").count(), 0);
+      if (partial) {
+        await picked(page, "selected-before-error");
+        await page.locator("tbody tr").first().waitFor();
+      } else {
+        await page.getByRole("navigation").getByText("selected-before-error").waitFor();
+      }
+    });
+  }
+
+  test("ward and operations share their access probes for the first read only", async (t) => {
+    const page = await browser.newPage({ locale: "en-US" });
+    t.after(() => page.close());
+    const paths: string[] = [];
+    page.on("request", (req) => paths.push(new URL(req.url()).pathname));
+    const count = (path: string) => paths.filter((p) => p === path).length;
+    // Keep the probe in flight until the operation itself asks for the data.
+    const refresh = page.getByRole("button", { name: "Refresh", exact: true });
+    await page.route("**/api/tug/api/tug", async (route) => {
+      await refresh.waitFor();
+      await route.continue();
+    });
+    await page.goto(`${base}/#/tug`);
+    await refresh.waitFor();
+    await page.waitForLoadState("networkidle");
+    assert.equal(count("/api/ward/v1/apps"), 1);
+    assert.equal(count("/api/tug/api/tug"), 1);
+    const read = page.waitForRequest("**/api/tug/api/tug");
+    await refresh.click();
+    await read;
+    assert.equal(count("/api/tug/api/tug"), 2);
+  });
+
+  test("a failed operation probe can be retried on the page", async (t) => {
+    const page = await browser.newPage({ locale: "en-US" });
+    t.after(() => page.close());
+    await page.route("**/api/tug/api/tug", (route) => route.fulfill({ status: 503, json: { status: 503 } }));
+    await page.goto(`${base}/#/tug`);
+    const main = page.locator("main");
+    await main.getByRole("alert").filter({ hasText: "503" }).waitFor();
+    await page.unroute("**/api/tug/api/tug");
+    await main.getByRole("button", { name: "Refresh", exact: true }).click();
+    await main.getByRole("alert").waitFor({ state: "detached" });
+    await main.getByRole("heading", { name: "Local services" }).waitFor();
+  });
 });

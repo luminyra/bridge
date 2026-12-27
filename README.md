@@ -9,9 +9,10 @@ deck is one web console for all services of the [Luminyra](https://github.com/lu
 Deck is a static site. The management pages live here, with one dependency lockfile, one browser entry point and one image. Each service checks access at its own API.
 
 - **A place for each service.** The rail and search menu group services under Security, App services, Traffic, AI services and Operations. Search for IAM to open Identity & access (ward). Services that refuse the operator and empty groups disappear. An unavailable service keeps its place and shows an error.
-- **One app for all pages.** The app picked over the list of pages holds in every service. A link to a page of another app picks that one.
+- **Scope.** App services follow the selected app. Platform cards stay separate and show the resources available to your current identity. A link to a page of another app picks that one.
 - **Apps, in one place.** *Apps* shows which services each app is set up in, makes new ones at ward and sets them up in the services you pick. The settings stay in each service.
-- **What waits for somebody**, on the first page, from every service.
+- **Workspace.** Filter by scope, pending work or alerts. The figures on the filters count services. Visible and starred cards load first, then the remaining summaries. Services that require a separate sign-in are identified in the review views.
+- **Shortcuts.** Open the service directory at `#/services` to search or star a service. Deck keeps favorites and up to four recently opened service names in local browser storage per operator. It only shows links for services visible to that operator.
 - **One user, everywhere.** *Find a user* looks somebody up by their whole email address, username, phone number or ID, and shows what every service knows of them.
 - **One search** (⌘K): the pages of the open service and what it finds itself, the other services, the apps and users.
 
@@ -25,11 +26,13 @@ Enable each page separately by setting its server to the **service root**. These
 
 | Page | Server setting | What you can see or do |
 | --- | --- | --- |
-| Atoll `#/atoll` | `ATOLL_SERVER` → Atoll | See available templates and your last 100 leases. Create, extend or end your own sandboxes. |
+| Atoll `#/atoll` | `ATOLL_SERVER` → Atoll | See templates, recent leases and active sandboxes. Create, extend or end your own sandboxes. |
 | Isle `#/isle` | `ISLE_SERVER` → Atoll | Sample one running lease every 10 seconds via Atoll's stats API. The Isle provider must support stats. |
 | Crew `#/crew` | `CREW_SERVER` → Fleet | Inspect executor sessions and the oldest 200 outstanding commands. |
 | Tide `#/tide` | `TIDE_SERVER` → Fleet | Inspect scheduling intervals and up to 100 committed transitions observed since Fleet started. |
 | Tug `#/tug` | `TUG_SERVER` → Fleet | Browse local processes and dependencies at the displayed observation time. |
+
+Once the latest 100 leases are full, Deck also requests `GET /v1/leases?active=true`. Deploy the updated Atoll API to include older active leases. A limited-coverage label appears when the server omits the filter marker or the active list reaches 100. The two pages never share the contents of responses across sessions.
 
 Use the same Ward app for Atoll and Isle. For a separate app, set both `ATOLL_APP` and `ISLE_APP` to its ID. Creating and extending leases requires `sandbox_builder` in that app and in the organization when acting in one.
 
@@ -40,6 +43,8 @@ Crew, Tide and Tug use Fleet's read-only admin endpoints. For a separate Fleet a
 The [Fleet module](modules/fleet/README.md) manages local and remote agents, tasks, events and sandbox readings at `#/fleet`. In `pnpm look` the tasks are simulated and changes stay in memory until the preview server stops.
 
 For a live instance, set `FLEET_SERVER` to the Fleet service root. Set Fleet's `FLEET_WARD_ISSUER` and `FLEET_WARD_APP` to the issuer and app used by deck. Its operators need the `fleet_admin` role in that app. Never put the Fleet management token in deck.
+
+The selected agent has a link at `#/fleet?agent=<id>`. Follow its worker ID into Crew, a command ID into Tide, its caller ID into Berth approvals and its lease ID into Atoll or Isle. Crew and Tide each keep a bounded history, so an older command may be missing. For a model named `weir/<name>`, Deck offers a search in Weir. With a public Weir URL configured, Quay can check which route would handle the model endpoint. A Tug search by cluster name is a lookup only.
 
 ### Berth
 
@@ -70,6 +75,7 @@ pnpm look           # deck over made-up data: no service has to run
   "services": {
     "ward": { "server": "/api/ward/" },
     "till": { "server": "/api/till/" },
+    "weir": { "server": "/api/weir/", "public_url": "https://models.example.com/relay" },
     "coffer": { "server": "/api/coffer/", "client_id": "<coffer's app>" }
   }
 }
@@ -78,6 +84,7 @@ pnpm look           # deck over made-up data: no service has to run
 - `issuer` is ward's `issuer`, and `client_id` the ID of [deck's app](#the-app-at-ward).
 - `services` has those that deck shows, by name. `server` is where the service's console API is: a path on deck's own origin, which a reverse proxy passes on, as the [image](#deploy) does, or an address, whose service then lists deck's origin among its CORS origins.
 - A service's own `client_id` is for one whose operators [sign in to another app](#coffer).
+- Set `services.weir.public_url` to the HTTPS base clients use to reach Weir. Include any path prefix and leave off `/v1` and `/mcp`. Deck uses it for key setup commands and the MCP endpoint. When absent, only the key can be copied. Example commands contain a placeholder instead of the issued key.
 - `look_domain`, optional, is the domain in which the consoles [share the language, the scheme and the theme color](console/README.md#one-look-in-all-of-a-deployments-consoles).
 
 <p align="center"><a href="https://images.luminyra.dev/luminyra/github/deck/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/deck/demo.webp" alt="deck shows Payments to a till viewer, hides it when access is denied and marks it unavailable if till does not respond." width="760"></a></p>
@@ -165,6 +172,7 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 | `WARD_ISSUER`, `DECK_APP` | required: ward's issuer, and deck's app there |
 | `<SERVICE>_SERVER` | where the service's console API is, such as `TILL_SERVER`: `http://` or `https://`, with a path if it has one. A service without it is not shown. At least one is needed |
 | `<SERVICE>_APP` | the service's own app at ward, as for `COFFER_APP` |
+| `WEIR_PUBLIC_URL` | Optional HTTPS client base, e.g. `https://models.example.com/relay`. `WEIR_SERVER` still determines the admin API upstream. |
 | `CRATE_FILES`, `LARK_FILES` | Space-separated origins serving Crate files and Lark attachments. The image allows those image sources in its content security policy. |
 | `LOOK_DOMAIN` | `look_domain` |
 
@@ -176,6 +184,8 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 
 On another host, upload `dist/` with a `config.json`, pass the same paths on, and set the headers of [`deploy/nginx.conf.template`](deploy/nginx.conf.template).
 
+The template allows connections to Deck and the Ward issuer. When a browser calls a service directly across origins, add the exact service origin to `connect-src` and allow Deck's origin in that service's CORS settings. For example, a direct connection to Till needs `connect-src 'self' https://auth.example.com https://till.example.com`. The image's same-origin proxy needs no extra origins. Weir's client URL only appears in instructions.
+
 ## Develop
 
 ```sh
@@ -184,6 +194,7 @@ pnpm lint && pnpm types:check && pnpm test && pnpm build
 pnpm exec playwright install chromium
 pnpm test:browser     # Deck navigation, service integration, Fleet workflows and accessibility
 pnpm test:modules     # isolated module suites, including the Ward sign-in fixture
+pnpm test:contracts   # check Mast, Till and Bell against sibling backend sources
 ```
 
 `TILL_SERVER=http://127.0.0.1:8081 pnpm dev` passes `/api/till/` on to a running service. It needs a `public/config.json`, which git ignores.
@@ -192,9 +203,11 @@ The application shell and Operations pages live in `src/`. Each service with its
 
 Building Deck and running the unified preview require only this checkout. The isolated browser suites use one HTML fixture in `test/fixture` to test redirects, access errors and other module behavior. Their test applications are excluded from the production entry. The Ward sign-in suite also runs the real login handler with fake accounts. For that suite install Go and OpenSSL and put the Ward checkout at `../ward` or set `WARD_SOURCE` to its absolute path.
 
+CI runs each module's browser tests as a separate job. The Deck workflows cover refunds, approval changes and key setup using the unified entry. For local contract checks, keep the checkouts named `deck`, `mast`, `till` and `bell` under the same directory and install Go matching the backend modules. Missing sources or skipped Go tests fail the contract check. CI pins public backend revisions in [the workflow](.github/workflows/ci.yml). Update these pins with any corresponding contract changes.
+
 ### Adding a console
 
 1. Use [Till](modules/till/src/embed.tsx) as an example for a routed module, or [Operations](src/features/operations/operation.tsx) for a single view. Keep dependencies and build configuration at the root.
 2. Add the service and its probe to `src/places.ts`, register its loader in `src/services.ts`, and import any module stylesheet in `src/styles.css`. Add the navigation group and labels in both languages.
 3. Add proxy paths in `deploy/services.envsh` and exercise them in `test/image.sh`. Expose only the APIs the console uses.
-4. Register sample data in `look/mock.ts`, cover the page in `test/look.browser.ts` and keep module-specific tests beside their code.
+4. Register sample data in `look/mock.ts`, cover the page in `test/look.browser.ts` and keep module-specific tests beside their code. Include each new isolated browser suite in the CI module matrix.
