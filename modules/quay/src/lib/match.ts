@@ -17,8 +17,13 @@ export interface Asked {
 // readAddress reads "POST https://api.example.com/v1/orders?x=1", with or
 // without the method and the scheme. What has no host and path is no address.
 export function readAddress(text: string): Asked | undefined {
-  const m = /^(?:([a-z]+)\s+)?(?:https?:\/\/)?([^\s/?#:]+\.[^\s/?#:]+|localhost)(?::\d+)?(\/[^\s?#]*)(?:[?#]\S*)?$/i.exec(text.trim());
-  return m ? { method: (m[1] ?? "GET").toUpperCase(), host: m[2].toLowerCase().replace(/\.$/, ""), path: m[3] } : undefined;
+  const m = /^(?:([a-z]+)\s+)?(https?:\/\/)?([^\s/?#:@\\]+)(?::\d+)?(\/[^\s?#]*)(?:[?#]\S*)?$/i.exec(text.trim());
+  if (!m) return;
+  const host = m[3].toLowerCase().replace(/\.$/, "");
+  // Only an explicit scheme disambiguates an intranet host from a search
+  // such as "orders/export". Keep localhost available for local testing.
+  if (!host || (!m[2] && host !== "localhost" && !host.includes("."))) return;
+  return { method: (m[1] ?? "GET").toUpperCase(), host, path: m[4] };
 }
 
 // pathOf is a route's pattern as it is shown: /v1/* or /v1/me.

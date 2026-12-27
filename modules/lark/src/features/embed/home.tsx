@@ -51,7 +51,7 @@ function Every({ apps }: { apps: App[] }) {
     <>
       {apps.length > most && <Line>{t("embedded.first", { count: most, all: count(apps.length) })}</Line>}
       {failed > 0 && known.length > 0 && <Line warn>{t("embedded.silent", { count: failed })}</Line>}
-      <Body overviews={known.map((k) => k.overview)} loading={answers.some((q) => q.isPending)} error={known.length ? null : (answers.find((q) => q.error)?.error ?? null)} count={waiting.length}>
+      <Body overviews={known.map((k) => k.overview)} loading={answers.some((q) => q.isPending)} error={known.length ? null : (answers.find((q) => q.error)?.error ?? null)} warning={failed > 0} count={waiting.length}>
         {waiting.map(({ app, overview: o }) => (
           <Todo key={app.appId} icon={<Flag />} title={t("overview.reportsTodo", { count: o.openReports.value, number: atLeast(o.openReports) })} action={<Link to="/apps/$app/reports" params={{ app: app.appId }} className={moreLink} aria-label={t("embedded.seeOf", { name: app.name })}>{t("embedded.see")}</Link>}>
             <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
@@ -67,7 +67,7 @@ function Every({ apps }: { apps: App[] }) {
 
 const Line = ({ warn, children }: { warn?: boolean; children: ReactNode }) => <p className={`border-b px-4 py-2 text-xs text-pretty sm:px-5 ${warn ? "bg-warning/10" : "text-muted-foreground"}`}>{children}</p>;
 
-function Body({ overviews, loading, error, count: waiting, children }: { overviews: Overview[]; loading: boolean; error: Error | null; count: number; children: ReactNode }) {
+function Body({ overviews, loading, error, warning, count: waiting, children }: { overviews: Overview[]; loading: boolean; error: Error | null; warning?: boolean; count: number; children: ReactNode }) {
   const { t } = useTranslation();
   const open = add(overviews.map((o) => o.openReports));
   const messages = today(overviews);
@@ -75,6 +75,7 @@ function Body({ overviews, loading, error, count: waiting, children }: { overvie
     <HomeBody
       loading={loading}
       error={error}
+      warning={warning}
       figures={[
         { label: t("overview.open"), value: atLeast(open), tone: open.value > 0 ? "warn" : undefined },
         { label: t("overview.groups"), value: atLeast(add(overviews.map((o) => o.groups))) },

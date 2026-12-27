@@ -30,6 +30,7 @@ export function Home() {
         { label: t("counts.pending"), value: count(pending + int(o?.accepted)) },
       ]}
       count={found.count}
+      warning={!!error || found.unplanned > 0 || found.refused.length > 0}
       done={t("overview.todoNone")}
     >
       <Waiting {...found} />

@@ -40,7 +40,8 @@ export const path = "/weir/v1/admin/mcp-servers";
 // the calls.
 export function MCP() {
   const { t } = useTranslation();
-  const status = useQuery(statusQuery);
+  const status = useQuery({ ...statusQuery, retry: false });
+  const gateway = status.isSuccess ? status.data?.mcp : undefined;
   const endpoint = mcpEndpoint();
   const list = useQuery(mcpServersQuery);
   const [editing, setEditing] = useState<MCPServer | "new" | null>(null);
@@ -109,7 +110,19 @@ export function MCP() {
           </Button>
         }
       />
-      {status.data?.mcp === false ? (
+      {status.isPending ? (
+        <p role="status" className="mb-4 text-sm text-muted-foreground">{t("mcp.checking")}</p>
+      ) : typeof gateway !== "boolean" ? (
+        <Alert className="mb-4" variant="destructive">
+          <TriangleAlert />
+          <AlertDescription>
+            {t("mcp.unknown")}
+            <Button className="w-fit" size="sm" variant="outline" disabled={status.isFetching} onClick={() => void status.refetch()}>
+              {t("overview.retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : !gateway ? (
         <Alert className="mb-4">
           <TriangleAlert />
           <AlertDescription>{t("mcp.off")}</AlertDescription>
@@ -127,7 +140,7 @@ export function MCP() {
       </Card>
       <CallLog servers={list.data ?? []} />
       <ServerEditor form={form} server={editing} onClose={() => setEditing(null)} />
-      <ServerAccess key={opened?.id} server={opened} on={status.data?.mcp !== false} onClose={() => setOpened(null)} />
+      <ServerAccess key={opened?.id} server={opened} on={gateway === true} onClose={() => setOpened(null)} />
     </>
   );
 }

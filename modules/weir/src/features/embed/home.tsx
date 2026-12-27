@@ -83,6 +83,7 @@ function Card({ span, usage, loading, count: needs, done, children }: { span: st
           { label: t("overview.failedFigure"), value: percent(s.errors, s.requests), tone: s.requests && s.errors / s.requests >= 0.05 ? "bad" : undefined },
         ]}
         count={needs}
+        warning={needs > 0 || !!usage.error}
         done={done}
       >
         {children}

@@ -1,19 +1,23 @@
 import { StatusPill, type Tone } from "@luminyra/console/cells";
 import { CopyButton } from "@luminyra/console/copy-button";
+import { HomeBody } from "@luminyra/console/embed";
 import { EmptyState } from "@luminyra/console/empty-state";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Figure, Figures, List, ListItem, Section } from "@luminyra/console/section";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
+import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { When } from "@luminyra/console/when";
 import { useLocation } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Box, Cpu, HardDrive, MemoryStick, Network } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useByName } from "@/context/services";
 import { useGo } from "@/hooks/use-go";
-import { type Api, operation } from "../operation";
+import { type Api, operation, operationFrame, polling } from "../operation";
 import { Lifetime, Stop } from "./actions";
 import { bytes, inventory, type Lease, sample, templates } from "./model";
 
@@ -38,18 +42,61 @@ const running = (l: Lease) => l.state === "running";
 const resources = (l: Pick<Lease, "cpu" | "memory_mib" | "disk_mib">, zh: boolean) =>
   `${l.cpu} CPU · ${bytes(l.memory_mib * 1024 ** 2)} ${zh ? "内存" : "RAM"}${l.disk_mib ? " · " + bytes(l.disk_mib * 1024 ** 2) + (zh ? " 磁盘" : " disk") : ""}`;
 
-export const atoll = operation("atoll", {
-  async load(api) {
-    const [result, offers] = await Promise.all([inventory(api), api("/v1/templates")]);
-    return { ...result, offers: templates.parse(offers).templates };
+function useSandbox(api: Api, summary: boolean, showTemplates = true) {
+  const leases = useQuery({
+    queryKey: ["operations", "atoll", "leases"], queryFn: () => inventory(api), ...polling(summary),
+  });
+  const catalog = useQuery({
+    queryKey: ["operations", "atoll", "templates"], ...polling(summary), enabled: showTemplates,
+    queryFn: async () => templates.parse(await api("/v1/templates")).templates,
+  });
+  return { leases, catalog };
+}
+
+function LoadState({ query, zh }: { query: UseQueryResult; zh: boolean }) {
+  if (query.isPending) return <Skeleton className="m-4 h-24" />;
+  if (!query.error) return null;
+  return (
+    <div className="m-4 grid gap-2">
+      <ErrorAlert error={query.error} />
+      <Button className="justify-self-start" size="sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+        {zh ? "重试" : "Try again"}
+      </Button>
+    </div>
+  );
+}
+
+export const atoll = operationFrame("atoll", {
+  Home({ api, zh }) {
+    const { t } = useTranslation();
+    const { leases, catalog } = useSandbox(api, true);
+    const suffix = scope(!!leases.data?.limited, zh);
+    const failed = [
+      leases.error && (zh ? "无法读取租约" : "Could not read leases"),
+      catalog.error && (zh ? "无法读取模板" : "Could not read templates"),
+    ].filter(Boolean);
+    return (
+      <HomeBody
+        loading={!failed.length && (leases.isPending || catalog.isPending)}
+        warning={!!failed.length}
+        pending={false}
+        figures={[
+          { label: (zh ? "运行中" : "Running") + suffix, value: leases.data?.boxes.filter(running).length ?? "—" },
+          { label: (zh ? "等待启动" : "Pending") + suffix, value: leases.data?.boxes.filter((l) => l.state === "starting" || l.state === "queued").length ?? "—" },
+          { label: zh ? "可用模板" : "Templates", value: catalog.data?.length ?? "—" },
+        ]}
+        count={failed.length}
+        done={t("services.atoll.about")}
+      >
+        {failed.map((message) => <ListItem className="text-destructive" key={message}>{message}</ListItem>)}
+      </HomeBody>
+    );
   },
-  figures: ({ boxes, offers, limited }, zh) => [
-    { label: (zh ? "运行中" : "Running") + scope(limited, zh), value: boxes.filter(running).length },
-    { label: (zh ? "等待启动" : "Pending") + scope(limited, zh), value: boxes.filter((l) => l.state === "starting" || l.state === "queued").length },
-    { label: zh ? "可用模板" : "Templates", value: offers.length },
-  ],
-  View({ data: { boxes, offers, limited }, zh, api, refresh }) {
+  View({ zh, api, refresh }) {
     const id = useLeaseID();
+    const { leases, catalog } = useSandbox(api, false, !id);
+    const { boxes = [], limited } = leases.data ?? {};
+    const offers = catalog.data ?? [];
     const isle = useByName("isle");
     const [search, setSearch] = useState("");
     const filtered = id ? boxes.filter((l) => l.id === id) : boxes.filter((l) => `${l.template} ${l.id}`.toLowerCase().includes(search.trim().toLowerCase()));
@@ -58,7 +105,8 @@ export const atoll = operation("atoll", {
     return (
       <div className="grid min-w-0 gap-5">
         {!id && <Section title={zh ? "可用模板" : "Available templates"} flush>
-          <List empty={!offers.length && (zh ? "当前身份没有可用模板。" : "No templates available to your account.")}>
+          <LoadState query={catalog} zh={zh} />
+          {catalog.data && <List empty={!offers.length && (zh ? "当前身份没有可用模板。" : "No templates available to your account.")}>
             {offers.map((o) => (
               <ListItem key={o.name} className="py-3">
                 <div className="grid min-w-0 gap-1 wrap-anywhere">
@@ -70,10 +118,10 @@ export const atoll = operation("atoll", {
                     {o.previews && (zh ? " · 允许预览" : " · Previews enabled")}
                   </div>
                 </div>
-                <Lifetime source={o} {...actions} />
+                {!catalog.error && <Lifetime source={o} {...actions} />}
               </ListItem>
             ))}
-          </List>
+          </List>}
         </Section>}
         {limited && <p role="status" className="text-sm text-muted-foreground">{partial(zh)}</p>}
         <Section
@@ -82,7 +130,8 @@ export const atoll = operation("atoll", {
           action={id ? <a className="text-sm text-brand-ink hover:underline" href="#/atoll" onClick={() => setSearch("")}>{zh ? "查看全部" : "View all"}</a> : <Input type="search" aria-label={hint} placeholder={hint} value={search} onChange={(e) => setSearch(e.target.value)} className="sm:w-56" />}
           flush
         >
-          <List empty={!filtered.length && (id
+          <LoadState query={leases} zh={zh} />
+          {leases.data && <List empty={!filtered.length && (id
             ? (zh ? "当前身份可见的租约中未找到此沙箱。" : "This sandbox is not in your visible leases.")
             : (zh ? "没有匹配的租约。" : "No matching leases."))}>
             {filtered.map((l) => {
@@ -100,7 +149,7 @@ export const atoll = operation("atoll", {
                       {resources(l, zh)} · {l.ended_at ? (zh ? "结束于" : "Ended") : (zh ? "到期于" : "Expires")} <When value={l.ended_at ?? l.expires_at} />
                     </div>
                   </div>
-                  {l.state !== "ended" && l.state !== "stopping" && (
+                  {!leases.error && l.state !== "ended" && l.state !== "stopping" && (
                     <div className="ml-auto flex items-center gap-1">
                       {running(l) && isle && (isle.standing === "open" || isle.standing === "apart") && (
                         <a href={"#/isle?lease=" + l.id} className="text-sm text-brand-ink hover:underline">{zh ? "容器指标" : "Metrics"}</a>
@@ -112,7 +161,7 @@ export const atoll = operation("atoll", {
                 </ListItem>
               );
             })}
-          </List>
+          </List>}
         </Section>
       </div>
     );

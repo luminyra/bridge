@@ -16,7 +16,8 @@ const most = 3;
 const broken = (apps: App[], app?: string) => apps.filter((a) => a.problem && (!app || a.appId === app));
 
 // waiting is how many things need somebody's eye.
-export const waiting = (o: Overview | undefined, apps: App[], app?: string) => broken(apps, app).length + (failing(o) ? 1 : 0) + leftover(o, apps).length;
+export const failures = (o: Overview | undefined, apps: App[], app?: string) => broken(apps, app).length + Number(!!failing(o));
+export const waiting = (o: Overview | undefined, apps: App[], app?: string) => failures(o, apps, app) + leftover(o, apps).length;
 
 // Waiting is what of an overview needs somebody's eye, and where to look:
 // for uploads, at the pending ones, as crate forgets those that were given up.

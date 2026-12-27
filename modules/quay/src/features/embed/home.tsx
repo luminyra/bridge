@@ -21,6 +21,7 @@ export function Home() {
         { label: t("overview.onActive"), value: o?.nodes.total ? `${o.nodes.states.current}/${o.nodes.total}` : "—", tone: states?.failing ? "bad" : states?.behind || states?.offline ? "warn" : undefined },
       ]}
       count={waiting(o)}
+      warning={!!error || !!o?.consul?.error}
       done={t(o && !o.nodes.total ? "overview.noGateways" : "overview.todoNone")}
     >
       <Waiting overview={o} />

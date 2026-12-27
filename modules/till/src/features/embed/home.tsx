@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { useSession } from "@/context/session";
 import { useTestProviders } from "@/components/layout/test-mode";
-import { Waiting, waiting } from "@/features/overview/waiting";
+import { hasAlert, Waiting, waiting } from "@/features/overview/waiting";
 import { figure } from "@/lib/money";
 import { overviewQuery } from "@/lib/queries";
 import { currenciesOf } from "@/lib/series";
@@ -38,6 +38,7 @@ export function Home() {
         { label: t("nav.pages.payments"), value: totals.reduce((n, x) => n + x.payments, 0).toLocaleString(i18n.resolvedLanguage) },
       ]}
       count={waiting(o)}
+      warning={!!error || hasAlert(o)}
       done={t("overview.todoNone")}
     >
       <Waiting overview={o} app={app} />

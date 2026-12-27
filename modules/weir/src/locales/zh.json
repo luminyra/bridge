@@ -1521,6 +1521,8 @@
     "edit": "编辑 MCP 服务器",
     "empty": "还没有 MCP 服务器。",
     "addHint": "新服务器默认停用，启用后才会被调用。",
+    "checking": "正在检查 MCP 网关…",
+    "unknown": "无法确认 MCP 网关状态。仍可查看缓存的工具并编辑服务器设置。",
     "off": "MCP 网关未开启：请在 weir 配置中设置 mcp.enabled。开启前不会调用任何服务器。",
     "endpoint": "MCP 客户端使用 weir 密钥连接",
     "url": "端点 URL",

@@ -15,6 +15,12 @@ function counts(o?: Overview) {
 // waiting is how many kinds of things wait for somebody.
 export const waiting = (o?: Overview) => Object.values(counts(o)).filter((n) => n > 0).length;
 
+// Pending refunds and overdue subscriptions are ordinary follow-up work.
+export function hasAlert(o?: Overview) {
+  const { refused, closures, twice, due, disputes, problems } = counts(o);
+  return [refused, closures, twice, due, disputes, problems].some((n) => n > 0);
+}
+
 // Waiting is what waits behind an overview's figures and where each is dealt
 // with, the most pressing first: a dispute that nobody answers in time is lost,
 // and a card shows but the first few. till has no list of pending refunds, so

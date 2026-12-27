@@ -4,7 +4,7 @@ import { ErrorAlert } from "@luminyra/console/error-alert";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,26 +38,45 @@ function client(connection: Connection): Api {
   };
 }
 
+type Name = "atoll" | "isle" | "crew" | "tide" | "tug";
+type Context = { api: Api; zh: boolean };
+type Actions = Context & { refresh: () => Promise<void> };
 interface Operation<T> {
   load: (api: Api) => Promise<T>;
   figures: (data: T, zh: boolean) => HomeFigure[];
-  View: ComponentType<{ data: T; api: Api; zh: boolean; refresh: () => Promise<void> }>;
+  View: ComponentType<Actions & { data: T }>;
 }
 
-// Deck owns the frame for services that expose an API without a separate web app.
-export function operation<T>(name: "atoll" | "isle" | "crew" | "tide" | "tug", { load, figures, View }: Operation<T>): Module {
+export const polling = (summary: boolean) => ({ staleTime: 10_000, refetchInterval: summary ? false : 30_000, retry: false }) as const;
+
+// Most operation pages and their cards use a single snapshot.
+export function operation<T>(name: Name, { load, figures, View }: Operation<T>): Module {
+  const useData = (read: Api, summary: boolean) => useQuery({
+    queryKey: ["operations", name], queryFn: () => load(read), ...polling(summary),
+  });
+  return operationFrame(name, {
+    Home({ api, zh }) {
+      const { t } = useTranslation();
+      const { data, error } = useData(api, true);
+      return <HomeBody loading={!data} error={error} figures={data ? figures(data, zh) : []} count={0} done={t(`services.${name}.about`)} />;
+    },
+    View(props) {
+      const { data, error } = useData(props.api, false);
+      return error ? <ErrorAlert error={error} /> : data ? <View data={data} {...props} /> : <Skeleton className="h-52 rounded-xl" />;
+    },
+  });
+}
+
+// Deck owns the frame even when the sections need independent queries.
+export function operationFrame(name: Name, { Home, View }: { Home: ComponentType<Context>; View: ComponentType<Actions> }): Module {
   let api: Api;
   const queryKey = ["operations", name];
-  function useData(summary = false) {
+  function useFrame() {
     const { t, i18n } = useTranslation();
     const cache = useQueryClient();
     const read: Api = <R,>(path: string, change?: Change) =>
       (!change ? takeProbe<R>(cache, name, path) : undefined) ?? api<R>(path, change);
-    const query = useQuery({
-      queryKey, queryFn: () => load(read), staleTime: 10_000,
-      refetchInterval: summary ? false : 30_000, retry: false,
-    });
-    return { ...query, t, zh: i18n.language.startsWith("zh") };
+    return { read, t, zh: i18n.language.startsWith("zh") };
   }
 
   return {
@@ -68,14 +87,15 @@ export function operation<T>(name: "atoll" | "isle" | "crew" | "tide" | "tug", {
     // App provisioning does not affect these platform services.
     async refresh() {},
     Home() {
-      const { data, error, zh, t } = useData(true);
-      return <HomeBody loading={!data} error={error} figures={data ? figures(data, zh) : []} count={0} done={t(`services.${name}.about`)} />;
+      const { read, zh } = useFrame();
+      return <Home api={read} zh={zh} />;
     },
     View() {
-      const { data, error, isFetching, zh, t } = useData();
+      const { read, zh, t } = useFrame();
+      const isFetching = useIsFetching({ queryKey }) > 0;
       const cache = useQueryClient();
-      const refresh = async () => {
-        await cache.invalidateQueries({ queryKey });
+      const refresh = async (all = false) => {
+        await cache.invalidateQueries({ queryKey: name === "atoll" && !all ? [...queryKey, "leases"] : queryKey });
         // Both views read the same leases, possibly under separate identities.
         if (name === "atoll") {
           await cache.invalidateQueries({ queryKey: ["who", "isle"], refetchType: "none" });
@@ -87,11 +107,11 @@ export function operation<T>(name: "atoll" | "isle" | "crew" | "tide" | "tug", {
         <>
           <Crumbs items={[{ label: t("nav.groups.operations") }, { label: title }]} />
           <PageHeader title={title} description={t(`services.${name}.about`)} actions={
-            <Button variant="outline" disabled={isFetching} onClick={() => void refresh()}>
+            <Button variant="outline" disabled={isFetching} onClick={() => void refresh(true)}>
               <RefreshCw className={isFetching ? "animate-spin" : undefined} />{zh ? "刷新" : "Refresh"}
             </Button>
           } />
-          {error ? <ErrorAlert error={error} /> : data ? <View data={data} api={api} zh={zh} refresh={refresh} /> : <Skeleton className="h-52 rounded-xl" />}
+          <View api={read} zh={zh} refresh={refresh} />
         </>
       );
     },

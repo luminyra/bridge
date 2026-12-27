@@ -1547,6 +1547,8 @@
     "edit": "Edit MCP server",
     "empty": "No MCP servers.",
     "addHint": "A new server stays off until you turn it on.",
+    "checking": "Checking the MCP gateway…",
+    "unknown": "Could not confirm the MCP gateway status. You can still view cached tools and edit server settings.",
     "off": "The MCP gateway is off: set mcp.enabled in weir's configuration. Until then no server is called.",
     "endpoint": "MCP clients connect with a weir key to",
     "url": "Endpoint URL",

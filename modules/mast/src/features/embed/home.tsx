@@ -51,6 +51,7 @@ function OfApp({ app }: { app: string }) {
         { label: t("overview.onActive"), value: total ? `${tally.current}/${total}` : "—", tone: tally.failing ? "bad" : tally.behind ? "warn" : undefined },
       ]}
       count={waiting(stand, true)}
+      warning={!!stand.lost || stand.badDraft || !!stand.killed.length || !!w.error || !!instances.error || !!experiments.error}
       done={t(w.data?.active.version === 0 ? "overview.nothingLive" : "overview.todoNone")}
     >
       <Waiting scope={scope} standing={stand} brief />

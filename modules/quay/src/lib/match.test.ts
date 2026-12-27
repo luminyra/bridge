@@ -21,7 +21,13 @@ const at = (text: string) => resolve(readAddress(text)!, routes);
 test("an address is read with or without its method and scheme", () => {
   assert.deepEqual(readAddress("post https://API.example.com:8443/v1/orders?x=1"), { method: "POST", host: "api.example.com", path: "/v1/orders" });
   assert.deepEqual(readAddress("api.example.com/"), { method: "GET", host: "api.example.com", path: "/" });
-  for (const no of ["api.example.com", "orders", "/v1/orders", ""]) assert.equal(readAddress(no), undefined);
+  for (const no of ["api.example.com", "orders", "orders/export", "/v1/orders", "https://user@gateway/v1", ""]) assert.equal(readAddress(no), undefined);
+});
+
+test("a Weir URL with a single-label host routes through its public path prefix", () => {
+  const asked = readAddress("https://Gateway:8443/relay/v1/models");
+  assert.deepEqual(asked, { method: "GET", host: "gateway", path: "/relay/v1/models" });
+  assert.equal(resolve(asked, [...routes, route("models", { hosts: ["gateway"], prefix: "/relay/v1" })]).route?.name, "models");
 });
 
 test("the route is the one the gateway would pick", () => {

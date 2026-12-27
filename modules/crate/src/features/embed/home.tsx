@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useSession } from "@/context/session";
-import { Waiting, waiting } from "@/features/overview/waiting";
+import { failures, Waiting, waiting } from "@/features/overview/waiting";
 import { bytes, count } from "@/lib/format";
 import { overviewQuery } from "@/lib/queries";
 import { inAll, today, total } from "@/lib/usage";
@@ -28,6 +28,7 @@ export function Home() {
         { label: t("overview.abandonedLately"), value: count(inAll(o).abandoned) },
       ]}
       count={waiting(o, me.apps, app)}
+      warning={!!error || failures(o, me.apps, app) > 0}
       done={t("overview.todoNone")}
     >
       <Waiting overview={o} app={app} />
