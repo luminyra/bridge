@@ -15,7 +15,12 @@
       "home": "Overview",
       "apps": "Apps",
       "people": "Find a user"
-    }
+    },
+    "directory": "Service directory",
+    "search": "Search services",
+    "noMatch": "No matching services",
+    "failures": "{{n}} unavailable",
+    "toggle": "Expand or collapse {{name}}"
   },
   "apps": {
     "title": "Apps",
@@ -80,7 +85,22 @@
     "ofAll": "What happens in every app, and what waits for somebody.",
     "ofApp": "What happens in {{name}}, and what waits for somebody.",
     "open": "Open {{name}}",
-    "apart": "This service has a sign-in of its own. Open it to see what waits there."
+    "apart": "This service has a sign-in of its own. Open it to see what waits there.",
+    "all": "All services",
+    "app": "App services",
+    "platform": "Platform",
+    "platformHint": "Independent of the selected app",
+    "waiting": "Needs attention",
+    "alert": "Alerts",
+    "starred": "Favorites",
+    "recent": "Recent",
+    "pin": "Add {{name}} to favorites",
+    "unpin": "Remove {{name}} from favorites",
+    "checking": "Checking services…",
+    "clear": "No matching items in the available summaries.",
+    "sources": "{{n}} services require a separate sign-in",
+    "scope": "Show services",
+    "manage": "Manage this app"
   },
   "people": {
     "description": "Finds a user of any app, and shows what every service knows of them.",
@@ -191,6 +211,8 @@
     "coffer": {
       "name": "Secrets",
       "about": "Credentials for agents, grants and approvals"
-    }
+    },
+    "denied": "This account cannot open {{name}}. Ask your administrator for access.",
+    "deniedLink": "Back to the workspace"
   }
 }

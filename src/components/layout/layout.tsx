@@ -10,6 +10,7 @@ import { PanelContext } from "@/context/embedding";
 import { useServices } from "@/context/services";
 import { useSession } from "@/context/session";
 import { NoAccess } from "@/features/auth/no-access";
+import { Shortcuts, useShortcuts } from "@/hooks/use-shortcuts";
 import { main } from "@/lib/sessions";
 import { serviceOf } from "@/router";
 
@@ -21,14 +22,19 @@ const CommandMenu = lazy(() => import("@/components/layout/command-menu"));
 export function Layout() {
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const pathname = usePagePath();
-  if (useServices().length === 0) return <NoAccess />;
+  const services = useServices();
+  const current = services.find((s) => s.name === serviceOf(pathname) && s.standing === "open");
+  const shortcuts = useShortcuts(current?.name);
+  if (services.length === 0) return <NoAccess />;
   return (
     <AppsProvider>
-      <PanelContext value={panel}>
-        <Shell width="17.5rem" page={serviceOf(pathname) ?? pathname} sidebar={<AppSidebar panel={setPanel} />} menu={CommandMenu} user={<NavUser />}>
-          <Outlet />
-        </Shell>
-      </PanelContext>
+      <Shortcuts value={shortcuts}>
+        <PanelContext value={panel}>
+          <Shell width="17.5rem" page={serviceOf(pathname) ?? pathname} sidebar={<AppSidebar panel={setPanel} />} menu={CommandMenu} user={<NavUser />}>
+            <Outlet />
+          </Shell>
+        </PanelContext>
+      </Shortcuts>
     </AppsProvider>
   );
 }

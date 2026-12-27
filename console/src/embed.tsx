@@ -1,7 +1,7 @@
 import type { QueryClient, UseQueryResult } from "@tanstack/react-query";
 import { type AnyRouter, Link, RouterContextProvider, type RouterHistory } from "@tanstack/react-router";
 import { CircleCheck, Unplug } from "lucide-react";
-import { type ComponentType, createContext, type ReactNode, Suspense, useContext, useState } from "react";
+import { type ComponentType, createContext, type ReactNode, Suspense, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 
@@ -186,6 +186,7 @@ export function SessionGate<T>({ query, children }: { query: UseQueryResult<T>; 
   const { t } = useTranslation();
   const { name } = useProduct();
   const spot = useContext(SpotContext);
+  useReport(spot === "home" && query.error ? "alert" : undefined);
   if (query.data !== undefined) return children(query.data);
   if (!query.error) return <Waiting />;
   const refused = (query.error as { status?: unknown }).status === 403;
@@ -219,6 +220,7 @@ function Waiting() {
 // Unserved is what a page, or a card, shows when the app picked in the host is none of the
 // service's.
 export function Unserved() {
+  useReport("clear");
   const { t } = useTranslation();
   const { name } = useProduct();
   const title = t("embed.unserved", { name });
@@ -239,12 +241,36 @@ export interface HomeFigure {
   tone?: "warn" | "bad";
 }
 
+// A workspace counts services, not items: one card may be counting people,
+// another reports, and a third apps. Use the data already being displayed.
+export type Attention = "both" | "waiting" | "alert" | "clear" | "loading";
+export const Report = createContext<((state: Attention) => void) | null>(null);
+
+export function useReport(state: Attention | undefined) {
+  const report = useContext(Report);
+  useEffect(() => {
+    if (state) report?.(state);
+  }, [report, state]);
+}
+
 // HomeBody fills a console's card on the host's first page: up to three
 // figures and, under them, what waits for somebody, as Todos, or done, a line
 // that says that nothing does. It shows four of them, so that no card pushes the
 // others off the page, and leads to the console for the rest.
-export function HomeBody({ figures, count, done, loading, error, children }: { figures: HomeFigure[]; count: number; done: string; loading?: boolean; error?: Error | null; children?: ReactNode }) {
+export function HomeBody({ figures, count, done, loading, error, children, pending = count > 0, warning }: {
+  figures: HomeFigure[];
+  count: number;
+  done: string;
+  loading?: boolean;
+  error?: Error | null;
+  children?: ReactNode;
+  // Some cards list available apps without any pending work.
+  pending?: boolean;
+  warning?: boolean;
+}) {
   const { t } = useTranslation();
+  const alert = warning || figures.some((f) => f.tone);
+  useReport(error ? "alert" : loading ? "loading" : pending ? (alert ? "both" : "waiting") : alert ? "alert" : "clear");
   if (error) return <ErrorAlert error={error} className="m-4 w-auto sm:m-5" />;
   if (loading) {
     return (

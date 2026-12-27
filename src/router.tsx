@@ -21,6 +21,7 @@ const people = createRoute({ getParentRoute, path: "/people", validateSearch: z.
 
 const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/", component: lazyRouteComponent(() => import("@/features/home"), "HomePage") }),
+  createRoute({ getParentRoute, path: "/services", component: lazyRouteComponent(() => import("@/features/home/directory"), "Directory") }),
   apps.addChildren([createRoute({ getParentRoute: () => apps, path: "$app", ...record(lazyRouteComponent(() => import("@/features/apps/app"), "AppPage")) })]),
   people.addChildren([createRoute({ getParentRoute: () => people, path: "$app/$user", ...record(lazyRouteComponent(() => import("@/features/people/person"), "PersonPage")) })]),
   createRoute({ getParentRoute, path: "/$service/$", staticData: { embeds: true }, component: ServicePage }),

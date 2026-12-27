@@ -1,12 +1,13 @@
 import { DocumentTitle } from "@luminyra/console/console";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { NotFound } from "@luminyra/console/not-found";
+import { PageHeader } from "@luminyra/console/page-header";
 import { Section } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { useMutation } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { LogIn } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,13 +17,25 @@ import { Embedding } from "@/context/embedding";
 import { type Shown, useByName, useModule, useRenewals } from "@/context/services";
 import { useSession } from "@/context/session";
 import { providerOf, sessionOf } from "@/lib/sessions";
+import { names } from "@/places";
 
 // ServicePage is the console of the service that the address names. It draws
 // its own pages, under the address, and keeps its place in between.
 export function ServicePage() {
+  const { config } = useSession();
+  const { t } = useTranslation();
   const { service: name } = useParams({ strict: false });
   const service = useByName(name ?? "");
-  if (!service) return <NotFound />;
+  if (!service) {
+    const denied = names.find((key) => key === name && config.services[key]);
+    if (!denied) return <NotFound />;
+    return (
+      <>
+        <PageHeader title={t("noAccess.title")} description={t("services.denied", { name: t(`services.${denied}.name`) })} />
+        <Link to="/" className="text-sm underline">{t("services.deniedLink")}</Link>
+      </>
+    );
+  }
   return service.standing === "apart" ? <Apart key={service.name} service={service} /> : <Console key={service.name} service={service} />;
 }
 

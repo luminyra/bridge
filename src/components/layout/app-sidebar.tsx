@@ -4,9 +4,9 @@ import { Sidebar as SidebarRoot, SidebarRail, useSidebar } from "@luminyra/conso
 import { Tooltip, TooltipContent, TooltipTrigger } from "@luminyra/console/ui/tooltip";
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
-import { LayoutDashboard, LayoutGrid, type LucideIcon, ServerCog, UserSearch } from "lucide-react";
+import { Blocks, ChevronDown, LayoutDashboard, LayoutGrid, type LucideIcon, ServerCog, UserSearch } from "lucide-react";
 import { motion } from "motion/react";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AppSwitcher } from "@/components/layout/app-switcher";
@@ -26,19 +26,22 @@ export function AppSidebar({ panel }: { panel: (at: HTMLElement | null) => void 
   const service = services.find((s) => s.name === open);
   const groups = serviceGroups(services);
   const operations = groups.find((g) => g.group === "operations")?.services ?? [];
+  const unavailable = operations.filter((s) => s.standing === "failed").length;
+  const [folded, fold] = useState<string[]>([]);
   const activeOperation = operations.find((s) => s.name === open);
   const tools = operations.map((s) => ({
     to: "/" + s.name, label: `${t(`services.${s.name}.name`)} · ${s.name}`, icon: s.icon, active: s.name === open,
   }));
   const own = [
     { to: "/", label: t("nav.pages.home"), icon: LayoutDashboard, active: pathname === "/" },
+    { to: "/services", label: t("nav.directory"), icon: Blocks, active: pathname === "/services" },
     ...(ward || services.some((s) => isKeeper(s.name)) ? [{ to: "/apps", label: t("nav.pages.apps"), icon: LayoutGrid, active: pathname === "/apps" || pathname.startsWith("/apps/") }] : []),
     ...(ward ? [{ to: "/people", label: t("nav.pages.people"), icon: UserSearch, active: pathname.startsWith("/people") }] : []),
   ];
   return (
     <SidebarRoot collapsible="icon" role="navigation">
       <div className="flex min-h-0 flex-1">
-        <div className="no-scrollbar flex w-18 shrink-0 flex-col items-center overflow-y-auto overscroll-contain border-r group-data-[collapsible=icon]:border-r-0">
+        <div className="deck-rail flex w-18 shrink-0 flex-col items-center overflow-y-auto overscroll-contain border-r group-data-[collapsible=icon]:border-r-0">
           <Link to="/" aria-label="deck" className="grid h-14 w-full shrink-0 place-items-center border-b outline-sidebar-ring -outline-offset-2 focus-visible:outline-2">
             <Logo className="size-8" />
           </Link>
@@ -46,14 +49,21 @@ export function AppSidebar({ panel }: { panel: (at: HTMLElement | null) => void 
             <Entry to="/" icon={LayoutDashboard} label={t("nav.home")} hint={t("nav.homeHint")} on={!open} />
           </ul>
           {groups.map(({ group, services }) => group === "operations" ? (
-            <ul key={group} className="mt-auto flex w-full justify-center border-t py-1.5">
+            <ul key={group} className="sticky bottom-0 z-10 mt-auto flex w-full justify-center border-t bg-sidebar py-1">
               <Entry to={`/${(activeOperation ?? services[0]).name}`} icon={ServerCog} label={t("nav.groups.operations")}
-                hint={services.map((s) => s.name).join(" · ")} on={!!activeOperation} />
+                mark={unavailable ? t("nav.failures", { n: unavailable }) : undefined} hint={services.map((s) => s.name).join(" · ")} on={!!activeOperation} />
             </ul>
           ) : (
             <div key={group} className="w-full border-t py-1.5 [@media(max-height:800px)]:py-1">
-              <div aria-hidden="true" className="mb-1 text-center text-[0.6875rem] leading-3.5 font-medium text-balance text-sidebar-muted">{t(`nav.groups.${group}`)}</div>
-              <ul aria-label={t(`nav.groups.${group}`)} className="flex flex-col items-center gap-0.5 [@media(max-height:800px)]:gap-0">
+              <button type="button" aria-expanded={!folded.includes(group) || services.some((s) => s.name === open)}
+                aria-label={t("nav.toggle", { name: t(`nav.groups.${group}`) })}
+                disabled={services.some((s) => s.name === open)}
+                onClick={() => fold((list) => list.includes(group) ? list.filter((g) => g !== group) : [...list, group])}
+                className="group/fold flex min-h-6 w-full items-center justify-center gap-0.5 rounded-md text-center text-[0.6875rem] leading-3.5 font-medium text-balance text-sidebar-muted enabled:hover:text-sidebar-foreground">
+                {t(`nav.groups.${group}`)}
+                <ChevronDown className="size-3 shrink-0 group-disabled/fold:hidden group-aria-[expanded=false]/fold:-rotate-90" aria-hidden />
+              </button>
+              <ul aria-label={t(`nav.groups.${group}`)} hidden={folded.includes(group) && !services.some((s) => s.name === open)} className="flex flex-col items-center gap-0.5 [&[hidden]]:hidden [@media(max-height:800px)]:gap-0">
                 {services.map((s) => <ServiceEntry key={s.name} service={s} on={s.name === open} />)}
               </ul>
             </div>

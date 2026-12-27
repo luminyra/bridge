@@ -64,7 +64,7 @@ function Apps() {
   const describe = useApps();
   const rest = me.apps.length - shown;
   return (
-    <HomeBody figures={[{ label: t("embedded.apps"), value: me.apps.length }]} count={me.apps.length} done={t("noApps.title")}>
+    <HomeBody figures={[{ label: t("embedded.apps"), value: me.apps.length }]} count={me.apps.length} pending={false} done={t("noApps.title")}>
       {me.apps.slice(0, shown).map((a) => (
         <ListItem key={a}>
           <AppMark {...describe(a)} size="sm" beside />

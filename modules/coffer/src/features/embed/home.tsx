@@ -1,4 +1,4 @@
-import { HomeBody } from "@luminyra/console/embed";
+import { HomeBody, useReport } from "@luminyra/console/embed";
 import { moreLink, Todo } from "@luminyra/console/overview";
 import { When } from "@luminyra/console/when";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ const days = 7;
 export function Home() {
   const { t } = useTranslation();
   const { me } = useSession();
+  useReport(me.manager ? undefined : "clear");
   const organizations = useQuery({ ...organizationsQuery, enabled: switches() }).data;
   const id = me.organization_id ?? "";
   const name = id ? (organizations?.find((o) => o.id === id)?.name ?? id) : t("nav.personal");
@@ -54,6 +55,7 @@ function Calls() {
         { label: t("approval.figures.unknown"), value: count(lost, more.lost), tone: lost ? "bad" : undefined },
         { label: t("embedded.failed", { count: days }), value: count(failures.length, more.failures) },
       ]}
+      warning={!!failures.length}
       count={calls.length + lost + failures.length}
       done={t("embedded.done")}
     >

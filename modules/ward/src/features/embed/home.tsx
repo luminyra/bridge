@@ -34,6 +34,7 @@ export function Home() {
               ]
             : [{ label: t("overview.figures.apps"), value: apps.length.toLocaleString(i18n.resolvedLanguage) }, { label: t("overview.figures.open"), value: open.toLocaleString(i18n.resolvedLanguage) }, held]
         }
+        warning={!!error || !!keys.length}
         count={keys.length + settings.length}
         done={t("overview.todoNone")}
       >

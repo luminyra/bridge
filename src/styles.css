@@ -18,3 +18,22 @@
 @import "../modules/berth/src/embed.css";
 
 @source "./";
+
+/* Keep the last entry clear of the pinned operations group on short screens. */
+.deck-rail {
+  scrollbar-width: thin;
+  scroll-padding-bottom: 3.75rem;
+}
+@media (max-height: 940px) {
+  .deck-rail > div, .deck-rail > ul { padding-block: 2px; }
+  .deck-rail ul { gap: 0; }
+  .deck-rail li a { min-height: 2.5rem; gap: 2px; padding-block: 2px; }
+  .deck-rail li svg { width: 1.125rem; height: 1.125rem; }
+}
+@media (max-height: 760px) {
+  .deck-rail li a { min-height: 2.125rem; }
+  .deck-rail li a > span:last-child { display: none; }
+}
+
+/* Keep the Chinese group name on a single line beside its disclosure icon. */
+:lang(zh) .deck-rail > div > button { font-size: 0.625rem; letter-spacing: -0.02em; }

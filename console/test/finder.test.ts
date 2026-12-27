@@ -17,3 +17,11 @@ test("match ranks a title that starts with the query first", () => {
   const inside = match("", "onnet", ["claude-sonnet-4-5"]);
   assert.ok(exact > prefix && prefix > word && word > inside);
 });
+
+test("exact services and apps win over the generic person lookup", () => {
+  const fallback = match("host person IAM", "IAM", ["Find user IAM"]);
+  const ward = match("host service ward", "IAM", ["Identity & access", "ward", "IAM"]);
+  const app = match("host app example", "IAM", ["IAM"]);
+  assert.ok(ward > app && app > match("page", "IAM", ["IAM"]) && fallback < match("page", "IAM", ["view IAM users"]));
+  assert.ok(fallback > 0);
+});
