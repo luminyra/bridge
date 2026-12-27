@@ -25,8 +25,8 @@ export function Embedding({ name, children }: { name: Name; children: ReactNode 
     history, base: `/${name}`, app, pickApp: pick, panel, rows, signOut,
     recentScope: () => {
       const session = sessionOf(config, name);
-      const { sub, organization_id } = session.claims();
-      return sub ? JSON.stringify([session.provider(), sub, organization_id, name, app]) : undefined;
+      const { iss, sub, aud } = session.claims();
+      return sub ? JSON.stringify([iss, aud, sub, session.revision(), name, app]) : undefined;
     },
     probe: <T,>(path: string) => takeProbe<T>(cache, name, path),
     canOpen: (target) => services.some((s) => s.name === target && s.standing === "open"),

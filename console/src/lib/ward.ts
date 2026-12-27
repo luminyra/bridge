@@ -124,7 +124,11 @@ export async function endSession(t: WardTokens): Promise<string | null> {
 // sessionStorage keeps the sign-in under way and the session: each console
 // has its own, as several may share one origin.
 export function createWard(keys: { pending: string; session: string }) {
-  const save = (t: WardTokens) => sessionStorage.setItem(keys.session, JSON.stringify(t));
+  let revision = 0;
+  const save = (t: WardTokens) => {
+    sessionStorage.setItem(keys.session, JSON.stringify(t));
+    revision++;
+  };
 
   const load = (): WardTokens | null => {
     try {
@@ -218,6 +222,8 @@ export function createWard(keys: { pending: string; session: string }) {
     renewed,
     actFor,
     signOutURL,
+    // A renewal may change roles or organization even for the same subject.
+    revision: () => revision,
     // signedIn says whether the tab holds a session.
     signedIn: () => load() !== null,
     // provider is the ward the tab's session is from, if it holds one.
@@ -235,6 +241,9 @@ export function createWard(keys: { pending: string; session: string }) {
       }
     },
     // forget drops the tab's ward tokens.
-    forget: () => sessionStorage.removeItem(keys.session),
+    forget: () => {
+      sessionStorage.removeItem(keys.session);
+      revision++;
+    },
   };
 }

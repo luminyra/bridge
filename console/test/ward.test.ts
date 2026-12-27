@@ -180,12 +180,15 @@ test("a session is made to speak for an organization, and stays as it was when w
   const before = ward.bearer();
   await ward.actFor("org-1");
   await before;
+  const firstOrg = ward.revision();
   assert.deepEqual(asked.map((a) => [a.get("refresh_token"), a.get("organization")]), [["r1", null], ["r2", "org-1"]]);
   answer = () => ({ status: 400, json: { error: "invalid_request" } });
   await assert.rejects(ward.actFor("org-2"), SignInError);
+  assert.equal(ward.revision(), firstOrg);
   assert.equal(await ward.bearer(), "new");
   answer = () => ({ json: { access_token: "own", refresh_token: "r4", expires_in: 900 } });
   await ward.actFor("");
+  assert.notEqual(ward.revision(), firstOrg);
   assert.equal(asked.at(-1)!.get("organization"), "");
   assert.equal(await ward.bearer(), "own");
 });
