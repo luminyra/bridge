@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Berth, authorizationURL, segment, type Install } from "./api.ts";
+import { Berth, authorizationURL, canManageInstall, segment, type Install } from "./api.ts";
 
 const connection = { server: "https://deck.invalid/svc/berth/", bearer: async () => "test-token", expired: () => assert.fail("unexpected 401") };
 test("install updates preserve large revisions, scope the URL and send only changes", async (t) => {
@@ -51,4 +51,19 @@ test("protobuf responses with omitted repeated fields produce empty lists", asyn
   assert.deepEqual(await api.listInstalls(), []);
   assert.deepEqual(await api.listApprovals(), []);
   assert.deepEqual(await api.listTools("i"), []);
+});
+
+test("personal grants and organization grants use different ownership checks", () => {
+  const me = { appId: "app", userId: "alice", operator: true, admin: true, organizationId: "team" };
+  const personal = { scope: "SCOPE_USER", ownerId: "alice" };
+  const org = { scope: "SCOPE_ORG", ownerId: "team" };
+  assert.equal(canManageInstall(personal, me), true);
+  assert.equal(canManageInstall({ ...personal, ownerId: "bob" }, me), false);
+  assert.equal(canManageInstall(org, me), false);
+  assert.equal(canManageInstall(org), false);
+  for (const role of ["owner", "admin"]) {
+    const manager = { ...me, organizationRoles: [role] };
+    assert.equal(canManageInstall(org, manager), true);
+    assert.equal(canManageInstall({ ...org, ownerId: "other" }, manager), false);
+  }
 });

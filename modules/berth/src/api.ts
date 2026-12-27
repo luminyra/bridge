@@ -46,7 +46,7 @@ export function managedOrganization(me?: Identity) {
   return me?.organizationRoles?.some((r) => r === "owner" || r === "admin") ? me.organizationId : undefined;
 }
 
-export function canManageInstall(i: Install, me?: Identity) {
+export function canManageInstall(i: Pick<Install, "scope" | "ownerId">, me?: Identity) {
   return !!i.ownerId && ((i.scope === "SCOPE_USER" && i.ownerId === me?.userId) ||
     (i.scope === "SCOPE_ORG" && i.ownerId === managedOrganization(me)));
 }

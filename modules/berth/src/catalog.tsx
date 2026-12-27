@@ -228,28 +228,28 @@ function Details({ id, install: i, installs, me, close }: { id: string; install?
           <>
             <p>{detail.data?.plugin?.summary}</p>
             <Offer version={v}>
-            {!detail.data?.checksExpectedVersion && (
-              <p role="alert">{t("请先升级 Berth，以确保只安装已审阅的版本。", "Upgrade Berth before installing to ensure only the reviewed version is installed.")}</p>
-            )}
-            <p className={muted}>
-              {t("新安装的插件默认对当前范围内的 Agent 开放。若只授权特定机器，请勾选下方选项，再到「已安装」调整授权后启用。",
-                "New plugins are available to agents in the selected scope by default. To restrict access, install disabled and configure agent access before enabling.")}
-            </p>
-            <label className={row}>
-              <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
-              {t("安装后保持停用", "Install disabled")}
-            </label>
-            <div className={row}>
-              {[undefined, ...(org ? [org] : [])].map((o) => {
-                const exists = installs.some((x) => x.pluginId === id && x.scope === (o ? "SCOPE_ORG" : "SCOPE_USER"));
-                return (
-                  <Button key={o || "personal"} variant={o ? "outline" : "default"}
-                    disabled={busy || exists || !!detail.error || !v.version || !detail.data?.checksExpectedVersion} onClick={() => add(v.version, o)}>
-                    {o ? t("组织", "Organization") : t("个人", "Personal")} · {exists ? t("已安装", "Installed") : t("安装", "Install")}
-                  </Button>
-                );
-              })}
-            </div>
+              {!detail.data?.checksExpectedVersion && (
+                <p role="alert">{t("请先升级 Berth，以确保只安装已审阅的版本。", "Upgrade Berth before installing to ensure only the reviewed version is installed.")}</p>
+              )}
+              <p className={muted}>
+                {t("新安装的插件默认对当前范围内的 Agent 开放。若只授权特定机器，请勾选下方选项，再到「已安装」调整授权后启用。",
+                  "New plugins are available to agents in the selected scope by default. To restrict access, install disabled and configure agent access before enabling.")}
+              </p>
+              <label className={row}>
+                <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
+                {t("安装后保持停用", "Install disabled")}
+              </label>
+              <div className={row}>
+                {[undefined, ...(org ? [org] : [])].map((o) => {
+                  const exists = installs.some((x) => x.pluginId === id && x.scope === (o ? "SCOPE_ORG" : "SCOPE_USER"));
+                  return (
+                    <Button key={o || "personal"} variant={o ? "outline" : "default"}
+                      disabled={busy || exists || !!detail.error || !v.version || !detail.data?.checksExpectedVersion} onClick={() => add(v.version, o)}>
+                      {o ? t("组织", "Organization") : t("个人", "Personal")} · {exists ? t("已安装", "Installed") : t("安装", "Install")}
+                    </Button>
+                  );
+                })}
+              </div>
             </Offer>
           </>
         )
