@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+Released as `v0.2.0`.
+
 ### Added
 
 - A page of apps: which services each app of ward is set up in and how it stands there, with the way to its settings in each. A new app is made there, and set up in the services that are picked; each gets a key of the app at ward that only reads, which deck makes and does not keep. What fails can be tried again, and only that is.

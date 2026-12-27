@@ -1,7 +1,7 @@
 {
   "name": "deck",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "One web console for all services of the Luminyra platform, a static site.",
   "license": "MIT",
   "type": "module",
