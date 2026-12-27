@@ -17,7 +17,7 @@ let ward: Host["ward"];
 function Session({ children }: { children: ReactNode }) {
   const host = useHost()!;
   const queryClient = useQueryClient();
-  const who = useQuery({ queryKey: qk.me("host"), queryFn: whoami, staleTime: Infinity });
+  const who = useQuery({ queryKey: qk.me("host"), queryFn: () => host?.probe?.<Awaited<ReturnType<typeof whoami>>>("/weir/v1/me") ?? whoami(), staleTime: Infinity });
   return (
     <SessionGate query={who}>
       {(me) => <SessionContext value={{ config: settled(), me, admin: isAdmin(me), update: (who) => queryClient.setQueryData(qk.me("host"), who), ward, atWard: true, signOut: host.signOut }}>{children}</SessionContext>}

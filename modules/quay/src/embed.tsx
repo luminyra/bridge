@@ -12,7 +12,7 @@ import { makeRouter } from "@/router";
 
 function Session({ children }: { children: ReactNode }) {
   const host = useHost();
-  const who = useQuery({ queryKey: ["me", "host"], queryFn: whoami, staleTime: Infinity });
+  const who = useQuery({ queryKey: ["me", "host"], queryFn: () => host?.probe?.<Awaited<ReturnType<typeof whoami>>>("/v1/me") ?? whoami(), staleTime: Infinity });
   return <SessionGate query={who}>{(me) => <SessionContext value={{ config: settled(), me, can: (role) => allows(me.role, role), signOut: host!.signOut }}>{children}</SessionContext>}</SessionGate>;
 }
 

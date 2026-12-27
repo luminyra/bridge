@@ -4,8 +4,10 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useModules, useServices, useWard } from "@/context/services";
+import { takeProbe, useModules, useServices, useWard } from "@/context/services";
 import { useSession } from "@/context/session";
+import { CallError } from "@/lib/call";
+import { endService } from "@/lib/sessions";
 import { type App, apps as appsOfWard } from "@/lib/ward-api";
 import { unsaved } from "@/router";
 
@@ -19,7 +21,8 @@ export interface Apps {
   // operator may open when ward refuses them.
   list: App[];
   loading: boolean;
-  // error is why ward, which is here, did not list them.
+  // error identifies sources that could not list their apps, even if other
+  // services could still provide some of them.
   error: Error | null;
   app: string;
   current?: App;
@@ -53,28 +56,46 @@ export function AppsProvider({ children }: { children: ReactNode }) {
   // that ward does not know. That one stays picked too, or the console, whose
   // page is of it, would pick it for ever.
   const [unheard, setUnheard] = useState("");
-  const ofWard = useQuery({ queryKey: ["apps"], queryFn: () => appsOfWard(config), enabled: ward === true, staleTime: 60_000 });
+  const ofWard = useQuery({ queryKey: ["apps"], queryFn: () => appsOfWard(config, takeProbe(client, "ward", "/v1/apps")), enabled: ward === true, staleTime: 60_000 });
   // Where ward does not say, the services' consoles name those they serve.
+  const sources = services.filter((s) => ward === false && s.of === "app" && s.standing === "open");
   const others = useQueries({
-    queries: services
-      .filter((s) => s.of === "app" && s.standing === "open")
-      .map((s) => ({
-        queryKey: ["apps", s.name],
-        queryFn: async (): Promise<App[]> => ((await (await client.ensureQueryData(modules(s))).apps?.()) ?? []).map(({ id, name }) => ({ appId: id, name, createTime: "", poolId: id, iconUrl: "" })),
-        enabled: ward === false,
-        staleTime: 60_000,
-      })),
-    combine: (all) => ({ apps: all.flatMap((o) => o.data ?? []), loading: all.some((o) => o.isLoading) }),
+    queries: sources.map((s) => ({
+      queryKey: ["apps", s.name],
+      queryFn: async (): Promise<App[]> => {
+        const module = await client.ensureQueryData(modules(s));
+        try {
+          return ((await module.apps?.()) ?? []).map(({ id, name }) => ({ appId: id, name, createTime: "", poolId: id, iconUrl: "" }));
+        } catch (error) {
+          // Module requests normally use their own query clients. A 401 on
+          // this path must not sign deck out on an independent service's behalf.
+          if (!config.services[s.name]?.client_id || (error as { status?: number })?.status !== 401) throw error;
+          endService(config, s.name);
+          throw new CallError(403, t("services.sessionOver"), true);
+        }
+      },
+      staleTime: 60_000,
+    })),
+    combine: (all) => ({
+      apps: all.flatMap((o) => o.data ?? []),
+      loading: all.some((o) => o.isLoading),
+      failures: all.flatMap((o, i) => o.error ? [{ name: sources[i].name, error: o.error }] : []),
+    }),
   });
   // Anyone may read their names and icons at ward.
   const profiles = useAppProfiles(ward === false ? config.issuer : undefined, others.apps.map((a) => a.appId));
   const list = useMemo(
-    () => ofWard.data ?? [...new Map(others.apps.map((a) => [a.appId, { ...a, name: profiles.get(a.appId)?.name || a.name, iconUrl: profiles.get(a.appId)?.icon_url ?? "" }])).values()],
-    [ofWard.data, others.apps, profiles],
+    () => ward ? (ofWard.data ?? []) : [...new Map(others.apps.map((a) => [a.appId, { ...a, name: profiles.get(a.appId)?.name || a.name, iconUrl: profiles.get(a.appId)?.icon_url ?? "" }])).values()],
+    [ward, ofWard.data, others.apps, profiles],
   );
-  const loading = ward !== false && ofWard.isPending ? true : others.loading;
+  const loading = ward !== false ? ofWard.isPending : others.loading || services.some((s) => s.of === "app" && s.standing === "asking");
+  const failures = ward
+    ? (ofWard.error ? [{ name: "ward" as const, error: ofWard.error }] : [])
+    : [...others.failures, ...services.flatMap((s) => s.of === "app" && s.error ? [{ name: s.name, error: s.error }] : [])];
+  const message = failures.map(({ name, error }) => t("apps.unread", { name: t(`services.${name}.name`), reason: error.message })).join(" ");
+  const error = useMemo(() => message ? new Error(message) : null, [message]);
   // One that is gone, or that somebody else picked in this browser, is none.
-  const app = picked && (loading || picked === unheard || list.some((a) => a.appId === picked)) ? picked : "";
+  const app = picked && (loading || error || picked === unheard || list.some((a) => a.appId === picked)) ? picked : "";
   const known = useRef(list);
   known.current = list;
   const pick = useCallback((next: string) => {
@@ -91,7 +112,7 @@ export function AppsProvider({ children }: { children: ReactNode }) {
   }, [client]);
   const [asked, setAsked] = useState<string | null>(null);
   const choose = useCallback((next: string) => (next !== app && unsaved() ? setAsked(next) : pick(next)), [app, pick]);
-  const value = useMemo(() => ({ list, loading, error: ofWard.error, app, current: list.find((a) => a.appId === app), pick, choose }), [list, loading, ofWard.error, app, pick, choose]);
+  const value = useMemo(() => ({ list, loading, error, app, current: list.find((a) => a.appId === app), pick, choose }), [list, loading, error, app, pick, choose]);
   return (
     <AppsContext value={value}>
       {children}

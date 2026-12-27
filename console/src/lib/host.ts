@@ -31,6 +31,10 @@ export interface Host {
   // app is the app picked in the host, empty for every app.
   app: string;
   pickApp: (app: string) => void;
+  // A console may reuse the access check once, for that exact read only.
+  probe?: <T>(path: string) => Promise<T> | undefined;
+  // Only offer links to another service after its own access check succeeds.
+  canOpen?: (service: string) => boolean;
   // panel is where the embedded console's pages are listed, when there is one.
   panel: HTMLElement | null;
   // rows are the host's own in the command menu, for what is typed.

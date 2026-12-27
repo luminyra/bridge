@@ -112,8 +112,8 @@ export const filePath = (app: string, key: string, verb = "") => appPath(app, `f
 
 // me is who signed in, what they may do, and the apps that crate serves, which
 // every page needs to name what it shows.
-export async function me(): Promise<Me> {
-  const [operator, all] = await Promise.all([api.get<Operator>("operator"), served()]);
+export async function me(probe?: Promise<Operator>): Promise<Me> {
+  const [operator, all] = await Promise.all([probe ?? api.get<Operator>("operator"), served()]);
   return { id: operator.userId, name: operator.name ?? "", admin: !!operator.admin, settings: !!operator.settings, ...all };
 }
 

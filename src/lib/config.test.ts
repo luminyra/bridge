@@ -8,6 +8,17 @@ import { readConfig } from "./config.ts";
 const base = "https://deck.example.com/";
 const ward = { issuer: "https://auth.example.com", client_id: "app" };
 
+test("only Weir takes a public HTTPS base separate from its admin API", () => {
+  const service = { server: "/api/weir/", public_url: "https://models.example.com:8443/relay" };
+  const cfg = readConfig({ ...ward, services: { weir: service, bell: service } }, base);
+  assert.equal(cfg?.services.weir?.public_url, "https://models.example.com:8443/relay/");
+  assert.equal(cfg?.services.weir?.server, "https://deck.example.com/api/weir/");
+  assert.equal(cfg?.services.bell?.public_url, undefined);
+  for (const public_url of ["/api/weir", "http://gateway.test", "https://user@gateway.test", "https://gateway.test:65536", "https://gateway.test/a;b", "https://gateway.test/?key=x", "https://gateway.test/#x"]) {
+    assert.equal(readConfig({ ...ward, services: { weir: { ...service, public_url } } }, base)?.services.weir?.public_url, undefined);
+  }
+});
+
 test("servers are of deck's own origin unless they say another", () => {
   const cfg = readConfig({ ...ward, services: { till: { server: "/api/till/" }, bell: { server: "https://bell.example.com/console" } } }, base);
   assert.deepEqual(cfg?.services, { till: { server: "https://deck.example.com/api/till/" }, bell: { server: "https://bell.example.com/console/" } });

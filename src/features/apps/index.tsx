@@ -26,8 +26,7 @@ export function AppsPage() {
   const { config } = useSession();
   const ward = useWard();
   const { list, loading, error } = useApps();
-  // Where ward cannot be asked, the services name the apps that they have.
-  const lost = useByName("ward")?.error ?? error;
+  const separate = useByName("ward")?.standing === "apart";
   const services = useKept();
   const col = columns<App>();
   const cols = col.columns([
@@ -49,10 +48,11 @@ export function AppsPage() {
   return (
     <>
       <PageHeader title={t("nav.pages.apps")} description={t("apps.description")} actions={ward && <NewApp apps={list} />} />
-      {lost && list.length > 0 && <ErrorAlert error={t("apps.unread", { name: t("services.ward.name"), reason: lost.message })} className="mb-4" />}
+      {separate && <Link className="mb-4 inline-block text-sm underline" to={"/ward" as "/"}>{t("services.apart", { name: t("services.ward.name") })}</Link>}
+      {error && list.length > 0 && <ErrorAlert error={error} className="mb-4" />}
       {services.filter((s) => s.error).map((s) => <ErrorAlert key={s.name} error={t("apps.unread", { name: t(`services.${s.name}.name`), reason: s.error!.message })} className="mb-4" />)}
       <Card className="overflow-hidden py-0">
-        <DataTable columns={cols} rowId={(a) => a.appId} data={list} loading={loading} error={list.length > 0 ? null : lost} empty={t("apps.none")} />
+        <DataTable columns={cols} rowId={(a) => a.appId} data={list} loading={loading} error={list.length > 0 ? null : error} empty={t(separate ? "services.apartHint" : "apps.none")} />
       </Card>
     </>
   );

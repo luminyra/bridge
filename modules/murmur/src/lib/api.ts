@@ -116,8 +116,8 @@ export const pathOf = (app: string, parts: string[], verb = "") => ["apps", app,
 
 // me is who signed in, what they may do, and the apps that murmur serves,
 // which every page needs to name what it shows.
-export async function me(): Promise<Me> {
-  const [who, { apps, reportedOnly }] = await Promise.all([api.get<Operator>("operator"), api.get<{ apps: App[]; reportedOnly: boolean }>("apps")]);
+export async function me(probe?: Promise<Operator>): Promise<Me> {
+  const [who, { apps, reportedOnly }] = await Promise.all([probe ?? api.get<Operator>("operator"), api.get<{ apps: App[]; reportedOnly: boolean }>("apps")]);
   return { id: who.userId, name: who.name, admin: who.admin, settings: who.settings, apps, reportedOnly };
 }
 

@@ -28,13 +28,13 @@ export function People() {
   const navigate = useNavigate();
   const { app, current, list, loading, error } = useApps();
   const ward = useWard();
-  const unanswered = useByName("ward")?.error;
+  const service = useByName("ward");
   const within = app ? list.filter((a) => a.appId === app) : list;
   const found = useQuery({ queryKey: ["people", app, q], queryFn: () => look(asking(config), within, q), enabled: !!ward && q !== "" && within.length > 0 });
   // Nobody is found only once ward was asked: until then it is loading, and
   // where ward cannot be asked, the page says why.
   const asked = q !== "";
-  const failed = asked ? (unanswered ?? error ?? found.error) : null;
+  const failed = asked ? (service?.error ?? (ward ? error ?? found.error : null)) : null;
   const col = columns<Found>();
   const cols = col.columns([
     col.display({
@@ -54,11 +54,12 @@ export function People() {
   return (
     <>
       <PageHeader title={t("nav.pages.people")} description={t(current ? "people.descriptionOf" : "people.description", { name: current?.name })} />
+      {service?.standing === "apart" && <Link className="mb-4 inline-block text-sm underline" to={"/ward" as "/"}>{t("services.apart", { name: t("services.ward.name") })}</Link>}
       <Card className="gap-0 py-0">
         <Filters active={false} onClear={() => {}} search={<TextFilter search className="sm:w-80" label={t("common.search")} placeholder={t("people.by")} value={q} onChange={(q) => void navigate({ to: "/people", search: { q }, replace: true })} />}>
           {null}
         </Filters>
-        <DataTable columns={cols} rowId={(f) => `${f.app.appId}/${f.user.userId}`} data={asked ? found.data : []} loading={asked && (ward === undefined || (ward && loading) || found.isLoading)} error={failed} empty={!asked ? t("people.start") : ward === false ? t("people.noWard") : t("people.none", { query: q })} />
+        <DataTable columns={cols} rowId={(f) => `${f.app.appId}/${f.user.userId}`} data={asked && ward ? found.data : []} loading={asked && (ward === undefined || (ward && loading) || found.isLoading)} error={failed} empty={service?.standing === "apart" ? t("services.apartHint") : !asked ? t("people.start") : ward === false ? t("people.noWard") : t("people.none", { query: q })} />
       </Card>
     </>
   );

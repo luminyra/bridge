@@ -5,6 +5,7 @@ import { type Name, names, places } from "../places.ts";
 export interface ServiceConfig {
   server: string;
   client_id?: string;
+  public_url?: string;
 }
 
 // Config is config.json, beside index.html: the ward to sign in at, deck's
@@ -26,9 +27,21 @@ export function readConfig(json: unknown, base: string): Config | null {
     const s = cfg.services[name];
     if (!s?.server) continue;
     const app = s.client_id || cfg.client_id;
-    services[name] = { server: baseURL(s.server, base), ...(app !== cfg.client_id || "apart" in places[name] ? { client_id: app } : {}) };
+    const publicURL = name === "weir" && gatewayURL(s.public_url);
+    services[name] = {
+      server: baseURL(s.server, base),
+      ...(app !== cfg.client_id || "apart" in places[name] ? { client_id: app } : {}),
+      ...(publicURL && { public_url: publicURL }),
+    };
   }
   return Object.keys(services).length ? { issuer: cfg.issuer, client_id: cfg.client_id, services } : null;
+}
+
+// Weir's public address appears in shell commands beside a newly issued key.
+// Accept a plain HTTPS base, with an optional path prefix.
+function gatewayURL(value: unknown) {
+  if (typeof value !== "string" || !/^https:\/\/[a-zA-Z0-9.-]+(:\d+)?(\/[a-zA-Z0-9/_.~-]*)?$/.test(value) || !URL.canParse(value)) return;
+  return baseURL(value, value);
 }
 
 // baseURL is a server as a base that the paths of its API extend.

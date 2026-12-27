@@ -12,8 +12,8 @@ export const appsQuery = queryOptions({
 });
 
 // signedIn asks bell who signed in, and for the apps, which every page needs.
-export async function signedIn(client: QueryClient): Promise<Operator> {
-  const who = await operator();
+export async function signedIn(client: QueryClient, probe?: Promise<Operator>): Promise<Operator> {
+  const who = await (probe ?? operator());
   await client.fetchQuery(appsQuery);
   return who;
 }

@@ -16,7 +16,7 @@ import { makeRouter } from "@/router";
 function Session({ children }: { children: ReactNode }) {
   const host = useHost();
   const client = useQueryClient();
-  const who = useQuery({ queryKey: qk.me("host"), queryFn: () => signedIn(client), staleTime: Infinity });
+  const who = useQuery({ queryKey: qk.me("host"), queryFn: () => signedIn(client, host?.probe?.("/v1/admin/operator")), staleTime: Infinity });
   return <SessionGate query={who}>{(me) => <SessionContext value={{ config: settled(), me, signOut: host!.signOut }}>{children}</SessionContext>}</SessionGate>;
 }
 

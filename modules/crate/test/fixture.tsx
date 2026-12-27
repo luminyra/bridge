@@ -62,7 +62,7 @@ function App() {
   }, [back.data]);
   const me = useQuery({
     queryKey: qk.me(session),
-    queryFn: whoami,
+    queryFn: () => whoami(),
     enabled: config.isSuccess && session !== "",
     staleTime: Infinity,
     retry: false,

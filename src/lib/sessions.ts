@@ -14,6 +14,22 @@ export type Ward = typeof main;
 
 const own = new Map<Name, Ward>();
 
+// Keep the service rail in sync even when a session ends in a request made
+// by deck itself, outside the embedded console (e.g. a user search).
+const ended = new Set<(name: Name) => void>();
+
+export function onServiceEnd(listener: (name: Name) => void) {
+  ended.add(listener);
+  return () => { ended.delete(listener); };
+}
+
+export function endService(config: Config, name: Name) {
+  const session = sessionOf(config, name);
+  if (session === main) return;
+  session.forget();
+  for (const notify of ended) notify(name);
+}
+
 // sessionOf is the session a service is called with.
 export function sessionOf(config: Config, name: Name): Ward {
   if (!config.services[name]?.client_id) return main;
@@ -22,8 +38,18 @@ export function sessionOf(config: Config, name: Name): Ward {
   return w;
 }
 
-// providerOf is the ward and the app that a service's operators sign in to.
-export const providerOf = (config: Config, name: Name) => ({ issuer: config.issuer, client_id: config.services[name]?.client_id ?? config.client_id });
+// Omitting name always means deck itself, even when ward's console has an
+// app of its own.
+export const providerOf = (config: Config, name?: Name) => ({ issuer: config.issuer, client_id: (name && config.services[name]?.client_id) ?? config.client_id });
+
+// A tab can outlive a configuration change. Never send its old token to a
+// service now configured for a different issuer or app.
+export function signedIn(config: Config, name?: Name) {
+  const session = name ? sessionOf(config, name) : main;
+  const stored = session.provider();
+  const expected = providerOf(config, name);
+  return stored?.client_id === expected.client_id && stored.issuer === expected.issuer;
+}
 
 // answered is the service whose sign-in a callback answers, or undefined for
 // deck's own.

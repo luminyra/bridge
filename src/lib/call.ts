@@ -2,14 +2,13 @@ import { SessionOver } from "@luminyra/console/lib/ward";
 
 import type { Name } from "../places";
 import type { Config } from "./config";
-import { providerOf, sessionOf } from "./sessions";
+import { endService, main, providerOf, sessionOf } from "./sessions";
 import { i18n } from "./text";
 
 // CallError is a request to a service that failed: its HTTP status, 0 when
 // there was no answer. over says that ward no longer renews the session, and
-// is the only 401: that status signs the operator out, of every service that
-// shares the session. One that refuses a token which ward has just renewed
-// speaks for itself alone, and has the status 0 too. lost says that no answer
+// only ends deck's sign-in (401) for a shared session. One that refuses a
+// token which ward has just renewed has status 0 too. lost says that no answer
 // came, so that a change may have been made all the same.
 export class CallError extends Error {
   constructor(
@@ -41,7 +40,7 @@ export async function call<T>(config: Config, name: Name, path: string, query: R
     // ward holds a browser to the allowed origins of the app it names.
     if (name === "ward") headers["X-Ward-App"] = providerOf(config, name).client_id;
     if (change) headers["Content-Type"] = "application/json";
-    return fetch(url, { headers, credentials: "omit", ...(change && { method: change.method, body: JSON.stringify(change.body) }) }).catch(() => {
+    return fetch(url, { headers, credentials: "omit", redirect: "error", ...(change ? { method: change.method, body: JSON.stringify(change.body) } : { signal: AbortSignal.timeout(15_000) }) }).catch(() => {
       throw new CallError(0, i18n.t("services.unreachable"), false, true);
     });
   };
@@ -55,6 +54,8 @@ export async function call<T>(config: Config, name: Name, path: string, query: R
     if (!res.ok) throw new CallError(res.status === 401 ? 0 : res.status, i18n.t(res.status === 401 ? "services.refusesToken" : res.status === 403 ? "services.forbidden" : "services.answered", { status: res.status }));
     return (await res.json()) as T;
   } catch (e) {
-    throw e instanceof SessionOver ? new CallError(401, i18n.t("services.sessionOver"), true) : e;
+    if (!(e instanceof SessionOver)) throw e;
+    if (session !== main) endService(config, name);
+    throw new CallError(session === main ? 401 : 403, i18n.t("services.sessionOver"), true);
   }
 }

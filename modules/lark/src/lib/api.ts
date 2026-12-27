@@ -111,8 +111,8 @@ export const memberPath = (app: string, group: string, user: string, rest = "") 
 export const userPath = (app: string, user: string, rest = "") => appPath(app, `/users/${enc(user)}${rest}`);
 
 // me is who signed in, what they may do and the apps that lark serves.
-export async function me(): Promise<Me> {
-  const [who, { apps }] = await Promise.all([api.get<Omit<Me, "apps">>("operator"), api.get<{ apps?: App[] }>("apps")]);
+export async function me(probe?: Promise<Omit<Me, "apps">>): Promise<Me> {
+  const [who, { apps }] = await Promise.all([probe ?? api.get<Omit<Me, "apps">>("operator"), api.get<{ apps?: App[] }>("apps")]);
   return { ...who, apps: apps ?? [] };
 }
 

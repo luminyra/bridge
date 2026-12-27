@@ -29,7 +29,8 @@ export interface User {
 
 const enc = encodeURIComponent;
 
-export const apps = (config: Config) => call<{ apps?: App[] }>(config, "ward", "/v1/apps").then((r) => [...(r.apps ?? [])].sort((a, b) => a.createTime.localeCompare(b.createTime) || a.appId.localeCompare(b.appId)));
+export const apps = (config: Config, first?: Promise<{ apps?: App[] }>) =>
+  (first ?? call<{ apps?: App[] }>(config, "ward", "/v1/apps")).then((r) => [...(r.apps ?? [])].sort((a, b) => a.createTime.localeCompare(b.createTime) || a.appId.localeCompare(b.appId)));
 
 export const user = (config: Config, app: string, id: string) => call<User>(config, "ward", `/v1/apps/${enc(app)}/users/${enc(id)}`);
 

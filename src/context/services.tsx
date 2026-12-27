@@ -1,12 +1,13 @@
 import type { Module } from "@luminyra/console/embed";
 import { SessionOver } from "@luminyra/console/lib/ward";
-import { queryOptions, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useSession } from "@/context/session";
 import { call, CallError } from "@/lib/call";
 import type { Config } from "@/lib/config";
-import { providerOf, sessionOf } from "@/lib/sessions";
+import { endService, providerOf, sessionOf, signedIn } from "@/lib/sessions";
+import { i18n } from "@/lib/text";
 import type { Name } from "@/places";
 import { type Service, services, whoPath } from "@/services";
 
@@ -35,27 +36,51 @@ const whoQuery = (config: Config, { name, may }: Service, enabled: boolean) =>
       call<unknown>(config, name, whoPath(name)).then(
         (who): Who => (may && !may(who) ? null : { who }),
         (e: unknown): Who => {
+          if (config.services[name]?.client_id && e instanceof CallError && e.over) return { over: true };
           if (refused(e)) return null;
-          if (!config.services[name]?.client_id || !(e instanceof CallError) || !e.over) throw e;
-          sessionOf(config, name).forget();
-          return { over: true };
+          throw e;
         },
       ),
     enabled,
     staleTime: 5 * 60_000,
   });
 
+// Some access checks already return the first page of data. Share a fresh or
+// in-flight read once within this tab's QueryClient. Subsequent reads (including
+// a refresh after a write) always use the service's own request.
+const consumed = new WeakSet<object>();
+
+export function takeProbe<T>(client: QueryClient, name: Name, path: string): Promise<T> | undefined {
+  if (path !== whoPath(name)) return;
+  const query = client.getQueryCache().find<Who>({ queryKey: ["who", name], exact: true });
+  if (!query || consumed.has(query)) return;
+  consumed.add(query);
+  const { status, data, dataUpdatedAt, isInvalidated } = query.state;
+  if (isInvalidated) return;
+  if (status === "pending") {
+    // fetch joins a request already running, or starts the same query if the
+    // module rendered just before the service rail subscribed.
+    return query.fetch().then((answer) => {
+      if (!answer) throw new CallError(403, i18n.t("services.forbidden"));
+      if ("over" in answer) throw new CallError(403, i18n.t("services.sessionOver"), true);
+      return answer.who as T;
+    });
+  }
+  if (status === "success" && data && "who" in data && Date.now() - dataUpdatedAt < 10_000) return Promise.resolve(data.who as T);
+}
+
 // useServices are the services that are configured, have a console here and do
 // not refuse the operator.
 export function useServices(): Shown[] {
   const { config } = useSession();
   const here = services.filter((s) => config.services[s.name]);
-  const answers = useQueries({ queries: here.map((s) => whoQuery(config, s, sessionOf(config, s.name).signedIn())) });
+  const shared = signedIn(config);
+  const answers = useQueries({ queries: here.map((s) => whoQuery(config, s, config.services[s.name]?.client_id ? signedIn(config, s.name) : shared)) });
   return here.flatMap((s, i): Shown[] => {
     const { data, error, isEnabled } = answers[i];
-    if (data === null) return [];
+    if (isEnabled && data === null) return [];
     const over = !!data && "over" in data;
-    return [{ ...s, error: data ? null : error, standing: over || (!data && !isEnabled) ? "apart" : data ? "open" : error ? "failed" : "asking" }];
+    return [{ ...s, error: data ? null : error, standing: over || !isEnabled ? "apart" : data ? "open" : error ? "failed" : "asking" }];
   });
 }
 
@@ -64,9 +89,9 @@ export function useServices(): Shown[] {
 export function useWard(): boolean | undefined {
   const { config } = useSession();
   const ward = services.find((s) => s.name === "ward")!;
-  const asked = !!config.services.ward && sessionOf(config, "ward").signedIn();
+  const asked = !!config.services.ward && signedIn(config, "ward");
   const q = useQuery(whoQuery(config, ward, asked));
-  return asked && q.isPending ? undefined : !!q.data && !("over" in q.data);
+  return asked && q.isPending ? undefined : asked && !!q.data && !("over" in q.data);
 }
 
 // How long after a renewed token a refusal is the service's own doing.
@@ -81,21 +106,29 @@ export function useModules() {
   return useCallback(
     ({ name, load }: Service) => {
       const anew = () => client.setQueryData<number>(["renewed", name], (n = 0) => n + 1);
+      // Expiration can happen before an HTTP request, when bearer refreshes.
+      // Only a refusal of a token that was actually sent needs another renewal.
+      const ended = (target: Name) => config.services[target]?.client_id ? endService(config, target) : expired();
+      const bearer = async (target: Name) => {
+        try {
+          return await sessionOf(config, target).bearer();
+        } catch (error) {
+          if (error instanceof SessionOver) ended(target);
+          throw error;
+        }
+      };
       // A token refused before its time was revoked, or the service forgot
       // whom it knew: another one settles it, or tells that the session is
       // over. The console is then drawn anew, and reads again what failed.
       const refusedToken = async (target: Name = name) => {
-        if (performance.now() - (renewed.get(target) ?? -again) < again) return;
+        if (!signedIn(config, target) || performance.now() - (renewed.get(target) ?? -again) < again) return;
         renewed.set(target, performance.now());
         const session = sessionOf(config, target);
         try {
           await session.renewed();
           anew();
         } catch (e) {
-          if (!(e instanceof SessionOver)) return;
-          if (!config.services[target]?.client_id) return expired();
-          session.forget();
-          client.setQueryData<Who>(["who", target], { over: true });
+          if (e instanceof SessionOver) ended(target);
         }
       };
       return queryOptions({
@@ -105,17 +138,18 @@ export function useModules() {
           const session = () => sessionOf(config, name);
           await module.connect({
             server: config.services[name]!.server,
-            bearer: () => session().bearer(),
+            bearer: () => bearer(name),
             // A session that others share is not for one console to switch.
             ...(config.services[name]!.client_id && { actFor: (organization: string) => session().actFor(organization) }),
             ward: providerOf(config, name),
             expired: () => void refusedToken(),
+            ...(name === "weir" && { publicURL: config.services.weir?.public_url }),
             // Fleet can inspect plugin access using Berth's own Ward app.
             ...(name === "fleet" && config.services.berth && {
               berth: {
                 server: config.services.berth.server,
-                signedIn: () => sessionOf(config, "berth").signedIn(),
-                bearer: () => sessionOf(config, "berth").bearer(),
+                signedIn: () => signedIn(config, "berth"),
+                bearer: () => bearer("berth"),
                 expired: () => void refusedToken("berth"),
               },
             }),

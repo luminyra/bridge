@@ -37,12 +37,13 @@ export function PersonPage() {
   const agreed = useAppOfPage(app, user);
   const services = useServices().filter((s) => s.of === "app" && s.standing === "open");
   const q = useQuery({ queryKey: ["person", app, user], queryFn: () => userOf(config, app, user), enabled: !!ward });
-  const name = q.data ? nameOf(q.data) : user;
+  const profile = ward ? q.data : undefined;
+  const name = profile ? nameOf(profile) : user;
   if (!agreed) return null;
   return (
     <>
       <Crumbs items={[{ label: t("nav.pages.people"), to: "/people" }, { label: name }]} back={{ label: t("nav.pages.people"), to: "/people" }} />
-      {q.data ? <Profile app={app} user={q.data} /> : q.error ? <DetailError name={user} error={q.error} /> : ward === false ? <Heading className="mb-5 font-mono text-title break-all">{user}</Heading> : <DetailHeaderSkeleton name={user} />}
+      {profile ? <Profile app={app} user={profile} /> : q.error ? <DetailError name={user} error={q.error} /> : ward === false ? <Heading className="mb-5 font-mono text-title break-all">{user}</Heading> : <DetailHeaderSkeleton name={user} />}
       <div className="flex flex-col gap-7">
         {services.map((s) => <Part key={s.name} service={s} app={app} user={user} />)}
       </div>

@@ -1,15 +1,15 @@
 import { Booting, Leaving } from "@luminyra/console/booting";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { callback } from "@luminyra/console/lib/ward";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type Session, SessionContext } from "@/context/session";
 import { Login } from "@/features/auth/login";
 import { loadConfig } from "@/lib/load-config";
-import { answered, forgetAll, main, providerOf, sessionOf } from "@/lib/sessions";
+import { answered, forgetAll, main, onServiceEnd, providerOf, sessionOf, signedIn as hasSession } from "@/lib/sessions";
 import type { Name } from "@/places";
 import { router } from "@/router";
 
@@ -32,6 +32,10 @@ const returned = callback();
 // each service's to say (context/services).
 export function App() {
   const { t } = useTranslation();
+  const client = useQueryClient();
+  useLayoutEffect(() => onServiceEnd((name) => {
+    client.setQueryData(["who", name], { over: true });
+  }), [client]);
   const config = useQuery({ queryKey: ["config"], queryFn: loadConfig, staleTime: Infinity, retry: false });
   const back = useQuery({
     queryKey: ["ward-callback"],
@@ -48,13 +52,16 @@ export function App() {
     gcTime: Infinity,
     retry: false,
   });
-  const login = useMutation({ mutationKey: ["me", "ward"], gcTime: 0, meta: { inline: true }, mutationFn: () => main.signIn(providerOf(config.data!, "ward")) });
+  const login = useMutation({ mutationKey: ["me", "ward"], gcTime: 0, meta: { inline: true }, mutationFn: () => {
+    forgetAll();
+    return main.signIn(providerOf(config.data!));
+  } });
   // over is a session that ended while the page was open; halted keeps deck
   // from going to ward by itself.
   const [over, setOver] = useState(false);
   const [halted, setHalted] = useState(false);
   const ready = config.isSuccess && (!returned || back.isFetched);
-  const signedIn = ready && !over && main.signedIn();
+  const signedIn = ready && !over && hasSession(config.data);
   useEffect(() => {
     if (!signedIn) return;
     expire = () => {
