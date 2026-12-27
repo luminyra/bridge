@@ -143,6 +143,8 @@ function Access({ berth, agent }: Props) {
       {installs.data?.length === 0 && <p>{t("请先在 Berth 安装插件。", "Install a plugin in Berth first.")}</p>}
       {installs.data?.map((install) => {
         const writable = !identity.error && canManageInstall(install, identity.data);
+        const scope = install.scope === "SCOPE_ORG" ? t("组织", "Organization") : t("个人", "Personal");
+        const owner = scope + " · " + install.ownerId;
         const explicit = install.agents?.[agent];
         const on = explicit ?? install.agentsDefault;
         const valid = /^[1-9]\d*$/.test(install.revision);
@@ -152,14 +154,14 @@ function Access({ berth, agent }: Props) {
             ? t("缺少版本号，请刷新", "Missing revision. Refresh to retry.")
             : (explicit === undefined ? t("沿用默认设置", "Default") : t("单独设置", "Override")) + (on ? t(" · 已关联", " · Linked") : t(" · 未关联", " · Unlinked"));
         return (
-          <div key={install.id} className="grid min-w-0 gap-2 rounded-lg border p-3">
+          <div key={install.id} role="group" aria-label={install.pluginId + " · " + owner} className="grid min-w-0 gap-2 rounded-lg border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="font-medium">
                   {install.pluginId} <span className="text-xs text-muted-foreground">{install.version}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {install.scope === "SCOPE_ORG" ? t("组织", "Organization") : t("个人", "Personal")} · {install.ownerId}
+                  {owner}
                   {!identity.isPending && !writable && t(" · 只读", " · Read only")}
                 </p>
                 <p className="text-xs text-muted-foreground">{tip}</p>

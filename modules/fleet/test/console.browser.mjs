@@ -181,7 +181,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await panel.getByText("BERTH_CONFLICT").waitFor();
     await click("关联插件");
     await click("禁用关联");
-    await panel.getByText("单独设置 · 未关联").waitFor();
+    await panel.getByRole("group", { name: "docs · 个人 · operator" }).getByText("单独设置 · 未关联").waitFor();
     assert.equal(await panel.getByText("other-agent").count(), 0);
     assert.equal(await panel.getByText("done", { exact: true }).count(), 0);
     const publish = panel.getByRole("listitem").filter({ hasText: "publish" });
