@@ -1,3 +1,4 @@
+import { useHost } from "@luminyra/console/embed";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { Copyable, Facts } from "@luminyra/console/facts";
 import { DetailHeader } from "@luminyra/console/detail-header";
@@ -34,6 +35,7 @@ export function PaymentDetailPage() {
   const { t, i18n } = useTranslation();
   const label = useLabel();
   const mayChange = useMayChange();
+  const ward = useHost()?.canOpen?.("ward");
   const { payment: id } = route.useParams();
   const q = useQuery(paymentQuery(id));
   return (
@@ -56,9 +58,16 @@ export function PaymentDetailPage() {
               [t("common.app"), <AppName key="app" app={p.app} />],
               [
                 t("common.customer"),
-                <Link key="customer" to="/payments" search={{ customer: p.customer_id, app: p.app }} className="font-mono text-[13px] text-link break-all">
-                  {p.customer_id}
-                </Link>,
+                <span key="customer" className="inline-flex flex-wrap items-center gap-2">
+                  <Link to="/payments" search={{ customer: p.customer_id, app: p.app }} className="font-mono text-[13px] text-link break-all">
+                    {p.customer_id}
+                  </Link>
+                  {ward && p.customer_id && (
+                    <a className="text-link underline" href={"#/people?q=" + encodeURIComponent(p.customer_id)}>
+                      {i18n.language.startsWith("zh") ? "查找用户" : "Find user"}
+                    </a>
+                  )}
+                </span>,
               ],
               [t("payments.purpose"), label("payments.purposes", p.purpose)],
               [t("payments.provider"), `${label("providers", p.provider)} · ${label("payments.flows", p.flow)}`],

@@ -148,6 +148,7 @@ export function FlowGraph({
   table,
   legend,
   initial = "graph",
+  initialQuery = "",
   toolbar = true,
 }: {
   label: string;
@@ -165,12 +166,13 @@ export function FlowGraph({
   table: (kept: Set<string>) => ReactNode;
   legend?: ReactNode;
   initial?: "graph" | "table";
+  initialQuery?: string;
   toolbar?: boolean;
 }) {
   const { t } = useTranslation();
   const [box, width] = useWidth();
   const [view, setView] = useState(initial);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<string | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [hot, setHot] = useState<string[] | null>(null);

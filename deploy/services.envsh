@@ -16,6 +16,14 @@ plain() {
 plain WARD_ISSUER "$WARD_ISSUER"
 plain DECK_APP "$DECK_APP"
 plain LOOK_DOMAIN "${LOOK_DOMAIN:-}"
+# This base only appears in Weir client instructions. It is never proxied.
+if [ -n "${WEIR_PUBLIC_URL:-}" ]; then
+    plain WEIR_PUBLIC_URL "$WEIR_PUBLIC_URL"
+    printf '%s\n' "$WEIR_PUBLIC_URL" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9/_.~-]*)?$' || {
+        echo "WEIR_PUBLIC_URL takes an HTTPS address with an optional path prefix" >&2
+        exit 1
+    }
+fi
 
 routes=/etc/nginx/deck-services.conf
 upstreams=/etc/nginx/deck-upstreams.conf
@@ -26,7 +34,7 @@ services=
 # service adds one: its name, the part of its paths that deck calls (the
 # same as in src/places.ts), and what nginx names its variables after.
 service() {
-    name=$1 under=$2 upper=$3
+    name=$1 under=$2 upper=$3 app=
     eval "server=\${${upper}_SERVER:-} app=\${${upper}_APP:-}"
     [ -n "$server" ] || return 0
     plain "${upper}_SERVER" "$server"
@@ -49,8 +57,8 @@ service() {
     case "$name" in
     berth)
         allow="($(paste -sd '|' /etc/nginx/berth.routes))([?].*)?" ;;
-    atoll) allow='GET:/api/atoll/v1/(templates|leases)|POST:/api/atoll/v1/leases(/[a-f0-9-]+/extend)?|DELETE:/api/atoll/v1/leases/[a-f0-9-]+' ;;
-    isle) allow='GET:/api/isle/v1/leases(/[a-f0-9-]+/stats)?' ;;
+    atoll) allow='GET:/api/atoll/v1/(templates|leases([?]active=true)?)|POST:/api/atoll/v1/leases(/[a-f0-9-]+/extend)?|DELETE:/api/atoll/v1/leases/[a-f0-9-]+' ;;
+    isle) allow='GET:/api/isle/v1/leases([?]active=true|/[a-f0-9-]+/stats)?' ;;
     crew|tide|tug) allow="GET:/api/$name/api/$name" ;;
     esac
     guard=
@@ -71,7 +79,9 @@ location ^~ /api/$name$under {
     include /etc/nginx/deck-proxy.conf;
 }
 EOF
-    services="$services${services:+,}\"$name\":{\"server\":\"/api/$name/\"${app:+,\"client_id\":\"$app\"}}"
+    public=
+    if [ "$name" = weir ]; then public=${WEIR_PUBLIC_URL:-}; fi
+    services="$services${services:+,}\"$name\":{\"server\":\"/api/$name/\"${app:+,\"client_id\":\"$app\"}${public:+,\"public_url\":\"$public\"}}"
 }
 
 service ward /v1/ WARD

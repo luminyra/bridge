@@ -59,7 +59,7 @@
     "created": "Key created",
     "once": "This key is shown only now and cannot be seen again; copy it before closing.",
     "use": "Connect",
-    "address": "This page does not know weir's address: put it in place of {{example}}."
+    "address": "This page does not know weir's address. This example uses placeholders. Replace {{example}} with your gateway address and <API_KEY> with your key."
   },
   "nav": {
     "tagline": "model gateway",

@@ -3,7 +3,7 @@ import { Facts } from "@luminyra/console/facts";
 import { FlowGraph, FlowKey, type FlowLink, type FlowNode } from "@luminyra/console/flow-graph";
 import { Button } from "@luminyra/console/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
@@ -146,8 +146,11 @@ export function RouteFlow({ routes, live, table, toolbar }: { routes: Route[]; l
     // traffic.of is new every render; loading says when what it reads changed.
   }, [routes, live, providers.data, traffic.loading, reason, t]);
 
+  const lookup = useLocation({ select: (l) => new URLSearchParams(l.searchStr).get("lookup") ?? "" });
   return (
     <FlowGraph
+      key={lookup}
+      initialQuery={lookup}
       label={t("routes.flow.label")}
       columns={[{ title: t("routes.flow.asked") }, { title: t("routes.flow.models"), share: 1.25 }, { title: t("nav.pages.providers") }, ...(live ? [{ title: t("routes.flow.credentialColumn"), share: 0.9 }] : [])]}
       nodes={nodes}

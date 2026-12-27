@@ -29,26 +29,21 @@ export const cookieSession = "@session";
 export const wardSession = "@ward";
 let token = "";
 
-// proxied says that this console is embedded in a page that passes weir's admin
-// API on, and nothing else of weir.
-let proxied = false;
-
-// gateway is where clients reach weir: where the console does, as weir serves
-// the model APIs beside the admin API. In a page that passes the admin API on,
-// weir's own address is not known.
-export const gateway = () => (proxied ? undefined : root.href);
+// Deck proxies only the admin API. A model client needs its own public URL.
+let publicURL: string | undefined;
+export const gateway = () => publicURL;
 
 // mcpEndpoint is where MCP clients reach weir.
-export const mcpEndpoint = () => gateway() && new URL("mcp", root).href;
+export const mcpEndpoint = () => publicURL && new URL("mcp", publicURL).href;
 
 // settled is the configuration in force.
 export const settled = (): ConsoleConfig => ({ server: root.href });
 
 // connect takes the place of config.json and of signing in, in a page that this
 // console is embedded in: the session is one at ward, which that page keeps.
-export function connect(to: Host) {
+export function connect(to: Host & { publicURL?: string }) {
   root = new URL(to.server);
-  proxied = root.origin === window.location.origin;
+  publicURL = to.publicURL;
   token = wardSession;
   actThrough(to);
 }
@@ -84,6 +79,7 @@ export async function config(): Promise<ConsoleConfig> {
   const cfg: Partial<ConsoleConfig & { look_domain: string }> = await res.json();
   shareLook(cfg.look_domain);
   if (cfg.server) root = serverURL(cfg.server, window.location.href);
+  publicURL = root.href;
   return { server: root.href };
 }
 

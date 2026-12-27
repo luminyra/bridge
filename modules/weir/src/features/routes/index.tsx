@@ -1,3 +1,4 @@
+import { useHost } from "@luminyra/console/embed";
 import { DataTableColumnHeader } from "@luminyra/console/data-table/column-header";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { ErrorAlert } from "@luminyra/console/error-alert";
@@ -14,7 +15,7 @@ import { useTranslation } from "react-i18next";
 
 import { Labelled, ModelMark } from "@/components/brand";
 import { TrafficCell, useTraffic } from "@/components/traffic";
-import type { Route, Target } from "@/lib/api";
+import { gateway, type Route, type Target } from "@/lib/api";
 import { providersQuery, routesQuery } from "@/lib/queries";
 
 import { RouteFlow } from "./route-flow";
@@ -25,7 +26,9 @@ const describe = (x: Target) => (x.route ? `→ ${x.route}` : `${x.provider} / $
 // Routes is where every model name clients ask for goes, as a flow and as a
 // table.
 export function Routes() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const quay = useHost()?.canOpen?.("quay");
+  const url = gateway();
   const list = useQuery(routesQuery);
   const providers = useQuery(providersQuery);
   const traffic = useTraffic("route");
@@ -68,7 +71,12 @@ export function Routes() {
       <PageHeader
         title={t("nav.pages.routes")}
         description={t("routes.description")}
-        actions={
+        actions={<>
+          {quay && url && (
+            <a className="px-2 text-sm font-medium text-link hover:underline" href={"#/quay/routes?lookup=" + encodeURIComponent(new URL("v1/models", url).href)}>
+              {i18n.language.startsWith("zh") ? "在 Quay 检查入口" : "Check endpoint in Quay"}
+            </a>
+          )}
           <RouteEditor
             trigger={
               <Button>
@@ -77,7 +85,7 @@ export function Routes() {
               </Button>
             }
           />
-        }
+        </>}
       />
       <ErrorAlert error={list.error} className="mb-5" />
       {list.isPending ? (

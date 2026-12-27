@@ -16,6 +16,7 @@ docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -e WARD_ISSUER
     -e ATOLL_SERVER=http://echo:8081 -e ISLE_SERVER=http://echo:8081 \
     -e CREW_SERVER=http://echo:8081 -e TIDE_SERVER=http://echo:8081 -e TUG_SERVER=http://echo:8081 \
     -e TILL_SERVER=http://echo:8081/ -e WEIR_SERVER=http://echo:8081/base -e COFFER_SERVER=http://echo:8081 -e COFFER_APP=machines \
+    -e WEIR_PUBLIC_URL=https://models.example.com/relay \
     -e "CRATE_FILES=https://files.example.com https://img.example.com/" -e LARK_FILES=http://chat.example.com:9000 "$image" >/dev/null
 web=http://$(docker port "$net-web" 80)
 curl -fsS --retry 20 --retry-connrefused --retry-all-errors --retry-delay 1 -o /dev/null "$web/config.json"
@@ -29,7 +30,7 @@ for name in atoll isle crew tide tug; do
     operations="$operations,\"$name\":{\"server\":\"/api/$name/\"}"
 done
 same "config.json" "$(curl -fsS "$web/config.json")" \
-    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","services":{"till":{"server":"/api/till/"},"weir":{"server":"/api/weir/"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"'}}'
+    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","services":{"till":{"server":"/api/till/"},"weir":{"server":"/api/weir/","public_url":"https://models.example.com/relay"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"'}}'
 for name in crew tide tug; do
     same "$name snapshot" "$(curl -fsS "$web/api/$name/api/$name")" "GET /api/$name host=echo:8081 auth=undefined origin=undefined cookie=undefined"
     same "$name is read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/$name/api/$name")" 404
@@ -37,6 +38,11 @@ done
 for op in "GET atoll/v1/templates" "GET atoll/v1/leases" "POST atoll/v1/leases" "POST atoll/v1/leases/ab-cd/extend" \
     "DELETE atoll/v1/leases/ab-cd" "GET isle/v1/leases" "GET isle/v1/leases/ab-cd/stats"; do
     same "$op" "$(curl -s -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/${op#* }")" 200
+done
+for name in atoll isle; do
+    same "$name active leases" "$(curl -fsS "$web/api/$name/v1/leases?active=true")" "GET /v1/leases?active=true host=echo:8081 auth=undefined origin=undefined cookie=undefined"
+    same "$name active leases are read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/$name/v1/leases?active=true")" 404
+    same "$name other lease filters" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/$name/v1/leases?active=true&other=1")" 404
 done
 for path in atoll/v1/leases/ab/commands atoll/v1/leases/ab/files isle/v1/leases/ab/previews crew/crew/ tide/api/tide/extra tug/api/tug/extra; do
     same "$path" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/$path")" 404
@@ -59,8 +65,14 @@ for path in api/till/metrics api/till/v1/../metrics api/till/v1/%2e%2e/metrics a
 done
 curl -sI "$web/" | grep -q "connect-src 'self' https://auth.example.com;" || { echo "the policy does not admit ward" >&2; failed=1; }
 curl -sI "$web/" | grep -q "img-src 'self' data: https://images.luminyra.dev https://auth.example.com https://files.example.com https://img.example.com http://chat.example.com:9000;" || { echo "the policy does not admit the files" >&2; failed=1; }
-for setting in "CRATE_FILES=https://a.example; script-src *" LARK_FILES=https://a.example/x 'LARK_FILES=*' TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'DECK_APP=a"b' NONE=1; do
-    if timeout 10 docker run --rm -e WARD_ISSUER=https://a.example -e DECK_APP=app -e WARD_SERVER=http://127.0.0.1:1 -e "$setting" "$image" >/dev/null 2>&1; then
+# Test the entrypoint with nginx -t so a running web server cannot mask an
+# invalid setting. The base configuration must start without any override.
+check() {
+    docker run --rm -e WARD_ISSUER=https://a.example -e DECK_APP=app -e WARD_SERVER=http://127.0.0.1:1 "$@" "$image" nginx -t
+}
+check >/dev/null
+for setting in "CRATE_FILES=https://a.example; script-src *" LARK_FILES=https://a.example/x 'LARK_FILES=*' TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'DECK_APP=a"b' WEIR_PUBLIC_URL=http://models.example 'WEIR_PUBLIC_URL=https://secret@models.example' WARD_SERVER=; do
+    if check -e "$setting" >/dev/null 2>&1; then
         echo "$setting was taken" >&2
         failed=1
     fi

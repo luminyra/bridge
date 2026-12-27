@@ -3,7 +3,7 @@ import { Facts } from "@luminyra/console/facts";
 import { type FlowGroup, FlowGraph, FlowKey, type FlowLink, type FlowNode } from "@luminyra/console/flow-graph";
 import { Badge } from "@luminyra/console/ui/badge";
 import { Button } from "@luminyra/console/ui/button";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { FileDiff, Gauge, Globe, LockKeyhole, LockKeyholeOpen, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -112,8 +112,11 @@ export function RouteGraph({ items, problems, table, editable, initial }: { item
 
   const matches = useAddress(items, nodeOf);
 
+  const lookup = useLocation({ select: (l) => new URLSearchParams(l.searchStr).get("lookup") ?? "" });
   return (
     <FlowGraph
+      key={lookup}
+      initialQuery={lookup}
       label={t("graph.label")}
       initial={initial}
       columns={[

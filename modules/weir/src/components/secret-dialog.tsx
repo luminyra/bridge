@@ -33,8 +33,8 @@ export function SecretDialog({ value, onClose }: { value: string | null; onClose
   // With any path that weir is under, such as https://example.com/gw. Where
   // its address is not known, an example stands for it.
   const at = gateway()?.replace(/\/+$/, "");
-  const base = at ?? example;
   const key = value ?? "";
+  const command = at ? snippet(client, at, key) : snippet(client, example, "<API_KEY>");
   return (
     <Dialog open={value !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-xl *:min-w-0">
@@ -67,10 +67,12 @@ export function SecretDialog({ value, onClose }: { value: string | null; onClose
             />
           </div>
           <div className="relative">
-            <pre className="overflow-x-auto rounded-lg border bg-muted p-4 pt-12 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap break-all">{snippet(client, base, key)}</pre>
-            <div className="absolute top-2.5 right-2.5">
-              <CopyButton value={snippet(client, base, key)} />
-            </div>
+            <pre className={`overflow-x-auto rounded-lg border bg-muted p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap break-all ${at ? "pt-12" : ""}`}>{command}</pre>
+            {at && (
+              <div className="absolute top-2.5 right-2.5">
+                <CopyButton value={command} />
+              </div>
+            )}
           </div>
           {!at && <p className="text-xs text-pretty text-muted-foreground">{t("secret.address", { example })}</p>}
         </div>

@@ -1,3 +1,4 @@
+import { useHost } from "@luminyra/console/embed";
 import { EntityIcon } from "@luminyra/console/entity-icon";
 import { type Fact, Facts } from "@luminyra/console/facts";
 import { FlowGraph, FlowKey, type FlowLink, type FlowNode } from "@luminyra/console/flow-graph";
@@ -24,7 +25,8 @@ export type Step = "match" | "auth" | "rateLimits" | "target";
 // behind these. It follows the form as it is filled in, and says what is still
 // missing where it will stand. edit goes to a step in the form.
 export function RouteWay({ spec, others, edit }: { spec: Obj; others: Item[]; edit?: (step: Step) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tug = useHost()?.canOpen?.("tug");
   const limits = useLimits();
   const more = useMorePolicies();
   const colors = useMemo(() => clusterColors(others), [others]);
@@ -163,6 +165,11 @@ export function RouteWay({ spec, others, edit }: { spec: Obj; others: Item[]; ed
               {n.state && <p className={n.tone === "bad" ? "text-destructive" : "text-warning"}>{n.state}</p>}
               <div className="flex flex-wrap gap-2">
                 {n.column === 2 && <Edit step="target" close={close} />}
+                {cluster && tug && (
+                  <Button size="sm" variant="outline" nativeButton={false} render={<a href={"#/tug?service=" + encodeURIComponent(cluster)} />}>
+                    {i18n.language.startsWith("zh") ? "在 Tug 搜索同名服务" : "Find service by name in Tug"}
+                  </Button>
+                )}
                 {cluster && n.tone !== "bad" && (
                   <Button size="sm" variant="outline" nativeButton={false} render={<Link to="/clusters/$name" params={{ name: cluster }} />}>
                     {t("graph.openCluster")}
