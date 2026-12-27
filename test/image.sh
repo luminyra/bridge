@@ -9,7 +9,7 @@ net=deck-test-$$
 trap 'docker rm -f "$net-echo" "$net-web" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1' EXIT
 docker network create "$net" >/dev/null
 docker run -d --name "$net-echo" --network "$net" --network-alias echo node:24-alpine node -e '
-  require("node:http").createServer((q, r) => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`)).listen(8081)' >/dev/null
+  require("node:http").createServer((q, r) => q.resume().on("end", () => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`))).listen(8081)' >/dev/null
 sleep 1
 docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -e WARD_ISSUER=https://auth.example.com -e DECK_APP=app \
     -e FLEET_SERVER=http://echo:8081 -e BERTH_SERVER=http://echo:8081 -e BERTH_APP=plugins \
@@ -51,9 +51,17 @@ same "Isle is read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web
 for op in "GET plugins?kind=search" "GET console/me" "PATCH installs/i1" "POST approvals/a1:decide" "PUT installs/i1/credentials/token" "POST console/plugins/pkg/versions/1.0.0%2Bmeta:review"; do
     same "$op" "$(curl -s -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/berth/v1/${op#* }")" 200
 done
-for op in "GET v1/admin/plugins" "GET mcp" "POST v1/bridge/tools/x:call" "DELETE v1/plugins" "GET v1/plugins/x%2Fy" "GET v1/console/../admin/sources"; do
+for op in "GET v1/admin/plugins" "GET mcp" "POST v1/bridge/tools/x:call" "DELETE v1/plugins" "GET v1/plugins/x%2Fy" "GET v1/console/../admin/sources" "GET v1/console/plugins:import"; do
     same "$op" "$(curl -s --path-as-is -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/berth/${op#* }")" 404
 done
+# Only the package import accepts Berth's 20 MiB tarball as Base64 JSON.
+package_status() {
+    docker exec "$net-echo" node -e 'process.stdout.write(JSON.stringify({tarball: Buffer.alloc(Number(process.argv[1]) * 1024 ** 2).toString("base64")}))' "$1" |
+        curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$web/api/berth/v1/console/plugins:$2"
+}
+same "Berth import at the default limit" "$(package_status 20 import)" 200
+same "Berth import above the proxy limit" "$(package_status 21 import)" 413
+same "Berth remote manifests keep the ordinary limit" "$(package_status 3 addRemote)" 413
 same "fleet API" "$(curl -fsS -H 'Authorization: Bearer x' "$web/api/fleet/api/info")" \
         'GET /api/info host=echo:8081 auth=Bearer x origin=undefined cookie=undefined'
 same "crew is private" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/fleet/crew/")" 404

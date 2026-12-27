@@ -208,6 +208,8 @@ export function Sources() {
     </>
   );
 }
+// Berth's default compressed package limit, before Base64 encoding.
+const packageMiB = 20;
 function Import() {
   const t = useText(),
     api = useAPI(),
@@ -231,6 +233,8 @@ function Import() {
                 await api.request("console/plugins:addRemote", "POST", { pluginId, version: data.get("version"), manifestJson, approve: false });
               } else {
                 const file = data.get("file") as File;
+                if (file.size > packageMiB * 1024 ** 2)
+                  throw new Error(t(`压缩包过大，请选择不超过 ${packageMiB} MiB 的文件。`, `Package too large. Choose a file up to ${packageMiB} MiB.`));
                 const tarball = await new Promise<string>((resolve, reject) => {
                   const reader = new FileReader();
                   reader.onload = () => resolve(String(reader.result).split(",")[1]);
@@ -272,7 +276,7 @@ function Import() {
         ) : (
           <>
             <label>
-              npm .tgz
+              npm .tgz <span className={muted}>{t(`最大 ${packageMiB} MiB`, `Up to ${packageMiB} MiB`)}</span>
               <Input name="file" type="file" accept=".tgz" required />
             </label>
             <label>

@@ -121,6 +121,8 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     const install = {
       id: "one",
       pluginId: "docs",
+      scope: "SCOPE_USER",
+      ownerId: "operator",
       version: "1.0",
       revision: "8",
       enabled: true,
@@ -139,8 +141,13 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
       if (request.headers().authorization !== "Bearer look") return route.fulfill({ status: 401 });
       const path = new URL(request.url()).pathname.slice("/api/berth/v1/".length);
       if (request.method() === "GET") {
+        if (path === "console/me") return route.fulfill({ json: { userId: "operator", organizationId: "team", organizationRoles: ["member"] } });
         if (path === "installs")
-          return route.fulfill({ json: { installs: [install, { ...install, id: "two", pluginId: "disabled", enabled: false }] } });
+          return route.fulfill({ json: { installs: [
+            install,
+            { ...install, id: "two", pluginId: "disabled", enabled: false },
+            { ...install, id: "three", scope: "SCOPE_ORG", ownerId: "team" },
+          ] } });
         if (path === "installs/one/tools")
           return route.fulfill({ json: { tools: [{ name: "docs__read", permission: "PERMISSION_ASK" }] } });
         if (path === "approvals") return route.fulfill({ json: { approvals } });
@@ -164,6 +171,9 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
       .last();
     assert.equal(await panel.getByRole("link", { name: "进入 Berth" }).getAttribute("href"), "#/berth");
     await panel.getByText("插件已全局停用", { exact: false }).waitFor();
+    await panel.getByText("组织 · team · 只读").waitFor();
+    await panel.getByText("个人 · operator").first().waitFor();
+    assert.equal(await panel.getByRole("button", { name: "关联插件", exact: true }).count(), 1);
     await panel.getByText("工具与生效权限").first().click();
     await panel.getByText("docs__read").waitFor();
     await panel.getByText("需要审批").waitFor();

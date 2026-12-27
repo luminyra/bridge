@@ -31,6 +31,23 @@ upstreams=/etc/nginx/deck-upstreams.conf
 : > "$upstreams"
 services=
 
+# Keep the same method and path checks for every location, including the
+# larger request body allowed for Berth's Base64-encoded package imports.
+proxy_location() {
+    cat >> "$routes" <<EOF
+location $1 {
+    client_max_body_size $2;
+    $guard
+    if (\$request_uri ~* "^[^?]*(\.|%2e)(\.|%2e)") { return 404; }
+    if (\$request_uri !~ "^/api/$name(?<rest_$name>$under.*)\$") { return 404; }
+    proxy_pass ${server%%://*}://deck_$name$path\$rest_$name;
+    proxy_set_header Host $host;
+    proxy_ssl_name ${host%:*};
+    include /etc/nginx/deck-proxy.conf;
+}
+EOF
+}
+
 # service adds one: its name, the part of its paths that deck calls (the
 # same as in src/places.ts), and what nginx names its variables after.
 service() {
@@ -68,17 +85,11 @@ service() {
     fi
     # The path goes on as it was sent, by a variable: nginx would decode the
     # %2F in the name of a model, say. So one that climbs is refused here.
-    cat >> "$routes" <<EOF
-location ^~ /api/$name$under {
-    $guard
-    if (\$request_uri ~* "^[^?]*(\.|%2e)(\.|%2e)") { return 404; }
-    if (\$request_uri !~ "^/api/$name(?<rest_$name>$under.*)\$") { return 404; }
-    proxy_pass ${server%%://*}://deck_$name$path\$rest_$name;
-    proxy_set_header Host $host;
-    proxy_ssl_name ${host%:*};
-    include /etc/nginx/deck-proxy.conf;
-}
-EOF
+    proxy_location "^~ /api/$name$under" 4m
+    if [ "$name" = berth ]; then
+        # A 20 MiB compressed package expands to 26.67 MiB plus JSON.
+        proxy_location "= /api/berth/v1/console/plugins:import" 27m
+    fi
     public=
     if [ "$name" = weir ]; then public=${WEIR_PUBLIC_URL:-}; fi
     services="$services${services:+,}\"$name\":{\"server\":\"/api/$name/\"${app:+,\"client_id\":\"$app\"}${public:+,\"public_url\":\"$public\"}}"

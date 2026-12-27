@@ -3,8 +3,8 @@ import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@luminyra/console/ui/dialog";
 import { Cloud, Box, Search, KeyRound, Settings2, ShieldCheck, ArrowUpRight } from "lucide-react";
-import { useState } from "react";
-import { authorizationURL, segment, type Identity, type Install, type Plugin, type Tool, type Version } from "./api";
+import { useState, type ReactNode } from "react";
+import { authorizationURL, BerthError, canManageInstall, managedOrganization, segment, type Identity, type Install, type Plugin, type Tool, type Version } from "./api";
 import { State, useRead, useAction, useText, useAPI, usePermission, panel, row, field, muted, jsonObject } from "./shared";
 
 export function Catalog({ installed, me }: { installed: boolean; me?: Identity }) {
@@ -22,7 +22,6 @@ export function Catalog({ installed, me }: { installed: boolean; me?: Identity }
     [id, p?.name, p?.summary, p?.package, ...Object.values(p?.summaries ?? {})].join(" ").toLowerCase().includes(search.trim().toLowerCase()),
   );
   const active = cards.find((c) => c.key === selected);
-  const org = me?.organizationRoles?.some((r) => r === "owner" || r === "admin") ? me.organizationId : undefined;
   return (
     <>
       <div className={row}>
@@ -102,7 +101,7 @@ export function Catalog({ installed, me }: { installed: boolean; me?: Identity }
                 {active.id} · {active.install?.version || active.plugin?.latestVersion}
               </DialogDescription>
             </DialogHeader>
-            <Details id={active.id} install={active.install} installs={installs} org={org} close={() => select("")} />
+            <Details key={active.key} id={active.id} install={active.install} installs={installs} me={me} close={() => select("")} />
           </DialogContent>
         </Dialog>
       )}
@@ -137,19 +136,42 @@ export function Manifest({ version: v }: { version: Version }) {
     </dl>
   );
 }
-function Details({ id, install: i, installs, org, close }: { id: string; install?: Install; installs: Install[]; org?: string; close: () => void }) {
+// A background refetch must not silently retarget an open install or upgrade.
+function Offer({ version, children }: { version: Version; children: ReactNode }) {
+  const t = useText();
+  const [reviewed, review] = useState(version.version);
+  return (
+    <>
+      <Manifest version={version} />
+      {reviewed === version.version ? children : (
+        <>
+          <p role="alert">{t("可用版本已变更，请重新审阅工具与权限。", "The version changed. Review the tools and permissions again.")}</p>
+          <Button variant="outline" onClick={() => review(version.version)}>
+            {t("已审阅", "Reviewed")} {version.version}
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
+function Details({ id, install: i, installs, me, close }: { id: string; install?: Install; installs: Install[]; me?: Identity; close: () => void }) {
   const t = useText(),
     api = useAPI(),
-    detail = useRead<{ version: Version; plugin: Plugin }>("plugins/" + segment(id));
+    detail = useRead<{ version: Version; plugin: Plugin; checksExpectedVersion?: boolean }>("plugins/" + segment(id));
   const v = detail.data?.version;
+  const org = managedOrganization(me);
   const { busy, run, feedback } = useAction();
   const [disabled, setDisabled] = useState(false);
-  const add = (organizationId?: string) =>
+  const add = (expectedVersion: string, organizationId?: string) =>
     run(async () => {
-      await api.request("installs", "POST", { pluginId: id, scope: organizationId ? "SCOPE_ORG" : "SCOPE_USER", organizationId, disabled });
+      const installed = await api.request<Install>("installs", "POST", {
+        pluginId: id, scope: organizationId ? "SCOPE_ORG" : "SCOPE_USER", organizationId, disabled, expectedVersion,
+      });
+      if (installed.version !== expectedVersion)
+        throw new Error(t("实际安装版本与审阅版本不符，请立即检查已安装插件。", "Unexpected installed version. Check your installed plugins immediately."));
       close();
     });
-  const writable = i?.scope !== "SCOPE_ORG" || org === i.ownerId;
+  const writable = !!i && canManageInstall(i, me);
   return (
     <div className="grid min-w-0 gap-4 text-sm wrap-anywhere">
       <State query={detail} />
@@ -188,23 +210,27 @@ function Details({ id, install: i, installs, org, close }: { id: string; install
           {v && v.version !== i.version && (
             <>
               <h3>{t("市场版本", "Marketplace version")}</h3>
-              <Manifest version={v} />
-              {writable && (
-                <Button variant="outline" disabled={busy} onClick={() => run(() => api.updateInstall(i, { version: v.version }))}>
-                  {t("切换到", "Switch to")} {v.version}
-                </Button>
-              )}
+              <Offer version={v}>
+                {writable && (
+                  <Button variant="outline" disabled={busy || !!detail.error || !v.version || v.version === "latest"} onClick={() => run(() => api.updateInstall(i, { version: v.version }))}>
+                    {t("切换到", "Switch to")} {v.version}
+                  </Button>
+                )}
+              </Offer>
             </>
           )}
           {writable && !detail.isPending && <Credentials i={i} version={v?.version === i.version ? v : undefined} />}
           <Tools i={i} writable={writable} />
-          {writable && <Options key={JSON.stringify([i.options, i.agents, i.agentsDefault])} i={i} />}
+          {writable && <Options key={i.id} i={i} />}
         </>
       ) : (
         v && (
           <>
             <p>{detail.data?.plugin?.summary}</p>
-            <Manifest version={v} />
+            <Offer version={v}>
+            {!detail.data?.checksExpectedVersion && (
+              <p role="alert">{t("请先升级 Berth，以确保只安装已审阅的版本。", "Upgrade Berth before installing to ensure only the reviewed version is installed.")}</p>
+            )}
             <p className={muted}>
               {t("新安装的插件默认对当前范围内的 Agent 开放。若只授权特定机器，请勾选下方选项，再到「已安装」调整授权后启用。",
                 "New plugins are available to agents in the selected scope by default. To restrict access, install disabled and configure agent access before enabling.")}
@@ -217,12 +243,14 @@ function Details({ id, install: i, installs, org, close }: { id: string; install
               {[undefined, ...(org ? [org] : [])].map((o) => {
                 const exists = installs.some((x) => x.pluginId === id && x.scope === (o ? "SCOPE_ORG" : "SCOPE_USER"));
                 return (
-                  <Button key={o || "personal"} variant={o ? "outline" : "default"} disabled={busy || exists} onClick={() => add(o)}>
+                  <Button key={o || "personal"} variant={o ? "outline" : "default"}
+                    disabled={busy || exists || !!detail.error || !v.version || !detail.data?.checksExpectedVersion} onClick={() => add(v.version, o)}>
                     {o ? t("组织", "Organization") : t("个人", "Personal")} · {exists ? t("已安装", "Installed") : t("安装", "Install")}
                   </Button>
                 );
               })}
             </div>
+            </Offer>
           </>
         )
       )}
@@ -375,42 +403,77 @@ function Credentials({ i, version }: { i: Install; version?: Version }) {
 function Options({ i }: { i: Install }) {
   const t = useText(),
     api = useAPI(),
-    { run, busy, feedback } = useAction();
+    { run, busy, feedback, error, clearFeedback } = useAction();
+  // Keep uncontrolled input values and their original revision together.
+  const [base, setBase] = useState<Install>();
+  const original = base ?? i;
+  const changed = original.revision !== i.revision;
+  const conflict = changed || (error instanceof BerthError && error.status === 409);
   return (
     <form
+      key={original.revision}
       className="grid gap-3 border-t pt-4"
+      onChange={() => {
+        if (!base) setBase(i);
+        if (!conflict) clearFeedback();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
+        if (conflict || busy) return;
         const data = new FormData(e.currentTarget);
+        setBase(original);
         void run(async () => {
           const agents = jsonObject(String(data.get("agents")));
           if (Object.values(agents).some((v) => typeof v !== "boolean"))
             throw new Error(t("Agent 开关值只能为 true 或 false", "Agent overrides must be boolean"));
-          await api.updateInstall(i, {
+          await api.updateInstall(original, {
             options: jsonObject(String(data.get("options"))),
             agentsDefault: data.has("default"),
             agents,
-            clearAgents: Object.keys(i.agents ?? {}).filter((k) => !Object.hasOwn(agents, k)),
+            clearAgents: Object.keys(original.agents ?? {}).filter((k) => !Object.hasOwn(agents, k)),
           });
+        }).then((saved) => {
+          if (saved) setBase(undefined);
         });
       }}
     >
       <label>
         {t("插件设置", "Plugin settings")} · JSON
-        <Textarea className="mt-2 font-mono" name="options" defaultValue={JSON.stringify(i.options ?? {}, null, 2)} />
+        <Textarea className="mt-2 font-mono" name="options" disabled={busy} defaultValue={JSON.stringify(original.options ?? {}, null, 2)} />
       </label>
       <label className={row}>
-        <input type="checkbox" name="default" defaultChecked={i.agentsDefault} />
+        <input type="checkbox" name="default" disabled={busy} defaultChecked={original.agentsDefault} />
         {t("默认允许 Agent 使用", "Enable for agents by default")}
       </label>
       <label>
         {t("Agent 单独开关", "Agent overrides")} · {'{ "agentId": true }'}
-        <Textarea className="mt-2 font-mono" name="agents" defaultValue={JSON.stringify(i.agents ?? {}, null, 2)} />
+        <Textarea className="mt-2 font-mono" name="agents" disabled={busy} defaultValue={JSON.stringify(original.agents ?? {}, null, 2)} />
       </label>
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" disabled={busy || conflict}>
         {t("保存设置", "Save settings")}
       </Button>
-      {feedback}
+      {!busy && conflict ? (
+        <>
+          <p role="alert" className="text-destructive">
+            {t("设置已被修改。草稿已保留，请先复制需要的内容，再重新加载。", "Settings changed. Your draft is preserved. Copy any edits you want to keep before reloading.")}
+          </p>
+          {changed ? (
+            <>
+              <details>
+                <summary className="cursor-pointer">{t("查看服务器设置", "View server settings")} · {i.revision}</summary>
+                <pre className="mt-2 overflow-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify({
+                  options: i.options ?? {}, agents: i.agents ?? {}, agentsDefault: i.agentsDefault,
+                }, null, 2)}</pre>
+              </details>
+              <Button type="button" variant="outline" onClick={() => { setBase(undefined); clearFeedback(); }}>
+                {t("放弃草稿并重新加载", "Discard draft and reload")}
+              </Button>
+            </>
+          ) : (
+            <Button type="button" variant="outline" onClick={() => void api.refresh()}>{t("重试读取最新设置", "Retry loading settings")}</Button>
+          )}
+        </>
+      ) : feedback}
     </form>
   );
 }

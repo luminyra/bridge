@@ -315,7 +315,7 @@ describe("the apps", { concurrency: 2 }, () => {
     await page.getByText("not now").waitFor();
     assert.deepEqual(await audit(page), []);
     assert.deepEqual(sent, [
-      ["POST ward/v1/apps", { name: "Fresh", shareUsersWith: "" }],
+      ["POST ward/v1/apps", { name: "Fresh", shareUsersWith: "", closeSignUp: true }],
       [`POST ward/v1/apps/${made}:setSignUp`, { identifiers: [] }],
       [`POST ward/v1/apps/${made}/secretKeys`, { readOnly: true }],
       ["POST till/v1/apps", { id: made }],

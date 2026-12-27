@@ -41,6 +41,24 @@ export type Install = {
   toolPermissions?: Record<string, string>;
   revision: string;
 };
+
+export function managedOrganization(me?: Identity) {
+  return me?.organizationRoles?.some((r) => r === "owner" || r === "admin") ? me.organizationId : undefined;
+}
+
+export function canManageInstall(i: Install, me?: Identity) {
+  return !!i.ownerId && ((i.scope === "SCOPE_USER" && i.ownerId === me?.userId) ||
+    (i.scope === "SCOPE_ORG" && i.ownerId === managedOrganization(me)));
+}
+
+export class BerthError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export type Approval = {
   id: string;
   pluginId: string;
@@ -102,7 +120,8 @@ export class Berth {
     if (response.status === 401) this.connection.expired();
     if (!response.ok) {
       const detail = await response.json().catch(() => null);
-      throw new Error(
+      throw new BerthError(
+        response.status,
         path.includes("/credentials/")
           ? "HTTP " + response.status
           : detail?.detail || detail?.message || detail?.error?.message || detail?.title || "HTTP " + response.status,

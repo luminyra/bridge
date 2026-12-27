@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronDown, Plug, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { machinePattern } from "./api";
-import type { Approval, Berth, Install } from "../../berth/src/api";
+import { canManageInstall, type Approval, type Berth, type Identity, type Install } from "../../berth/src/api";
 
 type Props = { berth: Berth; agent: string };
 
@@ -88,6 +88,11 @@ function Review({ item, busy, decide }: { item: Approval; busy: boolean; decide:
 
 function Access({ berth, agent }: Props) {
   const t = useText();
+  const identity = useQuery({
+    queryKey: ["console/me"],
+    queryFn: ({ signal }) => berth.request<Identity>("console/me", "GET", undefined, signal),
+    staleTime: 0,
+  }, berth.client);
   const installs = useQuery({ queryKey: ["installs"], queryFn: ({ signal }) => berth.listInstalls(signal), staleTime: 0 }, berth.client);
   const approvals = useQuery(
     {
@@ -116,7 +121,7 @@ function Access({ berth, agent }: Props) {
         <Button
           size="sm"
           variant="quiet"
-          disabled={busy || installs.isFetching || approvals.isFetching}
+          disabled={busy || identity.isFetching || installs.isFetching || approvals.isFetching}
           onClick={() => {
             change.reset();
             void berth.refresh();
@@ -132,10 +137,12 @@ function Access({ berth, agent }: Props) {
         </p>
       )}
       <h4 className="font-medium">{t("已安装插件", "Installed plugins")}</h4>
+      {identity.error && <p role="alert">{identity.error.message}</p>}
       {installs.isPending && <p role="status">{t("正在读取插件…", "Loading plugins…")}</p>}
       {installs.error && <p role="alert">{installs.error.message}</p>}
       {installs.data?.length === 0 && <p>{t("请先在 Berth 安装插件。", "Install a plugin in Berth first.")}</p>}
       {installs.data?.map((install) => {
+        const writable = !identity.error && canManageInstall(install, identity.data);
         const explicit = install.agents?.[agent];
         const on = explicit ?? install.agentsDefault;
         const valid = /^[1-9]\d*$/.test(install.revision);
@@ -151,9 +158,13 @@ function Access({ berth, agent }: Props) {
                 <div className="font-medium">
                   {install.pluginId} <span className="text-xs text-muted-foreground">{install.version}</span>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  {install.scope === "SCOPE_ORG" ? t("组织", "Organization") : t("个人", "Personal")} · {install.ownerId}
+                  {!identity.isPending && !writable && t(" · 只读", " · Read only")}
+                </p>
                 <p className="text-xs text-muted-foreground">{tip}</p>
               </div>
-              {install.enabled && (
+              {install.enabled && writable && (
                 <Button
                   size="sm"
                   variant={on ? "outline" : "secondary"}

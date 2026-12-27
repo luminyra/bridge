@@ -70,9 +70,10 @@ export function berth(): Connect.NextHandleFunction {
     }
     if (path === "console/plugins") return json({ plugins: visible(plugins) });
     if (path === "plugins") return json({ plugins: visible(plugins.filter((p) => p.latestVersion)) });
-    if (path.startsWith("plugins/") && plugin) return json({ plugin, version: versions.find((v) => v.pluginId === plugin.id && v.version === plugin.latestVersion) });
+    if (path.startsWith("plugins/") && plugin) return json({ plugin, checksExpectedVersion: true, version: versions.find((v) => v.pluginId === plugin.id && v.version === plugin.latestVersion) });
     if (path === "installs") {
       if (method === "GET") return json({ installs: visible(installs) });
+      if (body.expectedVersion && body.expectedVersion !== plugin?.latestVersion) return json({ message: "The offered version changed." }, 409);
       if (!plugin || installs.some((i) => i.pluginId === plugin.id)) return json({ message: "Invalid installation" }, 409);
       const item = { ...install(plugin), enabled: !body.disabled, scope: body.scope, ownerId: body.organizationId || userId };
       installs.push(item);

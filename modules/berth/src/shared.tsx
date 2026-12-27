@@ -28,19 +28,24 @@ export function useAction() {
     t = useText();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
+    [error, setError] = useState<Error>(),
     [message, setMessage] = useState("");
+  function clearFeedback() {
+    setError(undefined);
+    setMessage("");
+  }
   async function run(action: () => Promise<unknown>, success = t("已保存", "Saved")) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setError("");
-    setMessage("");
+    clearFeedback();
     try {
       await action();
       setMessage(success);
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e instanceof Error ? e : new Error(String(e)));
+      return false;
     } finally {
       await api.refresh();
       lock.current = false;
@@ -50,9 +55,11 @@ export function useAction() {
   return {
     busy,
     run,
+    error,
+    clearFeedback,
     feedback: error ? (
       <p role="alert" className="text-destructive">
-        {error}
+        {error.message}
       </p>
     ) : busy || message ? (
       <p role="status" className="text-xs text-muted-foreground">
