@@ -53,7 +53,9 @@ export const useHost = () => useContext(HostContext);
 // The top bar's search button and ⌘K open one command menu. An embedded
 // console takes it over with its own while it is open.
 export interface Finder {
-  open: boolean;
+  // A service that finishes loading while the host is searching must not
+  // replace the open menu, its text or its keyboard selection.
+  open: false | "host" | "embedded";
   // asked says that it was opened before, so that the menu is loaded.
   asked: boolean;
   show: (open: boolean) => void;

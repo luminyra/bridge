@@ -59,6 +59,28 @@ test("exact services and apps beat local lookups when Enter is pressed inside Ti
   await page.waitForURL((url) => url.hash.includes("q=pay_123456"));
 });
 
+test("a service finishing its sign-in leaves an open host search in place", async (t) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  t.after(() => release());
+  const page = await openDeck(t, "till/payments", async (p) => {
+    await p.route("**/api/till/v1/me", async (route) => {
+      await gate;
+      await route.continue();
+    });
+  });
+  await page.getByRole("button", { name: /Every app/ }).first().waitFor();
+  await page.keyboard.press("ControlOrMeta+k");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox").fill("IAM");
+  await dialog.getByRole("option", { selected: true }).filter({ hasText: "ward" }).waitFor();
+  release();
+  await page.locator("main table").first().waitFor();
+  assert.equal(await dialog.getByRole("combobox").inputValue(), "IAM");
+  await page.keyboard.press("Enter");
+  await page.waitForURL((url) => url.hash.startsWith("#/ward"));
+});
+
 test("directory search is bilingual and a visit in another tab preserves favorites", async (t) => {
   const page = await openDeck(t, "services", undefined, "zh-CN");
   const main = page.getByRole("main");
@@ -111,9 +133,12 @@ test("service directory, compact rail, keyboard selection and recent services", 
   await toggle.click();
   for (const [query, service] of [["IAM", "ward"], ["tug", "tug"]]) {
     await page.keyboard.press("ControlOrMeta+k");
-    await page.getByRole("dialog").getByRole("combobox").fill(query);
-    await page.getByRole("option", { selected: true }).filter({ hasText: service }).waitFor();
-    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    const input = dialog.getByRole("combobox");
+    await input.fill(query);
+    // A free-form user search also echoes "tug". Verify the selected destination.
+    await dialog.getByRole("option", { selected: true }).and(page.locator(`[data-value="host service ${service}"]`)).waitFor();
+    await input.press("Enter");
     await page.waitForURL((u) => u.hash.startsWith("#/" + service));
     await main.getByRole("heading", { level: 1 }).first().waitFor();
   }

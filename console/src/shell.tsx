@@ -68,7 +68,7 @@ function Embedded({ host, sidebar, menu, children }: ShellProps & { host: Host }
   return (
     <>
       {host.panel && createPortal(sidebar, host.panel)}
-      {finder?.asked && <Opened menu={menu} open={finder.open} onOpenChange={finder.show} />}
+      {finder?.asked && <Opened menu={menu} open={finder.open === "embedded"} onOpenChange={finder.show} />}
       <div key={pathname} className="page-enter">
         {children}
       </div>
@@ -79,7 +79,7 @@ function Embedded({ host, sidebar, menu, children }: ShellProps & { host: Host }
 function Frame({ sidebar, menu, user, children, width, page }: ShellProps) {
   const pathname = usePagePath();
   const [place, setPlace] = useState<HTMLElement | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<false | "host" | "embedded">(false);
   const [asked, setAsked] = useState(false);
   // How many embedded consoles have a menu of their own: one, or none.
   const [taken, setTaken] = useState(0);
@@ -93,11 +93,11 @@ function Frame({ sidebar, menu, user, children, width, page }: ShellProps) {
       asked,
       show: (next: boolean) => {
         if (next) setAsked(true);
-        setOpen(next);
+        setOpen(next && (taken ? "embedded" : "host"));
       },
       take,
     }),
-    [open, asked, take],
+    [open, asked, take, taken],
   );
   return (
     <SidebarProvider defaultOpen={sidebarOpen()} style={width ? ({ "--sidebar-width": width } as CSSProperties) : undefined}>
@@ -123,7 +123,7 @@ function Frame({ sidebar, menu, user, children, width, page }: ShellProps) {
             </main>
           </div>
         </SidebarInset>
-        {asked && !taken && <Opened menu={menu} open={open} onOpenChange={finder.show} />}
+        {asked && (!taken || open === "host") && <Opened menu={menu} open={!!open} onOpenChange={finder.show} />}
       </FinderContext>
     </SidebarProvider>
   );
