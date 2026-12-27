@@ -74,6 +74,8 @@ test("old history is erased and Ward users do not enter command history", async 
   await dialog.getByRole("combobox").fill("yanqiu.zhou@example.com");
   await dialog.getByRole("option", { name: /周砚秋/ }).click();
   await page.waitForURL((u) => u.hash.startsWith(`#/ward/apps/${shop}/users/`));
+  await dialog.locator("[data-slot=record]").waitFor();
+  await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await page.keyboard.press("ControlOrMeta+k");
   await dialog.getByRole("combobox").waitFor();
