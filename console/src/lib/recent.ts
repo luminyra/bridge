@@ -9,19 +9,18 @@ export interface Place {
 
 const most = 5;
 
-// The places opened last are kept in the browser as <name>.recent, newest
-// first, and offered before anything is typed.
-export function readRecent(name: string): Place[] {
+// Older consoles saved object names and addresses without an account scope.
+// Discard those records, including for services the operator cannot open now.
+export function removeLegacyHistory(names: readonly string[]) {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(`${name}.recent`) ?? "[]");
-    return Array.isArray(v) ? (v as Place[]).filter((p) => typeof p?.path === "string").slice(0, most) : [];
+    for (const name of names) localStorage.removeItem(`${name}.recent`);
   } catch {
-    return [];
+    // Storage may be unavailable. The palette never reads from it.
   }
 }
 
 const same = (a: Place, b: Place) => a.path === b.path && JSON.stringify(a.search ?? {}) === JSON.stringify(b.search ?? {});
 
-export function remember(name: string, place: Place) {
-  localStorage.setItem(`${name}.recent`, JSON.stringify([place, ...readRecent(name).filter((p) => !same(p, place))].slice(0, most)));
+export function remember(recent: Place[], place: Place) {
+  return [place, ...recent.filter((p) => !same(p, place))].slice(0, most);
 }

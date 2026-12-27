@@ -3,38 +3,57 @@ import { createContext, useEffect, useState } from "react";
 import { main } from "@/lib/sessions";
 import { names, type Name } from "@/places";
 
-// Keep only service names, never record addresses, search terms or credentials.
-// The caller intersects these preferences with today's visible services.
-function key() {
-  const { iss, sub } = main.claims();
-  return `deck.shortcuts.${iss}.${sub}`;
-}
+// Keep only service names. The caller intersects them with today's visible
+// services. Reading the old combined key preserves preferences on upgrade.
+type List = "favorites" | "recent";
 
-type Shortcuts = { favorites: Name[]; recent: Name[] };
-function read(): Shortcuts {
+function read(key: string, list: List, fallback: Name[] = []): Name[] {
   try {
-    const stored = JSON.parse(localStorage.getItem(key()) ?? "{}");
-    const valid = (list: unknown): Name[] => Array.isArray(list) ? [...new Set(list.filter((n) => names.includes(n)))] : [];
-    return { favorites: valid(stored.favorites), recent: valid(stored.recent).slice(0, 4) };
+    const value = localStorage.getItem(`${key}.${list}`);
+    const stored = value === null ? JSON.parse(localStorage.getItem(key) ?? "{}")?.[list] : JSON.parse(value);
+    const valid = Array.isArray(stored) ? [...new Set<Name>(stored.filter((n) => names.includes(n)))] : [];
+    return list === "recent" ? valid.slice(0, 4) : valid;
   } catch {
-    return { favorites: [], recent: [] };
+    return fallback;
   }
 }
 
+function save(key: string, list: List, next: Name[]) {
+  try { localStorage.setItem(`${key}.${list}`, JSON.stringify(next)); } catch { /* Storage is optional. */ }
+}
+
 export function useShortcuts(current?: Name) {
-  const [saved, set] = useState(read);
+  const { iss, sub } = main.claims();
+  const key = `deck.shortcuts.${iss}.${sub}`;
+  const [favorites, setFavorites] = useState(() => read(key, "favorites"));
+  const [recent, setRecent] = useState(() => read(key, "recent"));
+
+  // A visit in one tab must never write back its old copy of the favorites.
   useEffect(() => {
-    if (current) set((value) => value.recent[0] === current ? value : {
-      ...value, recent: [current, ...value.recent.filter((s) => s !== current)].slice(0, 4),
-    });
-  }, [current]);
+    const sync = (event: StorageEvent) => {
+      if (event.key === null || event.key === key + ".favorites") setFavorites(read(key, "favorites"));
+      if (event.key === null || event.key === key + ".recent") setRecent(read(key, "recent"));
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [key]);
+
   useEffect(() => {
-    try { localStorage.setItem(key(), JSON.stringify(saved)); } catch { /* Storage is optional. */ }
-  }, [saved]);
-  const toggle = (name: Name) => set(({ favorites, recent }) => ({
-    recent, favorites: favorites.includes(name) ? favorites.filter((s) => s !== name) : [...favorites, name],
-  }));
-  return { ...saved, toggle };
+    if (!current) return;
+    const recent = read(key, "recent");
+    if (recent[0] === current) return;
+    const next = [current, ...recent.filter((s) => s !== current)].slice(0, 4);
+    setRecent(next);
+    save(key, "recent", next);
+  }, [key, current]);
+
+  const toggle = (name: Name) => {
+    const saved = read(key, "favorites", favorites);
+    const next = saved.includes(name) ? saved.filter((s) => s !== name) : [...saved, name];
+    setFavorites(next);
+    save(key, "favorites", next);
+  };
+  return { favorites, recent, toggle };
 }
 
 export const Shortcuts = createContext<ReturnType<typeof useShortcuts>>({ favorites: [], recent: [], toggle: () => {} });

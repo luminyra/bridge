@@ -63,7 +63,7 @@ export function PaymentDetailPage() {
                     {p.customer_id}
                   </Link>
                   {ward && p.customer_id && (
-                    <a className="text-link underline" href={"#/people?q=" + encodeURIComponent(p.customer_id)}>
+                    <a className="text-link underline" href={"#/people?q=" + encodeURIComponent(p.customer_id) + "&app=" + encodeURIComponent(p.app)}>
                       {i18n.language.startsWith("zh") ? "查找用户" : "Find user"}
                     </a>
                   )}

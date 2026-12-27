@@ -5,12 +5,11 @@ import { Clock, CornerDownLeft, Languages, LogOut, type LucideIcon, Monitor, Moo
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useProduct } from "./console";
 import { accents } from "./lib/accent";
 import { match } from "./lib/finder";
 import { type HostRows, useHost } from "./lib/host";
 import { type Language, languages, pickLanguage } from "./lib/i18n";
-import { type Place, readRecent, remember } from "./lib/recent";
+import { type Place, remember } from "./lib/recent";
 import { type Theme, useTheme } from "./theme-provider";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Kbd } from "./ui/kbd";
@@ -25,24 +24,26 @@ const Pick = createContext<{ open: (place: Place) => void; run: (action: () => u
 // at the foot while nothing is typed.
 export function CommandPalette({ open, onOpenChange, query, onQueryChange, placeholder, tip, loading, onSignOut, children }: { open: boolean; onOpenChange: (open: boolean) => void; query: string; onQueryChange: (query: string) => void; placeholder?: string; tip?: string; loading?: boolean; onSignOut: () => void; children: ReactNode }) {
   const { t, i18n } = useTranslation();
-  const { name } = useProduct();
   const { setTheme, setAccent } = useTheme();
   const navigate = useNavigate();
   const host = useHost();
-  const [recent, setRecent] = useState(() => readRecent(name));
+  // Only keep records for the lifetime of this authorized console view.
+  const scope = host?.recentScope?.();
+  const [saved, setSaved] = useState<{ scope: string; places: Place[] }>();
+  if (saved && saved.scope !== scope) setSaved(undefined);
+  const recent = saved && saved.scope === scope ? saved.places : [];
   const typed = query.trim();
 
   const close = (next: boolean) => {
     onOpenChange(next);
     if (!next) onQueryChange("");
-    else setRecent(readRecent(name));
   };
   const run = (action: () => unknown) => {
     close(false);
     void action();
   };
   const visit = (place: Place) => {
-    if (place.title) remember(name, place);
+    if (scope && place.title) setSaved({ scope, places: remember(recent, place) });
     run(() => navigate({ to: place.path as "/", search: place.search as never }));
   };
   const schemes: [Theme, string, LucideIcon][] = [

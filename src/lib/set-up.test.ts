@@ -25,6 +25,19 @@ test("everything is done in turn, with one key for all services", async () => {
   assert.deepEqual(calls, ["close", "makeKey", "serve bell", "giveKey bell rk_1", "serve till", "giveKey till rk_1"]);
 });
 
+test("registration must be closed before provisioning, including on retry", async () => {
+  const { calls, ways } = made(["close", "makeKey"]);
+  const run = runner(ways, plan, () => {});
+  assert.equal(await run(), false);
+  assert.deepEqual(calls, ["close"]);
+  calls.length = 0;
+  assert.equal(await run(), false);
+  assert.deepEqual(calls, ["close", "makeKey", "serve bell", "serve till"]);
+  calls.length = 0;
+  assert.equal(await run(), true);
+  assert.deepEqual(calls, ["makeKey", "giveKey bell rk_1", "giveKey till rk_1"]);
+});
+
 test("a service that fails holds up no other, and trying again does the rest alone", async () => {
   const { calls, ways } = made(["serve bell", "giveKey till rk_1"]);
   let last: Progress<N> = {};

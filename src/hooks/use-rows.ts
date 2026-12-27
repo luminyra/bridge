@@ -7,7 +7,7 @@ import { useApps } from "@/context/apps";
 import { useServices, useWard } from "@/context/services";
 import { useGo } from "@/hooks/use-go";
 import { isKeeper } from "@/lib/keepers";
-import { serviceGroups } from "@/lib/navigation";
+import { serviceGroups, serviceKeywords } from "@/lib/navigation";
 
 // useRows are deck's rows in every command menu, its own and the consoles':
 // its pages, the services, a user by what was typed, and the apps to pick.
@@ -33,7 +33,7 @@ export function useRows(): (typed: string) => HostRows[] {
           value: `service ${s.name}`,
           title: t(`services.${s.name}.name`),
           sub: s.name,
-          keywords: [s.name, t(`nav.groups.${group}`), ...(s.name === "ward" ? ["IAM", t("apps.users")] : [])],
+          keywords: serviceKeywords(s.name),
           icon: s.icon,
           runs: () => go(`/${s.name}`),
         })),

@@ -67,6 +67,7 @@
     "signUp": "Anyone can sign up",
     "signUpHint": "While it is off, only users whom you add can sign in.",
     "settingUp": "Setting up {{name}}",
+    "closeFailed": "Sign-up may still be open. Setup is paused. Try again to close sign-up before continuing.",
     "progress": {
       "running": "Keep this page open until it is done.",
       "done": "Everything is set up.",
@@ -105,6 +106,8 @@
   "people": {
     "description": "Finds a user of any app, and shows what every service knows of them.",
     "descriptionOf": "Finds a user of {{name}}, and shows what every service knows of them.",
+    "unavailable": "This app is unavailable in Ward. No users were queried.",
+    "searchAll": "Search all apps",
     "by": "Whole email, username, phone or user ID",
     "lookUp": "Find the user “{{query}}”",
     "start": "Type a whole email address, username, phone number or user ID.",

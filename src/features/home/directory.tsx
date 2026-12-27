@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ServiceName } from "@/components/service-name";
 import { useServices } from "@/context/services";
 import { Shortcuts } from "@/hooks/use-shortcuts";
-import { serviceGroups } from "@/lib/navigation";
+import { serviceGroups, serviceKeywords } from "@/lib/navigation";
 import type { Name } from "@/places";
 
 export function Favorite({ name }: { name: Name }) {
@@ -30,7 +30,7 @@ export function Directory() {
   const needle = query.trim().toLowerCase();
   const groups = serviceGroups(useServices()).map(({ group, services }) => ({
     group,
-    services: services.filter(({ name }) => [name, t(`services.${name}.name`), t(`services.${name}.about`), t(`nav.groups.${group}`), name === "ward" ? "iam" : ""]
+    services: services.filter(({ name }) => [...serviceKeywords(name), t(`services.${name}.about`)]
       .some((field) => field.toLowerCase().includes(needle))),
   })).filter(({ services }) => services.length);
   return (

@@ -49,7 +49,8 @@ export const asking = (config: Config): Ask => ({
 });
 
 // createApp makes an app, with users of its own or those of another.
-export const createApp = (config: Config, name: string, shareUsersWith: string) => call<App>(config, "ward", "/v1/apps", {}, { method: "POST", body: { name, shareUsersWith } });
+export const createApp = (config: Config, name: string, shareUsersWith: string, closeSignUp: boolean) =>
+  call<App & { signUp?: string[] }>(config, "ward", "/v1/apps", {}, { method: "POST", body: { name, shareUsersWith, closeSignUp } });
 
 export const closeSignUp = (config: Config, app: string) => call(config, "ward", `/v1/apps/${enc(app)}:setSignUp`, {}, { method: "POST", body: { identifiers: [] } });
 

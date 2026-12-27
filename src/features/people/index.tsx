@@ -2,13 +2,16 @@ import { AppMark } from "@luminyra/console/app-mark";
 import { StatusPill, TitleCell } from "@luminyra/console/cells";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { Filters, TextFilter } from "@luminyra/console/filters";
+import { nextApp } from "@luminyra/console/lib/host";
 import { columns } from "@luminyra/console/lib/table";
 import { MemberAvatar } from "@luminyra/console/member-avatar";
 import { PageHeader } from "@luminyra/console/page-header";
+import { Button } from "@luminyra/console/ui/button";
 import { Card } from "@luminyra/console/ui/card";
 import { When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApps } from "@/context/apps";
@@ -24,13 +27,26 @@ const route = getRouteApi("/people");
 export function People() {
   const { t } = useTranslation();
   const { config } = useSession();
-  const { q = "" } = route.useSearch();
+  const { q = "", app: page = "" } = route.useSearch();
   const navigate = useNavigate();
-  const { app, current, list, loading, error } = useApps();
+  const { app: picked, pick, list, loading, error } = useApps();
+  // A deep link takes precedence on arrival, then follows the app picker.
+  // Never issue a lookup against the previous app while the two synchronize.
+  const before = useRef<{ page?: string }>({});
+  const step = page ? nextApp(page, picked, before.current) : "same";
+  const app = step === "pick" ? page : picked;
+  useEffect(() => {
+    if (loading) return;
+    before.current = { page };
+    if (step === "pick") pick(page);
+    if (step === "go") void navigate({ to: "/people", search: { q, app: picked || undefined }, replace: true });
+  }, [loading, page, picked, step, pick, navigate, q]);
   const ward = useWard();
   const service = useByName("ward");
+  const current = list.find((a) => a.appId === app);
   const within = app ? list.filter((a) => a.appId === app) : list;
-  const found = useQuery({ queryKey: ["people", app, q], queryFn: () => look(asking(config), within, q), enabled: !!ward && q !== "" && within.length > 0 });
+  const unavailable = !!ward && !loading && !error && !!app && !current;
+  const found = useQuery({ queryKey: ["people", app, q, within.map((a) => a.appId)], queryFn: () => look(asking(config), within, q), enabled: !!ward && q !== "" && within.length > 0 });
   // Nobody is found only once ward was asked: until then it is loading, and
   // where ward cannot be asked, the page says why.
   const asked = q !== "";
@@ -53,13 +69,20 @@ export function People() {
   ]);
   return (
     <>
-      <PageHeader title={t("nav.pages.people")} description={t(current ? "people.descriptionOf" : "people.description", { name: current?.name })} />
+      <PageHeader title={t("nav.pages.people")} description={app ? t("people.descriptionOf", { name: current?.name ?? app }) : t("people.description")} />
       {service?.standing === "apart" && <Link className="mb-4 inline-block text-sm underline" to={"/ward" as "/"}>{t("services.apart", { name: t("services.ward.name") })}</Link>}
       <Card className="gap-0 py-0">
-        <Filters active={false} onClear={() => {}} search={<TextFilter search className="sm:w-80" label={t("common.search")} placeholder={t("people.by")} value={q} onChange={(q) => void navigate({ to: "/people", search: { q }, replace: true })} />}>
+        <Filters active={false} onClear={() => {}} search={<TextFilter search className="sm:w-80" label={t("common.search")} placeholder={t("people.by")} value={q} onChange={(q) => void navigate({ to: "/people", search: { q, app: page || undefined }, replace: true })} />}>
           {null}
         </Filters>
-        <DataTable columns={cols} rowId={(f) => `${f.app.appId}/${f.user.userId}`} data={asked && ward ? found.data : []} loading={asked && (ward === undefined || (ward && loading) || found.isLoading)} error={failed} empty={service?.standing === "apart" ? t("services.apartHint") : !asked ? t("people.start") : ward === false ? t("people.noWard") : t("people.none", { query: q })} />
+        {unavailable ? (
+          <div className="grid justify-items-center gap-3 p-5 text-center">
+            <p role="status">{t("people.unavailable")}</p>
+            <Button variant="outline" onClick={() => pick("")}>{t("people.searchAll")}</Button>
+          </div>
+        ) : (
+          <DataTable columns={cols} rowId={(f) => `${f.app.appId}/${f.user.userId}`} data={asked && ward ? found.data : []} loading={asked && (ward === undefined || (ward && loading) || found.isLoading)} error={failed} empty={service?.standing === "apart" ? t("services.apartHint") : !asked ? t("people.start") : ward === false ? t("people.noWard") : t("people.none", { query: q })} />
+        )}
       </Card>
     </>
   );

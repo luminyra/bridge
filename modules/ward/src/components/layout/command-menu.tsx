@@ -41,10 +41,10 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   });
   return (
     <CommandPalette open={open} onOpenChange={onOpenChange} query={query} onQueryChange={setQuery} tip={t("finder.tip")} onSignOut={signOut}>
-      {typed && (users.data?.length ?? 0) > 0 && app && (
+      {typed && identifier === typed && (users.data?.length ?? 0) > 0 && app && (
         <PaletteGroup heading={t("finder.usersOf", { name: app.name })}>
           {users.data!.map((u) => (
-            <PaletteRow key={u.userId} value={`user ${u.userId}`} keywords={[nameOf(u), u.email, u.username, u.phone, typed]} icon={UserRound} title={nameOf(u)} sub={u.email || u.phone || u.username} badge={u.disabled ? t("users.disabled") : undefined} opens={{ title: nameOf(u), sub: app.name, path: `/apps/${app.appId}/users/${u.userId}` }} />
+            <PaletteRow key={u.userId} value={`user ${u.userId}`} keywords={[nameOf(u), u.email, u.username, u.phone, typed]} icon={UserRound} title={nameOf(u)} sub={u.email || u.phone || u.username} badge={u.disabled ? t("users.disabled") : undefined} opens={{ path: `/apps/${app.appId}/users/${u.userId}` }} />
           ))}
         </PaletteGroup>
       )}

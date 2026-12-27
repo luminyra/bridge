@@ -85,7 +85,7 @@ export function SetUp({ job, onClose }: { job: Job; onClose: () => void }) {
       <DialogContent showCloseButton={!running} className="max-h-[90svh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("apps.settingUp", { name: job.app.name })}</DialogTitle>
-          <DialogDescription role="status">{t(`apps.progress.${state}`)}</DialogDescription>
+          <DialogDescription role="status">{progress.close?.state === "failed" ? t("apps.closeFailed") : t(`apps.progress.${state}`)}</DialogDescription>
         </DialogHeader>
         <div className="-mx-6 overflow-y-auto px-6">
           <ul className="flex flex-col gap-3 text-sm">

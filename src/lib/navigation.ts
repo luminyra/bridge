@@ -1,4 +1,6 @@
 import type { Name } from "../places";
+import en from "../locales/en.json" with { type: "json" };
+import zh from "../locales/zh.json" with { type: "json" };
 
 // The rail and command menu group services by purpose. Their scope stays
 // independent: ward follows the picked app, while coffer is platform-wide.
@@ -22,6 +24,14 @@ const groupOf: Record<Name, (typeof order)[number]> = {
   tide: "operations",
   tug: "operations",
 };
+
+// Both the directory and the command menu understand both languages, even
+// when the operator has never switched the console's language.
+export function serviceKeywords(name: Name) {
+  const group = groupOf[name];
+  const aliases = name === "ward" ? ["IAM", "Identity", "身份", en.apps.users, zh.apps.users] : [];
+  return [name, en.services[name].name, zh.services[name].name, ...aliases, en.nav.groups[group], zh.nav.groups[group]];
+}
 
 export function serviceGroups<T extends { name: Name }>(visible: T[]) {
   return order.flatMap((group) => {

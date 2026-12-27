@@ -45,13 +45,16 @@ export function NewApp({ apps }: { apps: App[] }) {
         submitLabel={t("common.create")}
         done={t("apps.created")}
         onSubmit={async (v) => {
-          const app = await createApp(config, v.name, v.share).catch((e: unknown) => {
+          const app = await createApp(config, v.name, v.share, !v.open).catch((e: unknown) => {
             // Without an answer the app may be there: making another by trying
             // again would be worse than a look at the list.
             throw e instanceof CallError && (e.lost || [502, 504].includes(e.status)) ? new Error(t("apps.maybeMade")) : e;
           });
-          if (v.open && !v.services.length) show(app.appId);
-          else setJob({ app, close: !v.open, services: v.services as KeeperName[] });
+          // Older servers may ignore closeSignUp. Unless the reply confirms
+          // that sign-up is closed, close it before provisioning anything.
+          const close = !v.open && app.signUp?.length !== 0;
+          if (!close && !v.services.length) show(app.appId);
+          else setJob({ app, close, services: v.services as KeeperName[] });
         }}
       >
         <FormField control={form.control} name="name" label={t("common.name")}>

@@ -10,9 +10,10 @@ export function match(value: string, search: string, keywords?: string[]): numbe
   if (!words.every((w) => hay.includes(w))) return 0;
   const q = words.join(" ");
   const title = fields[0] ?? "";
-  // A person lookup echoes every query. It is the fallback, even when the
-  // operator happens to type a word in the translated lookup label.
+  // Free-form lookups echo the query. Never treat the echo as an exact
+  // business object or page. Prefer the local lookup to a global user search.
   if (value.startsWith("host person ")) return 0.1;
+  if (value.startsWith("look up ")) return 0.2;
   if (value.startsWith("host service ") && (title === q || fields.slice(1).includes(q))) return 1;
   if (value.startsWith("host app ") && fields.includes(q)) return 0.99;
   if (title === q) return 0.98;

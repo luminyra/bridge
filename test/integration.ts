@@ -28,9 +28,10 @@ after(async () => {
 });
 
 // Open the real Deck entry and let Look handle sign-in and service calls.
-export async function openDeck(t: TestContext, address: string, prepare?: (page: Page) => Promise<void>) {
-  const page = await browser.newPage({ locale: "en-US", reducedMotion: "reduce" });
-  t.after(() => page.close());
+export async function openDeck(t: TestContext, address: string, prepare?: (page: Page) => Promise<void>, locale = "en-US") {
+  const context = await browser.newContext({ locale, reducedMotion: "reduce" });
+  t.after(() => context.close());
+  const page = await context.newPage();
   await prepare?.(page);
   const base = server.resolvedUrls!.local[0];
   await page.goto(base + "#/" + address);

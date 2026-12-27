@@ -39,6 +39,8 @@ export interface Host {
   panel: HTMLElement | null;
   // rows are the host's own in the command menu, for what is typed.
   rows: (typed: string) => HostRows[];
+  // Changes when the operator, organization or selected app changes.
+  recentScope?: () => string | undefined;
   signOut: () => void;
 }
 

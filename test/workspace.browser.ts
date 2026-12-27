@@ -24,9 +24,39 @@ test("workspace groups scopes, shows pending work and keeps favorites through re
     assert.equal(seen.get("/api/" + path), 1, path);
   await button(/^Alerts/).click();
   await main.getByRole("link", { name: "Open Services", exact: true }).waitFor();
+  for (const issue of [/cellar-llama has a problem/, /the settings cannot be read/]) {
+    await main.getByText(issue).first().waitFor({ state: "visible" });
+  }
   await page.reload();
   await button(/^Remove Payments from favorites/).click();
   await main.getByText("Favorites", { exact: true }).waitFor({ state: "hidden" });
+});
+
+test("exact services and apps beat local lookups when Enter is pressed inside Till", async (t) => {
+  const page = await openDeck(t, "till/payments", undefined, "zh-CN");
+  page.setDefaultTimeout(6500);
+  const search = async (query: string) => {
+    await page.getByRole("main").getByRole("heading", { level: 1 }).first().waitFor();
+    await page.getByRole("button", { name: /所有应用|全部应用/ }).first().waitFor();
+    await page.keyboard.press("ControlOrMeta+k");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("combobox").fill(query);
+    await dialog.getByRole("option", { selected: true }).waitFor();
+    await page.keyboard.press("Enter");
+  };
+  const start = page.url().split("#")[0];
+  for (const [query, target] of [["IAM", "ward"], ["tug", "tug"], ["Identity", "ward"]]) {
+    await search(query);
+    await page.waitForURL((url) => url.hash.startsWith("#/" + target));
+    await page.goto(start + "#/till/payments");
+    await page.reload();
+  }
+  await search("Fieldnotes");
+  await page.waitForURL((url) => url.hash.includes("app=01a2a202-8d51-76f5-a2d8-edf9261bb394"));
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("dialog").getByRole("combobox").fill("pay_123456");
+  await page.keyboard.press("Enter");
+  await page.waitForURL((url) => url.hash.includes("q=pay_123456"));
 });
 
 test("service directory, compact rail, keyboard selection and recent services", async (t) => {

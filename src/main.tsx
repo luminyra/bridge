@@ -2,11 +2,14 @@ import "./zod";
 import { renderConsole } from "@luminyra/console/console";
 import { startI18n } from "@luminyra/console/lib/i18n";
 import { type ConsoleMutationMeta, createQueryClient } from "@luminyra/console/lib/query";
+import { removeLegacyHistory } from "@luminyra/console/lib/recent";
 import { startTheme } from "@luminyra/console/theme-provider";
 
 import { App, expireSession } from "./app";
 import { i18n } from "./lib/text";
 import en from "./locales/en.json";
+import { names } from "./places";
+import zh from "./locales/zh.json";
 import "sonner/dist/styles.css";
 import "./styles.css";
 
@@ -16,10 +19,11 @@ declare module "@tanstack/react-query" {
   }
 }
 
+removeLegacyHistory(["deck", ...names]);
 startTheme("deck");
 // The active language is loaded before the first render, so no raw keys
 // show while its chunk arrives.
-await startI18n({ name: "deck", i18n, en, zh: () => import("./locales/zh.json") });
+await startI18n({ name: "deck", i18n, en, zh: async () => ({ default: zh }) });
 renderConsole(<App />, {
   product: {
     name: "deck",

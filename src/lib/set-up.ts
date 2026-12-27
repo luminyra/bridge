@@ -55,7 +55,10 @@ export function runner<N extends string>(ways: Ways<N>, plan: Plan<N>, tell: (pr
   };
   return async () => {
     for (const id of steps) if (!done(id)) put(id, { state: "waiting" });
-    if (plan.close) await attempt("close", ways.close);
+    if (plan.close) {
+      await attempt("close", ways.close);
+      if (!done("close")) return false;
+    }
     if (steps.includes("makeKey")) await attempt("makeKey", async () => { key = await ways.makeKey(); });
     for (const name of plan.services) {
       await attempt(`serve ${name}`, () => ways.serve(name));

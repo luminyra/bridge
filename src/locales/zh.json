@@ -67,6 +67,7 @@
     "signUp": "开放注册",
     "signUpHint": "关闭时，只有你添加的用户才能登录。",
     "settingUp": "正在设置 {{name}}",
+    "closeFailed": "注册可能仍然开放。已暂停配置，请重试关闭注册后再继续。",
     "progress": {
       "running": "完成之前请不要关闭这个页面。",
       "done": "已全部完成。",
@@ -105,6 +106,8 @@
   "people": {
     "description": "在所有应用里查找一个用户，查看各服务里与 TA 有关的信息。",
     "descriptionOf": "在「{{name}}」里查找一个用户，查看各服务里与 TA 有关的信息。",
+    "unavailable": "当前应用在 Ward 中不可用，尚未查询用户。",
+    "searchAll": "切换到全部应用查找",
     "by": "完整的邮箱、用户名、手机号或用户 ID",
     "lookUp": "查找用户「{{query}}」",
     "start": "输入完整的邮箱、用户名、手机号或用户 ID。",
