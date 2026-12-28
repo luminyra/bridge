@@ -1,4 +1,9 @@
 {
+  "appLookup": {
+    "choose": "选择应用",
+    "search": "按应用名称或 ID 搜索",
+    "enterId": "手动输入应用 ID"
+  },
   "accent": {
     "label": "主题色",
     "names": {

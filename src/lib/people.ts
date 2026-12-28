@@ -20,14 +20,19 @@ export function onePerPool<T extends Pick<App, "poolId">>(apps: T[]): T[] {
   return apps.filter((a, i) => apps.findIndex((b) => b.poolId === a.poolId) === i);
 }
 
+// A pool can match the same user by both ID and sign-in identifier.
+export async function lookInPool(ask: Ask, app: string, query: string): Promise<User[]> {
+  const [one, others] = await Promise.all([uuid.test(query) ? ask.byID(app, query.toLowerCase()) : null, ask.bySignIn(app, query)]);
+  return one ? [one, ...others.filter((u) => u.userId !== one.userId)] : others;
+}
+
 // look finds users among those of some apps: by their ID, or by what they sign
 // in with. Apps that share their users are asked once.
 export async function look(ask: Ask, apps: App[], query: string): Promise<Found[]> {
   const typed = query.trim();
   const all = await Promise.all(
     onePerPool(apps).map(async (app) => {
-      const [one, others] = await Promise.all([uuid.test(typed) ? ask.byID(app.appId, typed.toLowerCase()) : null, ask.bySignIn(app.appId, typed)]);
-      return [...(one ? [one] : []), ...others].map((user) => ({ app, user }));
+      return (await lookInPool(ask, app.appId, typed)).map((user) => ({ app, user }));
     }),
   );
   return all.flat();

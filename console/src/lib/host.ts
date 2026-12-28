@@ -1,3 +1,4 @@
+import type { AppOption } from "./app-options";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { createContext, useContext, useEffect, useRef } from "react";
@@ -30,6 +31,7 @@ export interface Host {
   base: string;
   // app is the app picked in the host, empty for every app.
   app: string;
+  appDirectory?: { apps?: readonly AppOption[] };
   pickApp: (app: string) => void;
   // A console may reuse the access check once, for that exact read only.
   probe?: <T>(path: string) => Promise<T> | undefined;

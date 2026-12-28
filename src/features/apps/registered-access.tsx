@@ -1,0 +1,43 @@
+import { moreLink } from "@luminyra/console/overview";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { useApps } from "@/context/apps";
+import { useByName } from "@/context/services";
+import { useSession } from "@/context/session";
+import { EnrollmentControl } from "./enrollment-control";
+import { DeploymentAccess } from "./deployment-access";
+
+// Parley returns the intersection of registered tenants and operator delegation.
+function confirmedBy(who: unknown, app: string): boolean {
+  return !!who && typeof who === "object" && "apps" in who && Array.isArray(who.apps) && who.apps.includes(app);
+}
+
+export function ParleyAccess({ app }: { app: string }) {
+  const service = "parley";
+  const { t } = useTranslation();
+  const { config } = useSession();
+  const { pick } = useApps();
+  const shown = useByName(service);
+  const client = useQueryClient();
+  if (!config.services[service] || !app) return null;
+  const queryKey = ["who", service];
+  const probe = client.getQueryData<{ who?: unknown } | null>(queryKey);
+  const confirmed = shown?.standing === "open" && confirmedBy(probe?.who, app);
+  const pending = shown?.standing === "asking";
+  const apart = shown?.standing === "apart";
+  const prefix = "parleyAccess";
+  const to = "/parley";
+  return <DeploymentAccess id={service + "-app-access"} enrollment={<EnrollmentControl service={service} app={app} />}
+    title={t("services.parley.name")} confirmed={confirmed} error={shown?.error}
+    status={t(confirmed ? "deploymentApps.confirmed" : pending ? "common.loading" : "apps.unreadState")}
+    description={confirmed ? t(`${prefix}.available`) : !pending && !shown?.error && t(apart ? "deploymentApps.signIn" : `${prefix}.unknown`)}
+    actions={!pending && <>
+      {confirmed && <Link to={to as "/"} className={moreLink} onClick={() => pick(app)}>{t(`${prefix}.open`)}</Link>}
+      {apart ? <Link to={to as "/"} className={moreLink}>{t("services.signIn")}</Link> :
+        <button type="button" className={moreLink} onClick={() => void client.invalidateQueries({ queryKey, exact: true })}>{t("deploymentApps.check")}</button>}
+    </>}
+    instructionsTitle={t("deploymentApps.instructions")}
+    steps={[t(`${prefix}.register`, { app }), t(`${prefix}.authorize`, { app }), t(`${prefix}.verify`)]}
+  />;
+}

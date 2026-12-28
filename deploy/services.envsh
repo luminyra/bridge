@@ -72,6 +72,7 @@ service() {
     # sandbox command, file and preview APIs are not part of this console.
     allow=
     case "$name" in
+    parley) allow="$(cat "/etc/nginx/$name.routes")" ;;
     berth)
         allow="($(paste -sd '|' /etc/nginx/berth.routes))([?].*)?" ;;
     atoll) allow='GET:/api/atoll/v1/(templates|leases([?]active=true)?)|POST:/api/atoll/v1/leases(/[a-f0-9-]+/extend)?|DELETE:/api/atoll/v1/leases/[a-f0-9-]+' ;;
@@ -102,6 +103,7 @@ service mast /v1/ MAST
 service crate /v1/admin/ CRATE
 service murmur /v1/admin/ MURMUR
 service lark /v1/admin/ LARK
+service parley /v1/admin/ PARLEY
 service quay /v1/ QUAY
 service weir /weir/v1/ WEIR
 service coffer /v1/ COFFER

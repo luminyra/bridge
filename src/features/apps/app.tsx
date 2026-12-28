@@ -20,6 +20,7 @@ import { useByName, useWard } from "@/context/services";
 import { useSession } from "@/context/session";
 import { keepers } from "@/lib/keepers";
 
+import { ParleyAccess } from "./registered-access";
 import { Choose, type Job, SetUp } from "./set-up";
 import { tones } from "./standing";
 
@@ -63,6 +64,7 @@ export function AppPage() {
           {services.map((s) => <Row key={s.name} service={s} app={id} />)}
         </List>
       </Section>
+      {!own && <ParleyAccess app={id} />}
       {choosing && <Choose services={left} onClose={() => setChoosing(false)} onChoose={(services) => setJob({ app, close: false, services })} />}
       {job && <SetUp job={job} onClose={() => setJob(undefined)} />}
     </>

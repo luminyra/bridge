@@ -12,7 +12,7 @@ docker run -d --name "$net-echo" --network "$net" --network-alias echo node:24-a
   require("node:http").createServer((q, r) => q.resume().on("end", () => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`))).listen(8081)' >/dev/null
 sleep 1
 docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -e WARD_ISSUER=https://auth.example.com -e DECK_APP=app \
-    -e FLEET_SERVER=http://echo:8081 -e BERTH_SERVER=http://echo:8081 -e BERTH_APP=plugins \
+    -e PARLEY_SERVER=http://echo:8081 -e FLEET_SERVER=http://echo:8081 -e BERTH_SERVER=http://echo:8081 -e BERTH_APP=plugins \
     -e ATOLL_SERVER=http://echo:8081 -e ISLE_SERVER=http://echo:8081 \
     -e CREW_SERVER=http://echo:8081 -e TIDE_SERVER=http://echo:8081 -e TUG_SERVER=http://echo:8081 \
     -e TILL_SERVER=http://echo:8081/ -e WEIR_SERVER=http://echo:8081/base -e COFFER_SERVER=http://echo:8081 -e COFFER_APP=machines \
@@ -30,7 +30,18 @@ for name in atoll isle crew tide tug; do
     operations="$operations,\"$name\":{\"server\":\"/api/$name/\"}"
 done
 same "config.json" "$(curl -fsS "$web/config.json")" \
-    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","services":{"till":{"server":"/api/till/"},"weir":{"server":"/api/weir/","public_url":"https://models.example.com/relay"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"'}}'
+    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","services":{"till":{"server":"/api/till/"},"parley":{"server":"/api/parley/"},"weir":{"server":"/api/weir/","public_url":"https://models.example.com/relay"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"'}}'
+for path in operator 'enrollments?app_id=store-1' 'overview?app_id=store-1' 'sessions?app_id=store-1' 'sessions?app_id=store-1&kind=video&status=open&q=design+%26+%E4%BC%9A&before=01944000-0000-7000-8000-000000000001' 'sessions/01944000-0000-7000-8000-000000000001/presence?app_id=store-1' 'sessions/ab-cd/people?app_id=store-1&offset=20' 'users/ab-cd/sessions?app_id=store-1'; do
+    same "Parley $path" "$(curl -fsS "$web/api/parley/v1/admin/$path" -H 'Authorization: Bearer operator')" "GET /v1/admin/$path host=echo:8081 auth=Bearer operator origin=undefined cookie=undefined"
+done
+for method in POST DELETE; do
+    path='v1/admin/sessions/ab-cd/user-links?app_id=store-1'
+    same "Parley $method user link" "$(curl -fsS -X "$method" "$web/api/parley/$path")" "$method /$path host=echo:8081 auth=undefined origin=undefined cookie=undefined"
+done
+for op in 'GET v1/admin/sessions/ab-cd/user-links?app_id=x' 'PUT v1/admin/sessions/ab-cd/user-links?app_id=x' 'POST v1/admin/sessions/ab-cd/user-links?app_id=x&app_id=y' 'GET v1/admin/sessions/ab-cd/people?app_id=x&other=y' 'POST v1/admin/users/ab-cd/sessions?app_id=x' 'POST v1/admin/sessions?app_id=store-1' 'GET v1/admin/sessions?app_id=x&app_id=y' 'GET v1/admin/sessions?app_id=x&token=yes' 'GET v1/admin/sessions/bad/presence' 'POST v1/admin/operator' 'GET v1/admin/overview' 'GET v1/admin/overview?app_id=x&app_id=y' 'GET v1/backend/meetings' 'GET v1/guest/ticket'; do
+    same "Parley $op" "$(curl -s -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/parley/${op#* }")" 404
+done
+same "Parley enrollment" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/parley/v1/admin/enrollments")" 200
 for name in crew tide tug; do
     same "$name snapshot" "$(curl -fsS "$web/api/$name/api/$name")" "GET /api/$name host=echo:8081 auth=undefined origin=undefined cookie=undefined"
     same "$name is read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/$name/api/$name")" 404

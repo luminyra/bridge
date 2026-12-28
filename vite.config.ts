@@ -17,10 +17,14 @@ const guard: ProxyOptions["bypass"] = (req) => {
   const path = req.url?.split("?")[0] ?? "";
   if (path.includes("..") || !berth.test(`${req.method}:${path}`)) return false;
 };
+const parley = new RegExp(`^(?:${readFileSync(new URL("./deploy/parley.routes", import.meta.url), "utf8").trim()})$`);
+const guardParley: ProxyOptions["bypass"] = (req) => {
+  if (!parley.test(`${req.method}:${req.url}`)) return false;
+};
 const proxy = Object.fromEntries(
   names.flatMap((name) => {
     const target = process.env[`${name.toUpperCase()}_SERVER`];
-    return target ? [[`/api/${name}`, { target, changeOrigin: true, ...(name === "berth" && { bypass: guard }), rewrite: (path: string) => path.slice(`/api/${name}`.length) }]] : [];
+    return target ? [[`/api/${name}`, { target, changeOrigin: true, ...(name === "berth" && { bypass: guard }), ...(name === "parley" && { bypass: guardParley }), rewrite: (path: string) => path.slice(`/api/${name}`.length) }]] : [];
   }),
 );
 

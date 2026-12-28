@@ -1,5 +1,5 @@
 import type { Module } from "@luminyra/console/embed";
-import { Bell, Bot, Boxes, Container, CreditCard, Fingerprint, FolderOpen, GitBranch, KeyRound, type LucideIcon, MessagesSquare, Network, Newspaper, Puzzle, Route, Server, Sparkles, ToggleRight } from "lucide-react";
+import { Bell, Bot, Boxes, Container, CreditCard, Fingerprint, FolderOpen, GitBranch, KeyRound, type LucideIcon, MessagesSquare, Network, Newspaper, Puzzle, Route, Server, Sparkles, ToggleRight, Video } from "lucide-react";
 
 import { type Name, names, places } from "./places";
 
@@ -38,6 +38,7 @@ const known: Record<Name, Omit<Service, "name">> = {
   crate: { icon: FolderOpen, of: "app", load: load("crate") },
   murmur: { icon: Newspaper, of: "app", load: load("murmur") },
   lark: { icon: MessagesSquare, of: "app", load: load("lark") },
+  parley: { icon: Video, of: "app", load: load("parley") },
   quay: { icon: Route, of: "platform", load: load("quay") },
   weir: { icon: Sparkles, of: "platform", load: load("weir") },
   // Who manages nothing in one organization may in another, which its console

@@ -28,7 +28,7 @@ const photo = `${buyer}/US55LK2KEJNJ5RX4BIRQNG5BLL`;
 const call = "01a2a202-8db2-72e1-b280-002527dff671";
 const [bookstore, harbor] = ["01a2a202-0000-7000-8000-000000000001", "01a2a202-0000-7000-8000-000000000002"];
 const operations = ["atoll", "isle", "crew", "tide", "tug"];
-const names = ["ward", "bell", "till", "mast", "crate", "murmur", "lark", "quay", "weir", "coffer", "fleet", "berth", ...operations];
+const names = ["ward", "bell", "till", "mast", "crate", "murmur", "lark", "parley", "quay", "weir", "coffer", "fleet", "berth", ...operations];
 const pages = [
   "",
   "services",
@@ -50,6 +50,7 @@ const pages = [
   ...["", "/routes", "/routes/weir-models", "/draft", "/revisions/6", "/gateways", "/audit"].map((p) => `quay${p}`),
   ...["", "/usage?by=member", "/providers/anthropic", "/routes/sonnet", "/members", "/keys", "/applications/app-reader", "/mcp", "/audit", "/me"].map((p) => `weir${p}`),
   ...["", `/approvals/${call}`, "/credentials", "/grants", "/invocations", "/audit"].map((p) => `coffer${p}`),
+  "parley",
   "fleet",
   ...["", "/installs", "/approvals", "/sources", "/reviews", "/policies", "/audit"].map((p) => `berth${p}`),
   ...operations,
@@ -143,7 +144,7 @@ for (const look of looks) {
   describe(`${look.locale} ${look.colorScheme} ${look.viewport.width}`, { concurrency: 3 }, () => {
     for (const address of pages) {
       test(`/${address}`, async () => {
-        const opened = await open(address, look);
+        const opened = await open(address, look, "", address === "parley" ? shop : "");
         await opened.page.waitForLoadState("networkidle");
         await sound(opened);
         await opened.close();
@@ -1287,4 +1288,144 @@ describe("session boundaries", { concurrency: 2 }, () => {
     await main.getByRole("alert").waitFor({ state: "detached" });
     await main.getByRole("heading", { name: "Local services" }).waitFor();
   });
+});
+
+test("parley selects an app, refreshes its meetings and clears them when access changes", async (t) => {
+  const { page, problems, close } = await open("services");
+  t.after(close);
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: /Audio, video and meetings parley/i }).click();
+  await page.waitForURL(u => u.hash === "#/parley");
+  await main.getByRole("button", { name: "Choose an app", exact: true }).click();
+  await page.getByRole("combobox", { name: "Search by app name or ID" }).fill("8d43");
+  await page.getByRole("option", { name: /山隅书店/ }).click();
+  await main.getByText("Editorial review", { exact: true }).waitFor();
+  const fetched = page.waitForRequest((r) => r.url().includes("/api/parley/v1/admin/overview?"));
+  await main.getByRole("button", { name: "Refresh", exact: true }).click();
+  assert.equal(new URL((await fetched).url()).searchParams.get("app_id"), shop);
+  await page.getByRole("button", { name: /Pick another/ }).click();
+  await page.getByText("Fieldnotes", { exact: true }).click();
+  await main.getByText("You do not have access to rooms for this app. Choose another app.").waitFor();
+  assert.equal(await main.getByText("Editorial review", { exact: true }).count(), 0);
+  await page.waitForLoadState("networkidle");
+  const tenants = await page.evaluate(() => performance.getEntriesByType("resource").map(e => new URL(e.name)).filter(u => u.pathname.endsWith("/parley/v1/admin/overview")).map(u => u.searchParams.get("app_id")));
+  assert.deepEqual([...new Set(tenants)], [shop]);
+  assert.deepEqual(problems, []);
+});
+
+test("parley shows an empty meeting list for an authorized app", async (t) => {
+  const { page, problems, close } = await open("parley", {}, "parley-empty", shop);
+  t.after(close);
+  await page.getByRole("main").getByText("No rooms yet.", { exact: true }).waitFor();
+  await sound({ page, problems });
+});
+
+test("parley pages through history, filters rooms and inspects published tracks", async t => {
+  const { page, problems, close } = await open("parley", {}, "", shop);
+  t.after(close);
+  const main = page.getByRole("main");
+  const button = (name: string) => main.getByRole("button", { name, exact: true });
+  const search = main.getByRole("searchbox", { name: "Room title or ID" });
+  await button("Editorial review").click();
+  const detail = page.getByRole("dialog");
+  await detail.getByText("editor", { exact: true }).waitFor();
+  for (const text of ["Microphone", "Camera", "Screen share", "No published tracks"]) await detail.getByText(text, {exact: true}).waitFor();
+  await detail.getByText("Camera from editor · Transport connected · First media in 315 ms (TURN relay)").waitFor();
+  await detail.getByText("Microphone from editor · Transport not connected · No decoding report from receiver").waitFor();
+  await page.route("**/presence?*", r => r.fulfill({ status: 503, json: { code: "PARLEY_UNAVAILABLE" } }));
+  await detail.getByRole("button", { name: "Refresh activity" }).click();
+  await detail.getByRole("alert").getByText("Media activity could not be verified.").waitFor();
+  await detail.getByText(/2 connections · Sampled/).waitFor();
+  await page.unroute("**/presence?*");
+  await page.route("**/presence?*", r => r.fulfill({ status: 403, json: {} }));
+  await detail.getByRole("button", { name: "Refresh activity" }).click();
+  await detail.getByRole("alert").getByText("This room is no longer available to this account.").waitFor();
+  assert.equal(await detail.getByText("editor", {exact: true}).count(), 0);
+  await page.unroute("**/presence?*");
+  await page.route("**/presence?*", r => r.fulfill({ status: 503, json: {} }));
+  await detail.getByRole("button", { name: "Refresh activity" }).click();
+  await detail.getByRole("button", { name: "Refresh activity", disabled: false }).waitFor();
+  assert.equal(await detail.getByText("editor", {exact: true}).count(), 0);
+  await page.keyboard.press("Escape");
+  await page.unroute("**/presence?*");
+  await button("Next").click();
+  await main.getByText("Page 2", { exact: true }).waitFor();
+  await button("Archive 21").waitFor();
+  await button("Previous").click();
+  await button("Editorial review").waitFor();
+  await search.fill("archive 23");
+  await search.press("Enter");
+  await button("Archive 23").click();
+  await detail.getByText("Media activity is available only for open rooms.").waitFor();
+  assert.equal(await detail.getByRole("button", { name: "Refresh activity" }).count(), 0);
+  await page.keyboard.press("Escape");
+  await button("Clear filters").click();
+  await main.getByRole("combobox", { name: "Room type" }).click();
+  await page.getByRole("option", { name: "Guest voice call" }).click();
+  await main.getByRole("combobox", { name: "Room status" }).click();
+  await page.getByRole("option", { name: "Open", exact: true }).click();
+  await button("Reader hotline").click();
+  await detail.getByText("Track information unavailable").waitFor();
+  await page.keyboard.press("Escape");
+  await search.fill("no matching title");
+  await search.press("Enter");
+  await main.getByText("No rooms match these filters.").waitFor();
+  await button("Clear filters").click();
+  await button("Audio rehearsal").click();
+  await detail.getByText("No active media room on the RTC node.").waitFor();
+  await page.keyboard.press("Escape");
+  await sound({page, problems});
+});
+
+test("parley keeps room details usable on a Chinese phone layout", async t => {
+  const { page, problems, close } = await open("parley", looks[2], "", shop);
+  t.after(close);
+  const trigger = page.getByRole("button", { name: "Editorial review", exact: true });
+  await page.getByRole("heading", { name: "音视频与会议", exact: true, level: 1 }).waitFor();
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("屏幕共享", { exact: true }).waitFor();
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.deepEqual(await audit(page), []);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  await page.waitForFunction(() => document.activeElement?.textContent === "Editorial review");
+  assert.deepEqual(problems, []);
+});
+
+
+test("parley links a room identity to an app user and removes it from the profile", async t => {
+  const { page, problems, close } = await open("parley", {}, "", shop);
+  t.after(close);
+  let roomLists = 0;
+  page.on("request", req => {
+    if (req.method() === "GET" && new URL(req.url()).pathname === "/api/parley/v1/admin/sessions") roomLists++;
+  });
+  await page.getByRole("button", {name:"Editorial review", exact:true}).click();
+  const detail = page.getByRole("dialog");
+  await detail.getByRole("button", {name:"Link user", exact:true}).click();
+  await detail.getByRole("textbox").fill(buyer);
+  await detail.getByRole("button", {name:"Find user"}).click();
+  const listsBeforeLink = roomLists;
+  await detail.getByRole("button", {name:"Confirm link"}).click();
+  await detail.getByRole("link", {name:"View user profile"}).click();
+  assert.equal(roomLists, listsBeforeLink, "linking a user does not refetch the general room list");
+  await page.waitForURL(u => u.hash === "#/people/" + shop + "/" + buyer);
+  const rooms = page.getByRole("region", {name:"Linked rooms", exact:true});
+  await rooms.getByRole("button", {name:"Editorial review"}).waitFor();
+  assert.equal(await rooms.getByRole("listitem").count(), 1);
+  await rooms.getByRole("button", {name:"Editorial review"}).click();
+  await detail.getByRole("button", {name:"Unlink user"}).click();
+  await detail.getByRole("button", {name:"Confirm unlink"}).click();
+  await rooms.getByText("No rooms are linked to this user yet.").waitFor();
+  assert.deepEqual(problems, []);
+});
+
+test("parley read-only operators can inspect identities without modifying links", async t => {
+  const { page, close } = await open("parley", {}, "parley-viewer", shop);
+  t.after(close);
+  await page.getByRole("button", {name:"Editorial review", exact:true}).click();
+  const people = page.getByRole("region", {name:"Linked users"});
+  await people.getByText("owner-0001").waitFor();
+  assert.equal(await people.getByRole("button").count(), 0);
 });

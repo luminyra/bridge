@@ -3,6 +3,7 @@ import path from "node:path";
 import { type Connect, type Plugin, runnerImport } from "vite";
 
 import type { Name } from "../src/places.ts";
+import { parley } from "./parley.ts";
 import { berth } from "./berth.ts";
 import { fleet } from "./fleet.ts";
 import { sandbox } from "./sandbox.ts";
@@ -73,6 +74,7 @@ export async function mock(): Promise<Plugin> {
   }
   apis.set("fleet", fleet());
   apis.set("berth", berth());
+  apis.set("parley", parley());
   const boxes = sandbox();
   const jobs = scheduler();
   const operations = new Map<string, Handle>([["atoll", boxes], ["isle", boxes], ["crew", jobs], ["tide", jobs], ["tug", tug()]]);

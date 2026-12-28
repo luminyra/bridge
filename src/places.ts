@@ -14,6 +14,7 @@ export const places = {
   crate: { under: "/v1/admin/", who: "/v1/admin/operator" },
   murmur: { under: "/v1/admin/", who: "/v1/admin/operator" },
   lark: { under: "/v1/admin/", who: "/v1/admin/operator" },
+  parley: { under: "/v1/admin/", who: "/v1/admin/operator" },
   quay: { under: "/v1/", who: "/v1/me" },
   weir: { under: "/weir/v1/", who: "/weir/v1/me" },
   coffer: { under: "/v1/", who: "/v1/me", apart: true },

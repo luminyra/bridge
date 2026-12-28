@@ -14,6 +14,7 @@ const groupOf: Record<Name, (typeof order)[number]> = {
   crate: "apps",
   murmur: "apps",
   lark: "apps",
+  parley: "apps",
   quay: "traffic",
   weir: "ai",
   fleet: "ai",

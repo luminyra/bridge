@@ -18,7 +18,7 @@ test("the rail and command menu list every service once, grouped by purpose", ()
   const groups = serviceGroups(names.map((name) => ({ name })));
   assert.deepEqual(groups.map(({ group, services }) => [group, services.map((s) => s.name)]), [
     ["security", ["ward", "coffer"]],
-    ["apps", ["bell", "till", "mast", "crate", "murmur", "lark"]],
+    ["apps", ["bell", "till", "mast", "crate", "murmur", "lark", "parley"]],
     ["traffic", ["quay"]],
     ["ai", ["weir", "fleet", "berth"]],
     ["operations", ["atoll", "isle", "crew", "tide", "tug"]],

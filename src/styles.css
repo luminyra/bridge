@@ -18,6 +18,7 @@
 @import "../modules/berth/src/embed.css";
 
 @source "./";
+@source "../modules/parley/src";
 
 /* Keep the last entry clear of the pinned operations group on short screens. */
 .deck-rail {

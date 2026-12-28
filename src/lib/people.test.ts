@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Ask, look, nameOf, onePerPool } from "./people.ts";
+import { type Ask, look, lookInPool, nameOf, onePerPool } from "./people.ts";
 import type { App, User } from "./ward-api.ts";
 
 const id = "01a2a202-8db2-72e1-b280-002527dc3780";
@@ -37,4 +37,12 @@ test("an ID is looked up as one, in any case, beside what somebody signs in with
 test("a user is called by what there is", () => {
   assert.equal(nameOf(none), "01a2a202");
   assert.equal(nameOf({ ...none, email: "ada@example.com", username: "ada" }), "ada");
+});
+
+test("an ID is looked up both ways and matching the same user returns one row", async () => {
+  const { ask, asked } = ward();
+  assert.deepEqual(await lookInPool(ask, "a", id.toUpperCase()), [ada]);
+  assert.deepEqual(asked, [`a id ${id}`, `a ${id.toUpperCase()}`]);
+  assert.deepEqual(await lookInPool({ ...ask, bySignIn: async () => [ada] }, "a", id), [ada]);
+  await assert.rejects(lookInPool({ ...ask, bySignIn: () => Promise.reject(new Error("away")) }, "a", id), /away/);
 });

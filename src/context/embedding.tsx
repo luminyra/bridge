@@ -16,13 +16,13 @@ export const PanelContext = createContext<HTMLElement | null>(null);
 // Embedding is what deck offers a service's console that it draws.
 export function Embedding({ name, children }: { name: Name; children: ReactNode }) {
   const { config, signOut } = useSession();
-  const { app, pick } = useApps();
+  const { app, pick, list } = useApps();
   const cache = useQueryClient();
   const services = useServices();
   const panel = useContext(PanelContext);
   const rows = useRows();
   const host = useMemo<Host>(() => ({
-    history, base: `/${name}`, app, pickApp: pick, panel, rows, signOut,
+    history, base: `/${name}`, app, pickApp: pick, appDirectory: { apps: list }, panel, rows, signOut,
     recentScope: () => {
       const session = sessionOf(config, name);
       const { iss, sub, aud } = session.claims();
@@ -30,6 +30,6 @@ export function Embedding({ name, children }: { name: Name; children: ReactNode 
     },
     probe: <T,>(path: string) => takeProbe<T>(cache, name, path),
     canOpen: (target) => services.some((s) => s.name === target && s.standing === "open"),
-  }), [config, name, app, pick, panel, rows, signOut, cache, services]);
+  }), [config, name, app, pick, list, panel, rows, signOut, cache, services]);
   return <HostContext value={host}>{children}</HostContext>;
 }

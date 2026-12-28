@@ -1,4 +1,9 @@
 {
+  "appLookup": {
+    "choose": "Choose an app",
+    "search": "Search by app name or ID",
+    "enterId": "Enter an app ID"
+  },
   "accent": {
     "label": "Theme color",
     "names": {

@@ -18,6 +18,6 @@ RUN pnpm build
 FROM nginx:1.29-alpine
 COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY deploy/proxy.conf /etc/nginx/deck-proxy.conf
-COPY deploy/berth.routes /etc/nginx/berth.routes
+COPY deploy/berth.routes deploy/parley.routes /etc/nginx/
 COPY deploy/services.envsh /docker-entrypoint.d/10-deck-services.envsh
 COPY --from=build /src/dist /usr/share/nginx/html
