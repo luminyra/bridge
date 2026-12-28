@@ -1,3 +1,4 @@
+import { optionIcon } from "@luminyra/console/option-icons";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { columns } from "@luminyra/console/lib/table";
 import { Section } from "@luminyra/console/section";
@@ -6,7 +7,7 @@ import { Badge } from "@luminyra/console/ui/badge";
 import { Button } from "@luminyra/console/ui/button";
 import { Clip, Hint, When } from "@luminyra/console/when";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { Ban, Boxes, CircleCheck, CircleDashed, CircleHelp, CircleX, Gauge, RefreshCw, Server, ServerOff, ShieldX, TimerOff, TriangleAlert, Wrench } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -82,8 +83,8 @@ export function CallLog({ servers }: { servers: MCPServer[] }) {
       title={t("mcp.calls")}
       action={
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <SelectDropdown size="sm" className="w-40" aria-label={t("mcp.server")} items={[{ value: "", label: t("mcp.allServers") }, ...servers.map((s) => ({ value: s.name, label: s.name }))]} value={server} onChange={setServer} />
-          <SelectDropdown size="sm" className="w-44" aria-label={t("mcp.outcome")} items={[{ value: "", label: t("mcp.allOutcomes") }, ...mcpOutcomes.map((o) => ({ value: o, label: t(`mcp.outcomes.${o}`) }))]} value={outcome} onChange={setOutcome} />
+          <SelectDropdown size="sm" className="w-40" aria-label={t("mcp.server")} items={[{ value: "", icon: <Boxes />, label: t("mcp.allServers") }, ...servers.map((s) => ({ value: s.name, icon: <Server />, label: s.name }))]} value={server} onChange={setServer} />
+          <SelectDropdown size="sm" className="w-44" aria-label={t("mcp.outcome")} items={[{ value: "", icon: <CircleDashed />, label: t("mcp.allOutcomes") }, ...mcpOutcomes.map((o) => ({ value: o, icon: optionIcon({ ok: CircleCheck, tool_error: Wrench, unknown_tool: CircleHelp, invalid: TriangleAlert, rate_limited: Gauge, content_blocked: ShieldX, upstream_error: ServerOff, timeout: TimerOff, canceled: Ban, error: CircleX }[o]), label: t(`mcp.outcomes.${o}`) }))]} value={outcome} onChange={setOutcome} />
           <Button variant="outline" size="sm" className="h-8" onClick={() => log.refetch()} disabled={log.isFetching}>
             <RefreshCw data-icon="inline-start" className={log.isFetching ? "animate-spin" : undefined} />
             {t("common.refresh")}

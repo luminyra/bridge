@@ -1,3 +1,4 @@
+import { Globe, Pencil, Settings2 } from "lucide-react";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Input } from "@luminyra/console/ui/input";
 import { useQuery } from "@tanstack/react-query";
@@ -30,9 +31,9 @@ export function ProxyPicker({ id, value, onChange, invalid }: { id?: string; val
   const proxies = useQuery(proxiesQuery);
   const [mode, setMode] = [value.id || (value.url ? own : env), (m: string) => onChange(m === env ? { id: "", url: "" } : m === own ? { id: "", url: value.url } : { id: m, url: "" })];
   const items = [
-    { value: env, label: t("proxies.environment") },
-    ...(proxies.data ?? []).map((p) => ({ value: p.id, label: p.name, detail: p.check ? (p.check.ok ? `${p.check.latency_ms} ms${p.check.country ? ` · ${p.check.country}` : ""}` : t("proxies.down")) : new URL(p.url).host })),
-    { value: own, label: t("proxies.custom") },
+    { value: env, icon: <Settings2 />, label: t("proxies.environment") },
+    ...(proxies.data ?? []).map((p) => ({ value: p.id, icon: <Globe />, label: p.name, detail: p.check ? (p.check.ok ? `${p.check.latency_ms} ms${p.check.country ? ` · ${p.check.country}` : ""}` : t("proxies.down")) : new URL(p.url).host })),
+    { value: own, icon: <Pencil />, label: t("proxies.custom") },
   ];
   return (
     <div className="flex flex-col gap-2">

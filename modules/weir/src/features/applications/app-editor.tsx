@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AppReferenceInput, useWardLinkApps } from "@luminyra/console/app-lookup";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
@@ -27,13 +28,20 @@ const appValues = (a?: Application): AppValues => ({ name: a?.name ?? "", allowe
 
 // AppEditor adds an application, or edits one's name, the models and
 // providers it grants and its concurrency limit.
-export function AppEditor({ editing, onClose }: { editing: Application | "new" | null; onClose: () => void }) {
+export function AppEditor({ editing, onClose, initialWardApp }: { editing: Application | "new" | null; onClose: () => void; initialWardApp?: { id: string; name: string } }) {
   const { t } = useTranslation();
   const { ward } = useSession();
+  const issuer = (editing && editing !== "new" && editing.ward_app_id ? editing.ward_issuer : undefined) || ward?.issuer;
+  const choices = useWardLinkApps(issuer, initialWardApp?.id);
   const providers = useQuery(providersQuery);
   const routes = useQuery(routesQuery);
   const form = useForm({ resolver: zodResolver(appSchema), defaultValues: appValues() });
-  useResetOn(editing, (e) => e && form.reset(appValues(e === "new" ? undefined : e)));
+  useResetOn(editing, e => {
+    if (!e) return;
+    const values = appValues(e === "new" ? undefined : e);
+    if (e === "new" && initialWardApp) Object.assign(values, { name: initialWardApp.name, ward_app_id: issuer && choices.initial === initialWardApp.id ? initialWardApp.id : "", allowed: "", allowed_providers: [] });
+    form.reset(values);
+  });
   const chosen = useWatch({ control: form.control, name: "allowed_providers" });
   const providerNames = new Map((providers.data ?? []).map((p) => [p.id, p.name]));
   // Providers granted but since deleted stay listed, so they can be taken away.
@@ -47,7 +55,7 @@ export function AppEditor({ editing, onClose }: { editing: Application | "new" |
       onSubmit={(v) => {
         const linked = editing === "new" ? "" : (editing?.ward_app_id ?? "");
         // weir asks ward about a link that is sent, so only a changed one is.
-        const link = v.ward_app_id === linked ? {} : { ward_app_id: v.ward_app_id, ward_issuer: v.ward_app_id ? (ward?.issuer ?? "") : "" };
+        const link = v.ward_app_id === linked ? {} : { ward_app_id: v.ward_app_id, ward_issuer: v.ward_app_id ? (issuer ?? "") : "" };
         const body = { name: v.name, allowed: v.allowed, allowed_providers: v.allowed_providers, max_concurrency: v.max_concurrency ?? 0, safety_policy: v.safety_policy || null, durable_usage: v.durable_usage, ...link };
         return editing === "new" || !editing ? api.post("/weir/v1/admin/apps", body) : api.patch(`/weir/v1/admin/apps/${enc(editing.id)}`, body);
       }}
@@ -92,6 +100,11 @@ export function AppEditor({ editing, onClose }: { editing: Application | "new" |
           );
         }}
       </FormField>
+      {(ward || (editing && editing !== "new" && editing.ward_app_id)) && (
+        <FormField control={form.control} name="ward_app_id" label={t("applications.wardApp")} description={t("applications.wardAppHint")}>
+          {(field) => <AppReferenceInput {...field} choices={choices} />}
+        </FormField>
+      )}
       <Advanced invalid={!!form.formState.errors.max_concurrency}>
         <FormField control={form.control} name="max_concurrency" label={t("common.concurrencyLimit")} description={t("applications.concurrencyHint")}>
           {(field) => <Input {...field} inputMode="numeric" placeholder={t("common.unlimited")} />}
@@ -109,11 +122,7 @@ export function AppEditor({ editing, onClose }: { editing: Application | "new" |
             </Field>
           )}
         </FormField>
-        {(ward || (editing && editing !== "new" && editing.ward_app_id)) && (
-          <FormField control={form.control} name="ward_app_id" label={t("applications.wardApp")} description={t("applications.wardAppHint")}>
-            {(field) => <Input {...field} className="font-mono" spellCheck={false} />}
-          </FormField>
-        )}
+
       </Advanced>
     </FormDialog>
   );

@@ -17,7 +17,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { Label } from "@luminyra/console/ui/label";
 import { Switch } from "@luminyra/console/ui/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { PlugZap, Plus, Trash2, TriangleAlert, Wrench } from "lucide-react";
+import { Lock, PlugZap, Plus, RefreshCw, Trash2, TriangleAlert, Wrench } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -235,8 +235,8 @@ function ServerEditor({ form, server, onClose }: { form: Form; server: MCPServer
             value={credentials}
             onChange={(v) => form.setValue("credentials", v)}
             items={[
-              { value: "keep", label: t("mcp.keep") },
-              { value: "replace", label: t("mcp.replace") },
+              { value: "keep", icon: <Lock />, label: t("mcp.keep") },
+              { value: "replace", icon: <RefreshCw />, label: t("mcp.replace") },
             ]}
           />
         )}

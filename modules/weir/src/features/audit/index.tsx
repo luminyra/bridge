@@ -1,3 +1,5 @@
+import { actionIcon } from "@luminyra/console/option-icons";
+import { Boxes, History, UserRound } from "lucide-react";
 import { ComboboxDropdown } from "@luminyra/console/combobox-dropdown";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { FilterField, Filters, PickFilter, RangeFilter } from "@luminyra/console/filters";
@@ -59,8 +61,8 @@ export function Audit() {
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
           <ActorFilter value={search.actor} onChange={set("actor")} />
-          <PickFilter label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, label: label("audit.actions", a) }))} onChange={set("action")} />
-          <PickFilter label={t("audit.resource")} value={search.resource} items={resources.map((r) => ({ value: r, label: label("audit.resources", r) }))} onChange={set("resource")} />
+          <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, icon: actionIcon(a), label: label("audit.actions", a) }))} onChange={set("action")} />
+          <PickFilter icon={<Boxes />} label={t("audit.resource")} value={search.resource} items={resources.map((r) => ({ value: r, label: label("audit.resources", r) }))} onChange={set("resource")} />
           <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
         </Filters>
         <DataTable
@@ -87,7 +89,7 @@ function ActorFilter({ value, onChange }: { value: string | undefined; onChange:
   if (value && !items.some((o) => o.value === value)) items.push({ value, label: value });
   return (
     <FilterField id={id} label={t("audit.actor")}>
-      <ComboboxDropdown id={id} className="h-8 sm:w-44" placeholder={t("filters.anyOf", { name: t("audit.actor") })} items={items} value={value ?? ""} onChange={(v) => onChange(v || undefined)} />
+      <ComboboxDropdown icon={<UserRound />} id={id} className="h-8 sm:w-44" placeholder={t("filters.anyOf", { name: t("audit.actor") })} items={items} value={value ?? ""} onChange={(v) => onChange(v || undefined)} />
     </FilterField>
   );
 }

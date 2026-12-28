@@ -1,12 +1,16 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { type IncomingMessage, request, type ServerResponse } from "node:http";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
 import type { Connect, Plugin } from "vite";
+import { cofferConsole, internalLab } from "../../../look/app-ids.ts";
+
+import { validPicture, validPictureTemplate } from "../src/lib/profile.ts";
 
 // mock answers as ward does, with made-up data, for looking at the console
-// without a ward. Changes are accepted and forgotten. The login pages are
+// without a ward. New apps and their icons last for the preview session. The login pages are
 // ward's real ones, which login.go serves; without Go, signing in is a page
 // with one button. The cookie "look" shows the console's other states: empty,
 // error, slow or denied. deck's preview answers with api and open alone, and
@@ -18,7 +22,7 @@ const uid = (n: number) => `01a2a202-8db2-72e1-b280-${(0x2527dc3780 + n * 7919).
 const consoleApp = "77617264-0000-8000-8000-636f6e736f6c";
 
 const app = (appId: string, name: string, days: number, rest: object) => ({
-  appId, name, createTime: at(days), allowedOrigins: [], verifyEmailUrl: "", resetPasswordUrl: "", changeEmailUrl: "", poolId: appId, iconUrl: "", signUp: ["email"], signIn: ["password"],
+  appId, name, pictureUrl: "", createTime: at(days), allowedOrigins: [], verifyEmailUrl: "", resetPasswordUrl: "", changeEmailUrl: "", poolId: appId, iconUrl: "", signUp: ["email"], signIn: ["password"],
   passkeyRpId: "", passkeyOrigins: [], redirectUris: ["https://app.example.com/callback"], postLogoutRedirectUris: [], identityProviders: [], ...rest,
 });
 const provider = (id: string, name: string) => ({ id, name, issuer: `https://${id}.example.com`, clientId: "ward", kind: "oidc" });
@@ -28,15 +32,29 @@ const apps = [
   app("01a2a202-8d51-76f5-a2d8-edf9261bb394", "Fieldnotes", 198, { poolId: shop }),
   app("01a2a202-8d5b-7f81-9894-74224bdb64fe", "拾光影像工作室", 164, { signUp: ["email", "phone"], signIn: ["password", "code"], passkeyRpId: "studio.example.com" }),
   app("01a2a202-8d60-7a76-a67e-cdc8c056fd12", "Harbor Logistics Partner Portal", 97, { signUp: [], signIn: ["code"], redirectUris: ["http://portal.harbor.example/callback"] }),
-  app("01a2a202-8d65-7045-88f4-0e773daed076", "内部实验台", 41, { redirectUris: [] }),
+  app(internalLab, "内部实验台", 41, { redirectUris: [] }),
   app(consoleApp, "ward", 230, { signUp: [], redirectUris: ["http://localhost/"] }),
+  app(cofferConsole, "Coffer", 45, { poolId: consoleApp, signUp: [], redirectUris: ["http://localhost/"] }),
 ];
+
+// The Weir fixture checks links against this same directory, including newly created apps.
+export const hasWardApp = (id: string) => apps.some((a) => a.appId === id);
 
 // The shop's icon is login.go's, or drawn here without it, which any digest
 // leads to; that of the second app cannot be had.
 const drawn = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f766e"/><path d="M12 20l18 5v24l-18-5zM52 20l-18 5v24l18-5z" fill="#fff"/></svg>';
 const icon = (origin: string, id: string) => `${origin}/oauth2/apps/${id}/icon/${"0".repeat(32)}/128.png`;
-const iconic = (origin: string) => apps.map((a, i) => (i < 2 ? { ...a, iconUrl: icon(origin, a.appId) } : a));
+const images = new Map<string, { bytes: Buffer; type: string; version: string } | null>();
+export function restoreAppIcon(id: string) {
+  images.delete(id);
+}
+
+const profile = (origin: string, a: (typeof apps)[number], i: number) => {
+  const image = images.get(a.appId);
+  if (image !== undefined) return { ...a, iconUrl: image ? origin + "/oauth2/apps/" + a.appId + "/icon/" + image.version + "/128.png" : "" };
+  return i < 2 ? { ...a, iconUrl: icon(origin, a.appId) } : a;
+};
+const iconic = (origin: string) => apps.map((a, i) => profile(origin, a, i));
 
 const people: [string, string, string, string, number, boolean?, boolean?][] = [
   ["周砚秋", "yanqiu.zhou@example.com", "zhouyanqiu", "+8613800138001", 288],
@@ -57,7 +75,7 @@ const people: [string, string, string, string, number, boolean?, boolean?][] = [
   ["Lukas Brandt", "lukas@example.org", "", "", 1],
 ];
 const users = people.map(([displayName, email, username, phone, days, disabled = false, unverified = false], i) => ({
-  userId: uid(i), displayName, email, emailVerified: !!email && !unverified, username, phone, phoneVerified: !!phone, disabled, createTime: at(days, 3.2),
+  userId: uid(i), displayName, picture: "", email, emailVerified: !!email && !unverified, username, phone, phoneVerified: !!phone, disabled, createTime: at(days, 3.2),
 }));
 // The first two apps share the users above; the next two have a few of their own.
 // The operator is in the console's app, and in deck's, which is not listed.
@@ -70,8 +88,9 @@ const others: Record<string, typeof users> = {
 };
 const usersOf = (appId: string) => {
   const of = apps.find((a) => a.appId === appId);
-  if (!of || appId === consoleApp) return [me];
-  return of.poolId === shop ? users : (others[appId] ?? []);
+  if (!of) return [me];
+  if (of.poolId === consoleApp) return (others[consoleApp] ??= [me]);
+  return of.poolId === shop ? users : (others[of.poolId] ??= []);
 };
 const me = { ...users[0], userId: uid(99), displayName: "林夏", email: "linxia@example.com", username: "linxia", phone: "" };
 
@@ -135,14 +154,12 @@ const organizations = [
 
 // made answers a change with what ward would have made.
 function made(p: string): unknown {
-  if (p.endsWith("/secretKeys") || p.endsWith("/webhooks") || p.endsWith(":rotateSecret")) return { secret: "look_" + "x7QaV2".repeat(6) };
+  if (p.endsWith("/webhooks") || p.endsWith(":rotateSecret")) return { secret: "look_" + "x7QaV2".repeat(6) };
   if (p.endsWith(":createEnrollmentCode")) return { code: "LOOK-7F3K-Q2ZD", expireTime: at(-1) };
   if (p === "/me:enrollTotp") return { secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://totp/ward:linxia?secret=JBSWY3DPEHPK3PXP&issuer=ward" };
   if (p === "/me:confirmTotp" || p === "/me:createRecoveryCodes") return { codes: Array.from({ length: 8 }, (_, i) => `look-${(i * 7919 + 40961).toString(36)}-${(i * 104729 + 70001).toString(36)}`) };
-  if (p === "/apps") return apps[0];
   if (p === "/organizations") return organizations[0];
   if (p === "/machines") return allMachines[0];
-  if (p.endsWith("/users")) return users[0];
   return {};
 }
 
@@ -240,6 +257,12 @@ const originOf = (req: IncomingMessage) => `${req.headers["x-forwarded-proto"] =
 export const open: Connect.NextHandleFunction = (req, res, next) => {
   const url = new URL(req.url ?? "/", originOf(req));
   if (url.pathname === "/oauth2/apps") return json(res, { apps: iconic(url.origin).filter((a) => url.searchParams.getAll("app_id").includes(a.appId)).map((a) => ({ app_id: a.appId, name: a.name, icon_url: a.iconUrl })) });
+  const [, id, version] = /^\/oauth2\/apps\/([^/]+)\/icon\/([^/]+)\/(?:64|128|256)\.png$/.exec(url.pathname) ?? [];
+  if (id && images.has(id)) {
+    const image = images.get(id);
+    if (!image || image.version !== version) return void res.writeHead(404).end();
+    return void res.writeHead(200, { "Content-Type": image.type, "X-Content-Type-Options": "nosniff" }).end(image.bytes);
+  }
   if (url.pathname.startsWith(`/oauth2/apps/${shop}/icon/`)) return void res.writeHead(200, { "Content-Type": "image/svg+xml" }).end(drawn);
   if (url.pathname.startsWith("/oauth2/apps/")) return void res.writeHead(404).end();
   next();
@@ -247,7 +270,7 @@ export const open: Connect.NextHandleFunction = (req, res, next) => {
 
 // api is ward's admin API alone. A state other than the usual is in the
 // address, as /look-error/v1/apps.
-export const api: Connect.NextHandleFunction = (req, res, next) => {
+export const api: Connect.NextHandleFunction = async (req, res, next) => {
   const url = new URL(req.url ?? "/", originOf(req));
   const [, state, rest] = /^(?:\/look-(\w+))?(\/v1\/.*)$/.exec(url.pathname) ?? [];
   if (!rest) return next();
@@ -257,6 +280,82 @@ export const api: Connect.NextHandleFunction = (req, res, next) => {
   if (state === "slow" && !starts) return;
   if (state === "denied") return json(res, { title: "Forbidden", status: 403, detail: "This account may not administer ward." }, 403);
   if (state === "error" && !starts) return json(res, { title: "Internal Server Error", status: 500, detail: "The database does not answer. Try again in a moment." }, 500);
+  const user = /^\/v1\/apps\/([^/:]+)\/users(?:\/([^/:]+):update)?$/.exec(rest);
+  const template = /^\/v1\/apps\/([^/:]+):setPictureURL$/.exec(rest);
+  if (req.method === "POST" && (user || template)) {
+    const of = apps.find((a) => a.appId === (user ?? template)![1]);
+    if (!of) return json(res, { detail: "Unknown app" }, 404);
+    let body = "";
+    for await (const chunk of req) {
+      body += chunk;
+      if (body.length > 64 * 1024) return json(res, { detail: "Request too large" }, 413);
+    }
+    try {
+      const data = JSON.parse(body);
+      if (template) {
+        if (typeof data.pictureUrl !== "string" || !validPictureTemplate(data.pictureUrl)) return json(res, { detail: "Invalid picture URL template" }, 400);
+        of.pictureUrl = data.pictureUrl;
+        return json(res, of);
+      }
+      const people = usersOf(of.appId);
+      if (data.picture !== undefined && (typeof data.picture !== "string" || !validPicture(data.picture))) return json(res, { detail: "Invalid picture" }, 400);
+      if (data.displayName !== undefined && (typeof data.displayName !== "string" || [...data.displayName].length > 100)) return json(res, { detail: "Invalid display name" }, 400);
+      if (user![2]) {
+        const person = people.find((u) => u.userId === user![2]);
+        if (!person) return json(res, { detail: "Unknown user" }, 404);
+        if (data.picture !== undefined) person.picture = data.picture;
+        if (data.displayName !== undefined) person.displayName = data.displayName.trim();
+        return json(res, person);
+      }
+      const { email = "", username = "", phone = "", picture = "", displayName = "" } = data;
+      if (!email && !username && !phone) return json(res, { detail: "Missing sign-in identifier" }, 400);
+      if (people.some((u) => (email && u.email === email) || (username && u.username === username) || (phone && u.phone === phone))) return json(res, { detail: "User already exists" }, 409);
+      const person = { userId: randomUUID(), email, username, phone, displayName, picture, emailVerified: !!data.emailVerified, phoneVerified: !!data.phoneVerified, disabled: false, createTime: at(0) };
+      people.push(person);
+      return json(res, person);
+    } catch { return json(res, { detail: "Invalid request" }, 400); }
+  }
+  const edit = /^\/v1\/apps\/([^/:]+):(setIcon|removeIcon)$/.exec(rest);
+  if (req.method === "POST" && (rest === "/v1/apps" || edit)) {
+    let body = "";
+    for await (const chunk of req) {
+      body += chunk;
+      if (body.length > 3 * 1024 * 1024) return json(res, { detail: "Image too large" }, 413);
+    }
+    try {
+      const data = JSON.parse(body || "{}");
+      if (!edit) {
+        const source = apps.find((a) => a.appId === data.shareUsersWith);
+        if (!data.name?.trim() || (data.shareUsersWith && !source)) return json(res, { detail: "Invalid name or account group" }, 400);
+        const id = randomUUID();
+        const created = app(id, data.name, 0, { poolId: source?.poolId ?? id, signUp: data.closeSignUp ? [] : ["email"] });
+        apps.push(created);
+        return json(res, created);
+      }
+      const i = apps.findIndex((a) => a.appId === edit[1]);
+      if (i < 0) return json(res, { detail: "Unknown app" }, 404);
+      if (edit[2] === "removeIcon") images.set(edit[1], null);
+      else {
+        const bytes = Buffer.from(data.image, "base64");
+        const type = bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a" ? "image/png"
+          : bytes.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg"
+          : bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP" ? "image/webp" : undefined;
+        if (!type || bytes.length > (2 << 20)) return json(res, { detail: "Invalid image" }, 400);
+        images.set(edit[1], { bytes, type, version: randomUUID() });
+      }
+      return json(res, profile(url.origin, apps[i], i));
+    } catch { return json(res, { detail: "Invalid request" }, 400); }
+  }
+  if (req.method === "POST" && rest.endsWith("/secretKeys")) {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    try {
+      const prefix = JSON.parse(body || "{}").readOnly === true ? "rk_" : "sk_";
+      return json(res, { secret: prefix + "look_" + "x7QaV2".repeat(6) });
+    } catch {
+      return json(res, { detail: "Invalid key request" }, 400);
+    }
+  }
   const found = answer(req.method ?? "GET", url, String(req.headers["x-ward-for-app"] ?? ""));
   if (found === undefined) return json(res, { title: "Not Found", status: 404, detail: "There is nothing of this ID." }, 404);
   json(res, state === "empty" ? empty(found) : found);
@@ -278,6 +377,7 @@ export function mock(): Plugin {
       return json(res, { access_token: "mock", token_type: "Bearer", expires_in: 86_400, id_token: `${b64({ alg: "none" })}.${b64({ iss: origin, aud: consoleApp, nonce, sub: me.userId, exp })}.` });
     }
     if (url.pathname === "/.well-known/openid-configuration" || url.pathname.startsWith("/oauth2/")) {
+      if (url.pathname === "/oauth2/apps" || images.has(url.pathname.split("/")[3])) return open(req, res, next);
       if (await login.pass(req, res, origin)) return;
       if (url.pathname.startsWith("/oauth2/apps")) return open(req, res, next);
       const at = (p: string) => `${origin}/oauth2/${p}`;

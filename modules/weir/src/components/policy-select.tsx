@@ -1,3 +1,4 @@
+import { ShieldCheck, ShieldOff, ShieldQuestion } from "lucide-react";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -8,9 +9,9 @@ import { policiesQuery } from "@/lib/queries";
 export function PolicySelect({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
   const { t } = useTranslation();
   const policies = useQuery(policiesQuery);
-  const items = [{ value: "", label: t("common.none") }, ...(policies.data ?? []).map((p) => ({ value: p.id, label: p.name, detail: p.disabled ? t("common.off") : undefined }))];
+  const items = [{ value: "", icon: <ShieldOff />, label: t("common.none") }, ...(policies.data ?? []).map((p) => ({ value: p.id, icon: <ShieldCheck />, label: p.name, detail: p.disabled ? t("common.off") : undefined }))];
   // One that is still loading, or gone, stays chosen.
-  if (value && !items.some((i) => i.value === value)) items.push({ value, label: value });
+  if (value && !items.some((i) => i.value === value)) items.push({ value, icon: <ShieldQuestion />, label: value });
   return <SelectDropdown id={id} items={items} value={value} onChange={onChange} />;
 }
 

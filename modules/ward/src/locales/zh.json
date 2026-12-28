@@ -12,6 +12,8 @@
     "listComma": "、"
   },
   "forms": {
+    "pictureTemplate": "请输入 HTTPS 地址，在路径或查询参数中放一个 {key}。本机回环地址也支持 HTTP。",
+    "picture": "请输入有效的 HTTPS 图片地址或存储键，如 users/ada.png。",
     "whole": "请输入整数，例如 10。",
     "atMost": "最大为 {{max}}。",
     "url": "请填写完整网址，例如 https://example.com/。",
@@ -61,7 +63,11 @@
     "usersOf": "{{name}} 的用户"
   },
   "overview": {
-    "allApps": "全部 {{count}} 个应用",
+    "scope": "概览指标和待处理事项涵盖全部应用。",
+    "externalApps_one": "查看 {{count}} 个外部应用",
+    "externalApps_other": "查看 {{count}} 个外部应用",
+    "internalApps_one": "查看 {{count}} 个内部应用",
+    "internalApps_other": "查看 {{count}} 个内部应用",
     "hints": {
       "no_client": "没有设置回调地址和允许的来源，网页还不能用它登录。",
       "insecure_url": "允许了非本机的 http 地址，登录信息可能在途中被截获。",
@@ -122,6 +128,13 @@
     "signUpClosed": "不开放"
   },
   "users": {
+    "pictureUnavailable": "头像无法显示，请检查图片地址和控制台允许的图片来源。",
+    "previewPicture": "预览头像",
+    "pictureHint": "可填写 HTTPS 图片地址或存储键。Ward 不存储图片文件。",
+    "sharedProfileHint": "此账号还用于{{apps}}，修改会对这些应用生效。清空字段并保存即可移除对应的资料。",
+    "editProfileHint": "清空字段并保存即可移除对应的资料。",
+    "picture": "用户头像",
+    "editProfile": "编辑用户资料",
     "user": "用户",
     "description": "在这个应用中有账号的人。",
     "find": "完整的邮箱、用户名或手机号",
@@ -481,6 +494,9 @@
     "createdHint": "保存在后端配置中，不要放进网页或客户端。"
   },
   "settings": {
+    "pictureTemplate": "头像地址模板",
+    "pictureHint": "此应用使用模板将用户头像的存储键转为图片地址。在路径或查询参数中放一个 {key}，留空后将停止解析存储键。同一账号组中的其他应用仍使用各自的模板。",
+    "pictureTitle": "用户头像地址",
     "name": "应用名称",
     "icon": "应用图标",
     "iconHint": "在这个应用的登录页、本控制台和其他控制台中显示。",

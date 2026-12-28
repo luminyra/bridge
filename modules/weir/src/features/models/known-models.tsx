@@ -13,14 +13,14 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@luminyra/console/
 import { Hint } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Pencil, Plus, Search } from "lucide-react";
+import { Pencil, Plus, Search, Server } from "lucide-react";
 import { useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { BrandMark, Labelled, PresetMark } from "@/components/brand";
+import { BrandMark, Labelled, PresetMark, ProviderMark } from "@/components/brand";
 import { api, type Model, type PresetModel, type Provider, type Route } from "@/lib/api";
 import { brandOfModel, brandOfPreset } from "@/lib/brands";
 import { perMillion, rate, tokens } from "@/lib/presets";
@@ -175,7 +175,7 @@ export function KnownModels({ onOverride }: { onOverride: (m: Model) => void }) 
                 </InputGroupAddon>
                 <InputGroupInput aria-label={t("models.search")} placeholder={t("models.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
               </InputGroup>
-              <SelectDropdown size="sm" className="w-48" aria-label={t("common.provider")} value={preset} onChange={setPreset} items={[{ value: "", label: t("models.allProviders") }, ...presets.map((p) => ({ value: p, label: p }))]} />
+              <SelectDropdown size="sm" className="w-48" aria-label={t("common.provider")} value={preset} onChange={setPreset} items={[{ value: "", icon: <Server />, label: t("models.allProviders") }, ...presets.map((p) => ({ value: p, icon: <PresetMark preset={p} size="xs" />, label: p }))]} />
               {preset && configured(preset).length > 0 && rows.length > 0 && (
                 <Button size="sm" onClick={() => use(rows)}>
                   <Plus />
@@ -210,7 +210,7 @@ function UsePresets({ form, models, providers, onClose }: { form: UseFormReturn<
       }}
     >
       <FormField control={form.control} name="provider" label={t("common.provider")} description={t("models.providerHint")}>
-        {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={providers.map((p) => ({ value: p.name, label: p.name }))} />}
+        {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={providers.map((p) => ({ value: p.name, icon: <ProviderMark provider={p.name} size="xs" />, label: p.name }))} />}
       </FormField>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("nav.pages.routes")}</span>

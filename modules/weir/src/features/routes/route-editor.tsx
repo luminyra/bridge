@@ -1,3 +1,5 @@
+import { optionIcon } from "@luminyra/console/option-icons";
+import { ProviderMark } from "@/components/brand";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ComboboxDropdown } from "@luminyra/console/combobox-dropdown";
 import { FormDialog } from "@luminyra/console/form-dialog";
@@ -8,7 +10,7 @@ import { FieldLegend, FieldSet } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Plus, X } from "lucide-react";
+import { AudioLines, Ban, Bot, ChartNoAxesColumn, Gauge, Globe, ImageIcon, ListOrdered, MessagesSquare, Network, Plus, PowerOff, RouteIcon, Scale, Volume2, WandSparkles, X, Zap } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { type Control, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -16,7 +18,7 @@ import { z } from "zod";
 
 import { Advanced } from "@/components/advanced";
 import { PolicySelect } from "@/components/policy-select";
-import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList } from "@/components/ui/autocomplete";
+import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList } from "@luminyra/console/ui/autocomplete";
 import { api, enc, type Route } from "@/lib/api";
 import { providerSuggestions, type Suggestion, unlisted } from "@/lib/presets";
 import { presetModelsQuery, providersQuery, routesQuery } from "@/lib/queries";
@@ -82,8 +84,8 @@ export function RouteEditor({ route, trigger }: { route?: Route; trigger: ReactE
   const name = useWatch({ control: form.control, name: "name" });
   const providers = useQuery({ ...providersQuery, enabled: open });
   const routes = useQuery({ ...routesQuery, enabled: open });
-  const strategyItems = strategies.map((s) => ({ value: s, label: t(`routes.strategies.${s}`) }));
-  const stickinessItems = stickinesses.map((s) => ({ value: s, label: t(`routes.stickinesses.${s}`) }));
+  const strategyItems = strategies.map((s) => ({ value: s, icon: optionIcon({ priority: ListOrdered, weighted: Scale, fastest: Zap, quota: Gauge, least_loaded: ChartNoAxesColumn }[s]), label: t(`routes.strategies.${s}`) }));
+  const stickinessItems = stickinesses.map((s) => ({ value: s, icon: optionIcon({ auto: WandSparkles, session: MessagesSquare, off: PowerOff }[s]), label: t(`routes.stickinesses.${s}`) }));
   return (
     <FormDialog
       form={form}
@@ -119,7 +121,7 @@ export function RouteEditor({ route, trigger }: { route?: Route; trigger: ReactE
           {(field) => <Input {...field} placeholder="sonnet" />}
         </FormField>
         <FormField control={form.control} name="kind" label={t("routes.kind")}>
-          {(field) => <SelectDropdown id={field.id} items={kinds.map((k) => ({ value: k, label: k }))} value={field.value} onChange={field.onChange} disabled={!!route} />}
+          {(field) => <SelectDropdown id={field.id} items={kinds.map((k) => ({ value: k, icon: optionIcon({ chat: MessagesSquare, embedding: Network, rerank: ListOrdered, transcription: AudioLines, speech: Volume2, image: ImageIcon }[k] ?? Bot), label: k }))} value={field.value} onChange={field.onChange} disabled={!!route} />}
         </FormField>
       </div>
       <FieldSet className="gap-2">
@@ -164,7 +166,7 @@ export function RouteEditor({ route, trigger }: { route?: Route; trigger: ReactE
           </FormField>
         </div>
         <FormField control={form.control} name="web_search" label={t("providers.webSearch")} description={t("routes.webSearchHint")}>
-          {(field) => <SelectDropdown id={field.id} items={[{ value: "", label: t("routes.webSearchInherit") }, ...searchModes.map((m) => ({ value: m, label: t(`routes.webSearchModes.${m}`) }))]} value={field.value} onChange={field.onChange} />}
+          {(field) => <SelectDropdown id={field.id} items={[{ value: "", label: t("routes.webSearchInherit") }, ...searchModes.map((m) => ({ value: m, icon: optionIcon({ native: Globe, off: PowerOff, reject: Ban }[m]), label: t(`routes.webSearchModes.${m}`) }))]} value={field.value} onChange={field.onChange} />}
         </FormField>
         <FormField control={form.control} name="safety_policy" label={t("safety.policy")} description={t("routes.safetyHint")}>
           {(field) => <PolicySelect id={field.id} value={field.value} onChange={field.onChange} />}
@@ -200,20 +202,20 @@ function TargetRow({ control, index, providers, routes, onRemove }: { control: C
             value={field.value}
             onChange={field.onChange}
             items={[
-              { value: "model", label: t("common.model") },
-              { value: "route", label: t("common.route") },
+              { value: "model", icon: <Bot />, label: t("common.model") },
+              { value: "route", icon: <RouteIcon />, label: t("common.route") },
             ]}
           />
         )}
       </FormField>
       {type === "route" ? (
         <FormField control={control} name={`targets.${index}.route`} className="col-span-2 max-sm:col-span-1">
-          {(field) => <ComboboxDropdown id={field.id} aria-label={t("common.route")} placeholder={t("common.route")} value={field.value} onChange={field.onChange} items={routes.map((n) => ({ value: n, label: n }))} />}
+          {(field) => <ComboboxDropdown id={field.id} aria-label={t("common.route")} placeholder={t("common.route")} value={field.value} onChange={field.onChange} items={routes.map((n) => ({ value: n, icon: <RouteIcon />, label: n }))} />}
         </FormField>
       ) : (
         <>
           <FormField control={control} name={`targets.${index}.provider`}>
-            {(field) => <ComboboxDropdown id={field.id} aria-label={t("common.provider")} placeholder={t("common.provider")} value={field.value} onChange={field.onChange} items={providers.map((p) => ({ value: p.name, label: p.name }))} />}
+            {(field) => <ComboboxDropdown id={field.id} aria-label={t("common.provider")} placeholder={t("common.provider")} value={field.value} onChange={field.onChange} items={providers.map((p) => ({ value: p.name, icon: <ProviderMark provider={p.name} size="xs" />, label: p.name }))} />}
           </FormField>
           <FormField control={control} name={`targets.${index}.model`}>
             {(field) => <ModelInput id={field.id} value={field.value} onChange={field.onChange} items={offered} />}

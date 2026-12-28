@@ -7,7 +7,7 @@ import { Badge } from "@luminyra/console/ui/badge";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { useMutation } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { CalendarClock, Trash2 } from "lucide-react";
 import { type Control, type FieldValues, type Path, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -67,7 +67,7 @@ export function CapFields<T extends FieldValues & CapValues>({ control, label }:
       </FormField>
       <div className={window === custom ? "grid grid-cols-2 items-start gap-2" : undefined}>
         <FormField control={control} name={"cap_window" as Path<T>} label={t("budgets.window")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={items} />}
+          {(field) => <SelectDropdown icon={<CalendarClock />} id={field.id} value={field.value} onChange={field.onChange} items={items} />}
         </FormField>
         {window === custom && (
           <FormField control={control} name={"cap_duration" as Path<T>} label={t("budgets.duration")}>

@@ -1,6 +1,8 @@
 import { MemberAvatar } from "@luminyra/console/member-avatar";
 import type { Option } from "@luminyra/console/select-dropdown";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@luminyra/console/ui/combobox";
+import { InputGroupAddon } from "@luminyra/console/ui/input-group";
+import { UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -50,12 +52,15 @@ export function UserPicker({ id, app, value, onChange, "aria-invalid": invalid }
   });
   return (
     <Combobox items={items} value={items.find((o) => o.value === value) ?? null} onValueChange={(o: Option | null) => onChange(o?.value ?? "")} onInputValueChange={setTyped} isItemEqualToValue={(a: Option, b: Option) => a.value === b.value} autoHighlight>
-      <ComboboxInput id={id} aria-invalid={invalid} placeholder={t("users.pick")} showClear={value !== ""} className="w-full" />
+      <ComboboxInput id={id} aria-invalid={invalid} placeholder={t("users.pick")} showClear={value !== ""} className="w-full">
+        <InputGroupAddon aria-hidden="true"><UserRound /></InputGroupAddon>
+      </ComboboxInput>
       <ComboboxContent>
         <ComboboxEmpty>{found.isFetching ? t("common.loading") : t("users.pickNone")}</ComboboxEmpty>
         <ComboboxList>
           {(o: Option) => (
             <ComboboxItem key={o.value} value={o}>
+              <UserRound />
               <span className="truncate">{o.label}</span>
             </ComboboxItem>
           )}

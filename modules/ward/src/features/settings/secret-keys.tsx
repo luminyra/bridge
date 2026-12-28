@@ -12,7 +12,7 @@ import { Card } from "@luminyra/console/ui/card";
 import { When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { Ban, Plus } from "lucide-react";
+import { Ban, Eye, Plus, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -92,7 +92,7 @@ function Create({ app, onCreated }: { app: string; onCreated: (secret: string) =
       onSubmit={(v) => api.post<{ secret: string }>(appPath(app, "/secretKeys"), { readOnly: v.may === "read" }).then((r) => onCreated(r.secret))}
     >
       <FormField control={form.control} name="may" label={t("keys.may")} description={t(may === "read" ? "keys.readOnlyHint" : own ? "keys.consoleHint" : "keys.fullHint")}>
-        {(field) => <Segmented label={t("keys.may")} value={field.value} onChange={field.onChange} items={[{ value: "read", label: t("keys.readOnly") }, { value: "full", label: t("keys.full") }]} />}
+        {(field) => <Segmented label={t("keys.may")} value={field.value} onChange={field.onChange} items={[{ value: "read", icon: <Eye />, label: t("keys.readOnly") }, { value: "full", icon: <ShieldCheck />, label: t("keys.full") }]} />}
       </FormField>
     </FormDialog>
   );

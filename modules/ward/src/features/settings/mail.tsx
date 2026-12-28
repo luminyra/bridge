@@ -14,7 +14,7 @@ import { Textarea } from "@luminyra/console/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { cn } from "cn";
-import { RotateCcw } from "lucide-react";
+import { Mail, RotateCcw } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -65,7 +65,7 @@ function Templates({ items, picked, onPick }: { items: MailTemplate[]; picked: s
   const name = (m: MailTemplate) => t(`mail.names.${m.name as "verify_email"}`);
   return (
     <>
-      <SelectDropdown className="mt-4 w-full lg:hidden" aria-label={t("mail.templates")} value={picked} onChange={onPick} items={items.map((m) => ({ value: m.name, label: name(m), detail: m.custom ? t("mail.custom") : undefined }))} />
+      <SelectDropdown className="mt-4 w-full lg:hidden" aria-label={t("mail.templates")} value={picked} onChange={onPick} items={items.map((m) => ({ value: m.name, icon: <Mail />, label: name(m), detail: m.custom ? t("mail.custom") : undefined }))} />
       <ul className="mt-4 -ml-3 hidden flex-col gap-0.5 lg:flex">
         {items.map((m) => (
           <li key={m.name}>

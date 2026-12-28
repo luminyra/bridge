@@ -26,7 +26,7 @@ import { z } from "zod";
 import { useSession } from "@/context/session";
 import { api, appPath, enc, nameOf, type User } from "@/lib/api";
 import { usePages, usersQuery } from "@/lib/queries";
-import { password } from "@/lib/schemas";
+import { password, picture } from "@/lib/schemas";
 import { i18n } from "@/lib/text";
 
 const page = getRouteApi("/apps/$app/users");
@@ -140,11 +140,11 @@ export function Known({ value, verified }: { value: string; verified: boolean })
 }
 
 const schema = z
-  .object({ displayName: z.string().trim(), email: z.union([z.literal(""), z.email()]), username: z.string().trim(), phone: z.string().trim(), password: z.union([z.literal(""), password]), verified: z.boolean() })
+  .object({ displayName: z.string().trim(), picture, email: z.union([z.literal(""), z.email()]), username: z.string().trim(), phone: z.string().trim(), password: z.union([z.literal(""), password]), verified: z.boolean() })
   .refine((v) => v.email || v.username || v.phone, { path: ["email"], error: () => i18n.t("users.oneOf") })
   .refine((v) => v.password || v.email || v.phone, { path: ["password"], error: () => i18n.t("users.needsPassword") });
 
-const blank = { displayName: "", email: "", username: "", phone: "", password: "", verified: true };
+const blank = { displayName: "", picture: "", email: "", username: "", phone: "", password: "", verified: true };
 
 function CreateUser({ app }: { app: string }) {
   const { t } = useTranslation();
@@ -164,13 +164,16 @@ function CreateUser({ app }: { app: string }) {
       description={t("users.createHint")}
       submitLabel={t("common.create")}
       done={t("common.done")}
-      onSubmit={async ({ verified, ...v }) => {
-        const u = await api.post<User>(appPath(app, "/users"), { ...v, emailVerified: verified && !!v.email, phoneVerified: verified && !!v.phone });
+      onSubmit={async ({ verified, picture, ...v }) => {
+        const u = await api.post<User>(appPath(app, "/users"), { ...v, ...(picture && { picture }), emailVerified: verified && !!v.email, phoneVerified: verified && !!v.phone });
         void navigate({ to: "/apps/$app/users/$user", params: { app, user: u.userId } });
       }}
     >
       <FormField control={form.control} name="displayName" label={t("users.displayName")}>
         {(field) => <Input {...field} autoComplete="off" />}
+      </FormField>
+      <FormField control={form.control} name="picture" label={t("users.picture")} description={t("users.pictureHint")}>
+        {(field) => <Input {...field} autoComplete="off" spellCheck={false} />}
       </FormField>
       <FormField control={form.control} name="email" label={t("users.email")}>
         {(field) => <Input {...field} type="email" autoComplete="off" />}

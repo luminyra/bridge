@@ -1,3 +1,4 @@
+import { AppAudienceSwitch } from "@luminyra/console/app-audience";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Copyable } from "@luminyra/console/facts";
 import { relative } from "@luminyra/console/lib/format";
@@ -12,6 +13,7 @@ import { AppWindow, Bot, KeyRound, Plus, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { EventItem } from "@/components/events";
+import { useAppDirectory } from "@/context/app-directory";
 import { useSession } from "@/context/session";
 import { appsQuery, myEventsQuery } from "@/lib/queries";
 import { isSignIn } from "@/lib/sign-ins";
@@ -32,12 +34,14 @@ export function Overview() {
   const off = machines.filter((m) => m.disabled).length;
   const unread = !list.data || none;
   const count = (n: number) => `${n}${more ? "+" : ""}`;
-  const pools = poolsOf(apps).length;
+  const pools = poolsOf(apps);
+  const directory = useAppDirectory();
+  const visible = apps.filter(directory.visible);
   return (
     <>
-      <PageHeader title={t("nav.pages.overview")} actions={<Button nativeButton={false} render={<Link to="/apps" search={{ create: 1 }} />}><Plus />{t("apps.create")}</Button>} />
+      <PageHeader title={t("nav.pages.overview")} description={t("overview.scope")} actions={<Button nativeButton={false} render={<Link to="/apps" search={{ create: 1 }} />}><Plus />{t("apps.create")}</Button>} />
       <Figures className="mb-5">
-        <Figure icon={AppWindow} label={t("overview.figures.apps")} loading={list.isPending} value={list.data ? apps.length : "—"} sub={list.data && apps.length > 0 && t("overview.figures.pools", { count: pools })} />
+        <Figure icon={AppWindow} label={t("overview.figures.apps")} loading={list.isPending} value={list.data ? apps.length : "—"} sub={list.data && apps.length > 0 && t("overview.figures.pools", { count: pools.length })} />
         <Figure icon={UserPlus} label={t("overview.figures.open")} loading={list.isPending} value={list.data ? open : "—"} sub={list.data && apps.length > open && t("overview.figures.closed", { count: apps.length - open })} />
         <Figure icon={Bot} label={t("overview.figures.machines")} loading={waiting} value={unread ? "—" : count(machines.length)} sub={list.data && off > 0 && t("overview.figures.machinesOff", { count: off })} />
         <Figure icon={KeyRound} label={t("overview.figures.expiring")} loading={waiting} value={unread ? "—" : count(keys.length)} tone={keys.length ? "alert" : undefined} sub={keys.length > 0 && t("overview.figures.next", { when: relative(keys.map((k) => k.key.expireTime ?? "").sort()[0]) })} />
@@ -49,8 +53,15 @@ export function Overview() {
             <Todos title={t("overview.todo")} count={keys.length + settings.length} done={t("overview.todoNone")} loading={waiting} error={error}>
               <Waiting keys={keys} settings={settings} />
             </Todos>
-            <Section flush title={t("ways.title")} description={t("ways.description")} action={apps.length > 0 && <Link to="/apps" className={moreLink}>{t("overview.allApps", { count: apps.length })}</Link>}>
-              {list.isPending ? <Skeleton className="m-5 h-72 rounded-lg" /> : apps.length ? <SignInFlow apps={apps} /> : <NoApps />}
+            <Section flush title={t("ways.title")} description={t("ways.description")} action={<AppAudienceSwitch value={directory.audience} onChange={directory.setAudience} />}>
+              {list.isPending ? <Skeleton className="m-5 h-72 rounded-lg" /> : visible.length ? (
+                <>
+                  <SignInFlow key={directory.audience} apps={visible} allPools={pools} />
+                  <Link to="/apps" className={moreLink + " self-start px-4 pb-3 sm:px-5"}>{t(directory.audience === "internal" ? "overview.internalApps" : "overview.externalApps", { count: visible.length })}</Link>
+                </>
+              ) : !apps.length && directory.audience === "external" ? <NoApps /> : (
+                <p role="status" className="p-5 text-sm text-muted-foreground">{t(directory.audience === "internal" ? "appAudience.noInternal" : "appAudience.noExternal")}</p>
+              )}
             </Section>
           </div>
         )}

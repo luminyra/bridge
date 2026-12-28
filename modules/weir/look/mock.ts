@@ -1,11 +1,13 @@
-import type { ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { Connect, Plugin } from "vite";
 
 import type { Alert, Application, AuditEntry, Budget, CredentialCapacity, Key, KeyOptions, MCPCall, MCPServer, Me, Member, Model, Preset, PresetModel, Project, Provider, Proxy, Quota, Route, RoutingEvent, SafetyPolicy, Status, Summary, TargetStatus, UsageRecord, UsageRow } from "../src/lib/api.ts";
 
 // mock answers as weir's admin API does, with made-up data, for looking at
-// the console without a weir or a ward. Changes are accepted and forgotten.
+// the console without a weir or a ward. Applications persist for this preview; changes
+// to other resources are accepted and forgotten.
 // The cookie "look" shows the console's other states: empty, error, slow, or
 // partial, where the allowances never come and the routes per day cannot be
 // read; member, who sees their own account alone, as viewer does, which is what
@@ -24,7 +26,9 @@ const members: Member[] = [
 // cannot be had.
 const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
 const notes = "01a2a202-8d51-76f5-a2d8-edf9261bb394";
-const wardApps = (url: URL) => ({ apps: [{ app_id: shop, name: "山隅书店" }, { app_id: notes, name: "Fieldnotes" }].filter((a) => url.searchParams.getAll("app_id").includes(a.app_id)).map((a) => ({ ...a, icon_url: `${url.origin}/oauth2/apps/${a.app_id}/icon/look/128.png` })) });
+// Standalone Weir has two sample Ward apps. Deck supplies its live Look directory.
+const wardDirectory = [{ app_id: shop, name: "山隅书店" }, { app_id: notes, name: "Fieldnotes" }];
+const wardApps = (url: URL) => ({ apps: wardDirectory.filter((a) => url.searchParams.getAll("app_id").includes(a.app_id)).map((a) => ({ ...a, icon_url: `${url.origin}/oauth2/apps/${a.app_id}/icon/look/128.png` })) });
 const wardIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f766e"/><path d="M12 20l18 5v24l-18-5zM52 20l-18 5v24l18-5z" fill="#fff"/></svg>';
 
 const apps: Application[] = [
@@ -188,7 +192,7 @@ function answer(method: string, url: URL): unknown {
   if (kind === "routes") return rest === "/status" ? { status: statusOf(name), queued: name === "sonnet" ? 3 : 0, queue_limit: 20 } : routes.find((r) => r.name === name);
   if (kind === "mcp-servers") return rest === "/grants" ? { grants: [{ server_id: name, application_id: "app-reader", tools: ["search_books"], updated_at: at(4) }] } : { tools: [{ name: "search_books", title: "Search books", description: "Finds books by title, author or shelf mark", annotations: { readOnlyHint: true } }, { name: "reserve_copy", description: "Puts a copy aside for a patron", annotations: { destructiveHint: false } }], read_at: at(0.1), protocol_version: "2025-11-25" };
   const lists: Record<string, object> = {
-    providers: { providers }, routes: { routes }, members: { members }, apps: { apps }, projects: { projects }, budgets: { budgets }, proxies: { proxies }, alerts: { endpoints: alerts }, "safety-policies": { policies }, "mcp-servers": { servers }, "mcp-calls": { calls: calls.filter((c) => !q.get("outcome") || c.outcome === q.get("outcome")) },
+    providers: { providers }, routes: { routes }, members: { members }, projects: { projects }, budgets: { budgets }, proxies: { proxies }, alerts: { endpoints: alerts }, "safety-policies": { policies }, "mcp-servers": { servers }, "mcp-calls": { calls: calls.filter((c) => !q.get("outcome") || c.outcome === q.get("outcome")) },
     models: { models }, presets: { presets }, audit: { entries: audit.filter((e) => ["action", "resource"].every((k) => !q.get(k) || e[k as "action"] === q.get(k)) && (!q.get("actor") || e.actor_member_id === q.get("actor")) && e.created_at >= (q.get("from") ?? "") && e.created_at < (q.get("to") ?? "9")) }, quota: { quotas }, status, catalog: { sources: [{ source: "models.dev", models: 1840, synced_at: at(0.3) }], models: 1840 }, capacity: { credentials: capacity, as_of: at(0) },
     keys: { keys: keys.filter((k) => !q.get("member") || k.member_id === q.get("member")) },
   };
@@ -208,24 +212,96 @@ const json = (res: ServerResponse, v: unknown, status = 200) => {
   res.end(JSON.stringify(v));
 };
 
+// Each preview origin and fixture gets its own application records. Ward's
+// issuer for either preview (standalone or embedded in Deck) is its origin.
+const applicationSets = new Map<string, Application[]>();
+async function applications(req: IncomingMessage, res: ServerResponse, url: URL, fixture: string, hasWardApp: (id: string) => boolean) {
+  if (req.headers.authorization !== "Bearer look") return json(res, { title: "A Look admin session is required" }, 401);
+  const key = JSON.stringify([url.origin, fixture]);
+  let rows = applicationSets.get(key);
+  if (!rows) {
+    rows = fixture === "empty" ? [] : apps.map((a) => ({ ...a, ...(a.ward_app_id && { ward_issuer: url.origin }) }));
+    applicationSets.set(key, rows);
+  }
+  const parts = url.pathname.split("/").slice(5);
+  if (parts.length > 1 || parts[0] === "") return json(res, { title: "not found" }, 404);
+  let ref: string | undefined;
+  try { ref = parts.length ? decodeURIComponent(parts[0]) : undefined; } catch { return json(res, { title: "Invalid application reference" }, 400); }
+  let current = ref === undefined ? undefined : rows.find((a) => a.id === ref || a.name === ref);
+  if (ref && !current) return json(res, { title: "application not found" }, 404);
+  if (req.method === "GET") {
+    if (current) return json(res, current);
+    const q = url.searchParams;
+    if (q.has("ward_issuer") || q.has("ward_app_id")) {
+      const issuer = q.get("ward_issuer"), id = q.get("ward_app_id");
+      if (q.size !== 2 || !issuer || !id || id.trim() !== id || Buffer.byteLength(id) > 128 || ["\0", "\t", "\r", "\n"].some((c) => id.includes(c))) return json(res, { title: "Supply one ward_issuer and one ward_app_id without pagination" }, 400);
+      let u: URL;
+      try { u = new URL(issuer); } catch { return json(res, { title: "Invalid Ward issuer" }, 400); }
+      const local = u.hostname === "localhost" || u.hostname === "[::1]" || u.hostname.startsWith("127.") && /^\d+\.\d+\.\d+\.\d+$/.test(u.hostname);
+      if (u.username || u.password || u.search || u.hash || (u.protocol !== "https:" && !(u.protocol === "http:" && local))) return json(res, { title: "Invalid Ward issuer" }, 400);
+      return json(res, { apps: rows.filter((a) => a.ward_app_id === id && a.ward_issuer === issuer.replace(/\/+$/, "")) });
+    }
+    const limit = Math.min(500, Number(q.get("limit") ?? "50"));
+    const after = q.get("after"), start = after ? rows.findIndex((a) => a.id === after) + 1 : 0;
+    if (!Number.isInteger(limit) || limit < 1 || (after && !start)) return json(res, { title: "Invalid application page" }, 400);
+    const page = rows.slice(start, start + limit);
+    return json(res, { apps: page, ...(start + page.length < rows.length && { next: page.at(-1)!.id }) });
+  }
+  if (req.method !== (current ? "PATCH" : "POST")) return json(res, { title: "Unsupported application operation in Look" }, 405);
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (Buffer.byteLength(body) > 64 * 1024) return json(res, { title: "Body too large" }, 413);
+  }
+  let data: Record<string, unknown>;
+  try { data = JSON.parse(body); } catch { return json(res, { title: "Invalid JSON" }, 400); }
+  if (!data || Array.isArray(data) || typeof data !== "object") return json(res, { title: "Expected an application object" }, 400);
+  const mutable = ["name", "allowed", "allowed_providers", "max_concurrency", "disabled", "durable_usage", "safety_policy", "ward_issuer", "ward_app_id"];
+  if (Object.keys(data).some((key) => !mutable.includes(key))) return json(res, { title: "Unknown application field" }, 400);
+  // Merge a patch with the latest value, even if another request finished while reading the body.
+  if (current) current = rows.find((a) => a.id === current!.id);
+  const next: Application = Object.assign({}, current ?? { name: "", id: randomUUID(), created_at: at(0), disabled: false, allowed: [], allowed_providers: ["*"], durable_usage: false }, data);
+  const strings = (v: unknown) => Array.isArray(v) && v.every((s) => typeof s === "string" && !!s && s.trim() === s) && (!v.includes("*") || v.length === 1);
+  if (typeof next.name !== "string" || !next.name || next.name.trim() !== next.name || ["/", "\0", "\t", "\r", "\n"].some((c) => next.name.includes(c)) || Buffer.byteLength(next.name) > 128 || [".", ".."].includes(next.name)
+    || !strings(next.allowed) || !strings(next.allowed_providers) || typeof next.disabled !== "boolean" || (next.durable_usage !== undefined && typeof next.durable_usage !== "boolean")
+    || (next.max_concurrency !== undefined && (!Number.isInteger(next.max_concurrency) || next.max_concurrency < 0 || next.max_concurrency > 2147483647))
+    || (next.safety_policy != null && typeof next.safety_policy !== "string")) return json(res, { title: "Invalid application fields" }, 400);
+  const issuer = next.ward_issuer ?? "", id = next.ward_app_id ?? "";
+  if (typeof issuer !== "string" || typeof id !== "string" || !!issuer !== !!id || (issuer && issuer.replace(/\/+$/, "") !== url.origin) || id !== id.trim()) return json(res, { title: "Ward app and issuer must match this preview" }, 400);
+  if (id && !hasWardApp(id)) return json(res, { title: "No Ward read-only key for this application in Look" }, 400);
+  if (rows.some((a) => a.id !== next.id && (a.name === next.name || (id && a.ward_app_id === id)))) return json(res, { title: "Application name or Ward link already exists" }, 409);
+  if (current?.id === apps[0].id && next.disabled) return json(res, { title: "Cannot disable the current application" }, 400);
+  if (id) next.ward_issuer = url.origin;
+  else { delete next.ward_app_id; delete next.ward_issuer; }
+  if (!next.safety_policy) delete next.safety_policy;
+  if (current) rows[rows.indexOf(current)] = next;
+  else rows.push(next);
+  return json(res, next, current ? 200 : 201);
+}
+
 // api is weir's admin API alone. A state other than the usual is in the
 // address, as /look-error/weir/v1/me. deck's preview has it too.
-export const api: Connect.NextHandleFunction = (req, res, next) => {
-  const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
-  const [, picked, path] = /^(?:\/look-(\w+))?(\/weir\/v1\/.*)$/.exec(url.pathname) ?? [];
-  if (!path) return next();
-  const state = picked === "viewer" ? "member" : picked;
-  url.pathname = path;
-  if (path === "/weir/v1/auth/methods") return json(res, { password: true, ward: { issuer: url.origin, client_id: "look" } });
-  if (state === "denied") return json(res, { title: "no role in weir's app at ward" }, 403);
-  if (path === "/weir/v1/me") return json(res, me(state ?? ""));
-  if (state === "slow" || (state === "partial" && path.endsWith("/quota"))) return;
-  if (state === "error" || (state === "partial" && url.searchParams.get("by") === "route" && url.searchParams.get("split") === "day")) return json(res, { title: "the database did not answer" }, 500);
-  if (state === "member" && path.startsWith("/weir/v1/admin/")) return json(res, { title: "an admin key is needed" }, 403);
-  const found = answer(req.method ?? "GET", url);
-  if (found === undefined) return json(res, { title: "not found" }, 404);
-  json(res, state === "empty" ? empty(path, found as object) : found);
-};
+export function apiWithWard(hasWardApp: (id: string) => boolean): Connect.NextHandleFunction {
+  return async (req, res, next) => {
+    const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+    const [, picked, path] = /^(?:\/look-(\w+))?(\/weir\/v1\/.*)$/.exec(url.pathname) ?? [];
+    if (!path) return next();
+    const state = picked === "viewer" ? "member" : picked;
+    url.pathname = path;
+    if (path === "/weir/v1/auth/methods") return json(res, { password: true, ward: { issuer: url.origin, client_id: "look" } });
+    if (state === "denied") return json(res, { title: "no role in weir's app at ward" }, 403);
+    if (path === "/weir/v1/me") return json(res, me(state ?? ""));
+    if (state === "slow" || (state === "partial" && path.endsWith("/quota"))) return;
+    if (state === "error" || (state === "partial" && url.searchParams.get("by") === "route" && url.searchParams.get("split") === "day")) return json(res, { title: "the database did not answer" }, 500);
+    if (state === "member" && path.startsWith("/weir/v1/admin/")) return json(res, { title: "an admin key is needed" }, 403);
+    if (path === "/weir/v1/admin/apps" || path.startsWith("/weir/v1/admin/apps/")) return applications(req, res, url, state ?? "", hasWardApp);
+    const found = answer(req.method ?? "GET", url);
+    if (found === undefined) return json(res, { title: "not found" }, 404);
+    json(res, state === "empty" ? empty(path, found as object) : found);
+  };
+}
+
+export const api = apiWithWard((id) => wardDirectory.some((app) => app.app_id === id));
 
 export function mock(): Plugin {
   const handle: Connect.NextHandleFunction = (req, res, next) => {

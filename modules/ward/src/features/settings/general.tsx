@@ -20,7 +20,7 @@ import { z } from "zod";
 import { useSession } from "@/context/session";
 import { api, type App, appPath } from "@/lib/api";
 import { appsQuery, useApp } from "@/lib/queries";
-import { required } from "@/lib/schemas";
+import { pictureTemplate, required } from "@/lib/schemas";
 
 import { Icon } from "./icon";
 
@@ -41,6 +41,7 @@ export function General() {
       <Settings>
         <Name app={app} />
         <Icon app={app} />
+        <PictureURL app={app} />
         <Row title={t("settings.about")}>
           <Facts
             items={[
@@ -65,6 +66,18 @@ function Name({ app }: { app: App }) {
     <FormSection form={form} title={t("settings.name")} description={t("apps.nameHint")} onSubmit={(v) => api.post(appPath(app.appId, ":rename"), v)}>
       <FormField control={form.control} name="name" label={t("common.name")}>
         {(field) => <Input {...field} />}
+      </FormField>
+    </FormSection>
+  );
+}
+
+function PictureURL({ app }: { app: App }) {
+  const { t } = useTranslation();
+  const form = useForm({ resolver: zodResolver(z.object({ pictureUrl: pictureTemplate })), values: { pictureUrl: app.pictureUrl ?? "" } });
+  return (
+    <FormSection form={form} title={t("settings.pictureTitle")} description={t("settings.pictureHint")} onSubmit={(v) => api.post(appPath(app.appId, ":setPictureURL"), v)}>
+      <FormField control={form.control} name="pictureUrl" label={t("settings.pictureTemplate")}>
+        {(field) => <Input {...field} autoComplete="off" spellCheck={false} placeholder="https://cdn.example.com/{key}" />}
       </FormField>
     </FormSection>
   );

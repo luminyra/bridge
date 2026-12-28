@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { validPicture, validPictureTemplate } from "./profile.ts";
 import { i18n } from "./text.ts";
 
 // Form fields hold text as typed; these schemas check it and turn it into
@@ -30,3 +31,6 @@ export const url = z
 // password is a new one, by ward's own rule of length; ward also refuses
 // passwords known from breaches when it is set to.
 export const password = z.string().min(12, { error: () => i18n.t("forms.password") });
+
+export const picture = z.string().trim().refine(validPicture, { error: () => i18n.t("forms.picture") });
+export const pictureTemplate = z.string().trim().refine(validPictureTemplate, { error: () => i18n.t("forms.pictureTemplate") });

@@ -6,7 +6,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Building2, Plus, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -85,7 +85,7 @@ export function CreateKey({ onCreated }: { onCreated: (secret: string) => void }
               id={field.id}
               value={field.value}
               onChange={field.onChange}
-              items={[...(switches() || !current ? [{ value: "", label: t("me.personal") }] : []), ...(orgs.data ?? (current ? [{ id: current, name: current }] : [])).map((o) => ({ value: o.id, label: o.name }))]}
+              items={[...(switches() || !current ? [{ value: "", icon: <UserRound />, label: t("me.personal") }] : []), ...(orgs.data ?? (current ? [{ id: current, name: current }] : [])).map((o) => ({ value: o.id, icon: <Building2 />, label: o.name }))]}
             />
           )}
         </FormField>

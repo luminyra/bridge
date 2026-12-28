@@ -1,6 +1,6 @@
 import { Segmented } from "@luminyra/console/segmented";
 import { Input } from "@luminyra/console/ui/input";
-import { FileUp } from "lucide-react";
+import { FileKey, FileUp, KeyRound, KeySquare, Ticket } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -52,8 +52,8 @@ function VertexKey({ id, value, onChange, invalid }: { id?: string; value: strin
           setError("");
         }}
         items={[
-          { value: "file", label: t("credential.serviceAccount") },
-          { value: "token", label: t("credential.accessToken") },
+          { value: "file", icon: <FileKey />, label: t("credential.serviceAccount") },
+          { value: "token", icon: <Ticket />, label: t("credential.accessToken") },
         ]}
       />
       {mode === "token" ? (
@@ -123,8 +123,8 @@ function BedrockKey({ id, value, onChange }: { id?: string; value: string; onCha
           onChange("");
         }}
         items={[
-          { value: "keys", label: t("credential.accessKeys") },
-          { value: "api", label: t("credential.bedrockApiKey") },
+          { value: "keys", icon: <KeyRound />, label: t("credential.accessKeys") },
+          { value: "api", icon: <KeySquare />, label: t("credential.bedrockApiKey") },
         ]}
       />
       {mode === "api" ? (

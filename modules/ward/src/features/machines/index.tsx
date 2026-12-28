@@ -1,3 +1,4 @@
+import { SuggestionInput } from "@luminyra/console/suggestion-input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { StateBar, type StateTone } from "@luminyra/console/charts/state-bar";
 import { ComboboxDropdown } from "@luminyra/console/combobox-dropdown";
@@ -16,7 +17,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { When } from "@luminyra/console/when";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Ban, CircleCheck, Clock, KeyRound, type LucideIcon, Plus, Power, Trash2, X } from "lucide-react";
+import { Ban, Building2, CircleCheck, Clock, KeyRound, type LucideIcon, Plus, Power, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -149,7 +150,7 @@ function Create({ app }: { app: string }) {
   const [open, setOpen] = useState(false);
   const form = useForm({ resolver: zodResolver(schema), defaultValues: blank });
   const organizations = useInfiniteQuery({ ...organizationsQuery(app), enabled: open });
-  const items = organizations.data?.pages.flatMap((p) => p.items).map((o) => ({ value: o.organizationId, label: o.name })) ?? [];
+  const items = organizations.data?.pages.flatMap((p) => p.items).map((o) => ({ value: o.organizationId, icon: <Building2 />, label: o.name })) ?? [];
   const inOrganization = form.watch("organization") !== "";
   return (
     <FormDialog
@@ -174,11 +175,8 @@ function Create({ app }: { app: string }) {
           {(field) => <Input {...field} />}
         </FormField>
         <FormField control={form.control} name="kind" label={t("machines.kind")}>
-          {(field) => <Input {...field} list="machine-kinds" />}
+          {(field) => <SuggestionInput {...field} items={["agent", "bot", "executor"]} />}
         </FormField>
-        <datalist id="machine-kinds">
-          {["agent", "bot", "executor"].map((k) => <option key={k} value={k} />)}
-        </datalist>
       </div>
       <FormField control={form.control} name="owner" label={t("machines.owner")} description={t("machines.ownerHint")}>
         {({ id, value, onChange, "aria-invalid": invalid }) => <UserPicker id={id} app={app} value={value} onChange={onChange} aria-invalid={invalid} />}

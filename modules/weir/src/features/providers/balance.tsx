@@ -6,7 +6,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { useMutation } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Coins, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -61,7 +61,7 @@ export function BalanceDialog({ credential, base, onClose }: { credential: Crede
           {(field) => <Input {...field} inputMode="decimal" placeholder="100" />}
         </FormField>
         <FormField control={form.control} name="currency" label={t("providers.currency")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={currencies.map((c) => ({ value: c, label: c }))} />}
+          {(field) => <SelectDropdown icon={<Coins />} id={field.id} value={field.value} onChange={field.onChange} items={currencies.map((c) => ({ value: c, label: c }))} />}
         </FormField>
       </div>
       <FormField control={form.control} name="low" label={t("providers.lowBalance")} description={t("providers.lowBalanceNote")}>

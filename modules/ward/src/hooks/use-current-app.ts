@@ -2,6 +2,7 @@ import { useHost } from "@luminyra/console/embed";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 
+import { useAppDirectory } from "@/context/app-directory";
 import type { App } from "@/lib/api";
 import { appsQuery } from "@/lib/queries";
 
@@ -12,11 +13,13 @@ const storageKey = "ward.app";
 // unified console it is the one picked there, or none.
 export function useCurrentApp(): App | undefined {
   const host = useHost();
+  const directory = useAppDirectory();
   const pathname = useLocation({ select: (l) => l.pathname });
   const apps = useQuery(appsQuery).data ?? [];
   if (host) return apps.find((a) => a.appId === host.app);
   const open = /^\/apps\/([^/]+)/.exec(pathname)?.[1];
   const current = apps.find((a) => a.appId === open);
   if (current) localStorage.setItem(storageKey, current.appId);
-  return current ?? apps.find((a) => a.appId === localStorage.getItem(storageKey)) ?? apps[0];
+  const choices = apps.filter(directory.visible);
+  return current ?? choices.find((a) => a.appId === localStorage.getItem(storageKey)) ?? choices[0];
 }

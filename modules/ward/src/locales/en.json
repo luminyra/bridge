@@ -12,6 +12,8 @@
     "listComma": ", "
   },
   "forms": {
+    "pictureTemplate": "Use an HTTPS URL with {key} once in the path or query. HTTP is also supported on a loopback host.",
+    "picture": "Enter a valid HTTPS URL or a storage key such as users/ada.png.",
     "whole": "A whole number, such as 10.",
     "atMost": "At most {{max}}.",
     "url": "A whole URL, such as https://example.com/.",
@@ -61,7 +63,11 @@
     "usersOf": "Users of {{name}}"
   },
   "overview": {
-    "allApps": "All {{count}} apps",
+    "scope": "Figures and pending issues cover all apps.",
+    "externalApps_one": "View {{count}} external app",
+    "externalApps_other": "View {{count}} external apps",
+    "internalApps_one": "View {{count}} internal app",
+    "internalApps_other": "View {{count}} internal apps",
     "hints": {
       "no_client": "It has no redirect URI and no allowed origin, so no web page can sign users in yet.",
       "insecure_url": "It allows an http address that is not on this machine: sign-ins there can be read on the way.",
@@ -123,6 +129,13 @@
     "signUpClosed": "Closed"
   },
   "users": {
+    "pictureUnavailable": "The picture could not be displayed. Check its address and the console’s allowed image origins.",
+    "previewPicture": "Preview picture",
+    "pictureHint": "Use an HTTPS image URL or a storage key. Ward does not store the image.",
+    "sharedProfileHint": "Changes to this account are also visible in {{apps}}. Leave a field empty to clear it.",
+    "editProfileHint": "Leave a field empty to clear it.",
+    "picture": "User picture",
+    "editProfile": "Edit profile",
     "user": "User",
     "description": "Everyone with an account in this app.",
     "find": "Whole email, username or phone",
@@ -482,6 +495,9 @@
     "createdHint": "Keep it in the backend's configuration, never in a web page or an app."
   },
   "settings": {
+    "pictureTemplate": "Picture URL template",
+    "pictureHint": "This app uses the template to turn a user’s storage key into a picture URL. Include {key} once in the path or query. Leave it empty to stop resolving keys. Other apps in the same account group keep their own templates.",
+    "pictureTitle": "User picture URLs",
     "name": "App name",
     "icon": "App icon",
     "iconHint": "Shown wherever the app is: on its login page, here and in the other consoles.",

@@ -44,3 +44,16 @@ export function poolsOf(apps: App[]): Pool[] {
   }
   return [...pools.values()];
 }
+
+// Project the graph's app and method nodes without renaming user pools or
+// losing their actual members when apps share accounts across categories.
+export function visiblePools(pools: Pool[], apps: App[]) {
+  const ids = new Set(apps.map(a => a.appId));
+  const visible = (a: App) => ids.has(a.appId);
+  return pools.flatMap(pool => {
+    const members = pool.apps.filter(visible);
+    if (!members.length) return [];
+    const ways = pool.ways.map(w => ({ ...w, apps: w.apps.filter(visible) })).filter(w => w.apps.length);
+    return [{ ...pool, apps: members, ways, full: pool }];
+  });
+}

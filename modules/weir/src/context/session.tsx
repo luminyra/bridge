@@ -1,3 +1,4 @@
+import { isWeirAdmin } from "@luminyra/console/lib/weir-link";
 import { createContext, useContext } from "react";
 
 import type { ConsoleConfig, Me } from "@/lib/api";
@@ -21,7 +22,7 @@ export interface Session {
 
 // isAdmin says whether whoever signed in sees the whole console: an admin, and
 // with a key only if that is an admin's too.
-export const isAdmin = (me: Me) => me.member.role === "admin" && (!me.key || !!me.key.admin);
+export const isAdmin = (me: Me) => isWeirAdmin(me);
 
 export const SessionContext = createContext<Session | null>(null);
 

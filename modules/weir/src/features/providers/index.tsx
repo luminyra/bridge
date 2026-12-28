@@ -13,7 +13,7 @@ import { Card } from "@luminyra/console/ui/card";
 import { Input } from "@luminyra/console/ui/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { Ban, Plus, Power } from "lucide-react";
+import { Ban, CodeXml, Plus, Power } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -217,7 +217,7 @@ function CreateProvider({ autoOpen, onOpened }: { autoOpen?: boolean; onOpened?:
       {preset === custom && (
         <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
           <FormField control={form.control} name="dialect" label={t("providers.api")}>
-            {(field) => <SelectDropdown id={field.id} items={dialects.map((d) => ({ value: d, label: d }))} value={field.value} onChange={field.onChange} />}
+            {(field) => <SelectDropdown icon={<CodeXml />} id={field.id} items={dialects.map((d) => ({ value: d, label: d }))} value={field.value} onChange={field.onChange} />}
           </FormField>
           <FormField control={form.control} name="endpoint" label={t("providers.baseURL")}>
             {(field) => <Input {...field} type="url" placeholder="https://example.com/v1" />}

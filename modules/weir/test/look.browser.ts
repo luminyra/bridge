@@ -327,3 +327,48 @@ describe("by the keyboard", { concurrency: 3 }, () => {
     await close();
   });
 });
+
+test("Look application writes survive reads, preserve untouched grants and isolate links by issuer and fixture", async () => {
+  const call = (state = "", ref = "", method = "GET", body?: object, token = "look") =>
+    fetch(base + (state ? "/look-" + state : "") + "/weir/v1/admin/apps" + ref, {
+      method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+  const samples = (await (await call()).json()).apps as { ward_app_id?: string; ward_issuer?: string }[];
+  const linked = samples.filter((app) => app.ward_app_id);
+  assert.equal(linked.length, 2);
+  assert.ok(linked.every((app) => app.ward_issuer === base));
+  const exact = (issuer: string, app: string) => "?" + new URLSearchParams({ ward_issuer: issuer, ward_app_id: app });
+  const q = exact(base, linked[0].ward_app_id!);
+  assert.deepEqual(await (await call("", q)).json(), { apps: [linked[0]] });
+  assert.deepEqual(await (await call("", exact("https://another.example", linked[0].ward_app_id!))).json(), { apps: [] });
+  assert.deepEqual(await (await call("", exact(base, "missing"))).json(), { apps: [] });
+  for (const invalid of [q + "&limit=1", q + "&after=", q + "&ward_issuer=x", q + "&other=", "?ward_app_id=x", exact("http://other.example", "shop"), exact(base, " ")])
+    assert.equal((await call("", invalid)).status, 400, invalid);
+  const record = { name: "Reading pass", allowed: [], allowed_providers: [], ward_issuer: base, ward_app_id: linked[0].ward_app_id };
+  assert.equal((await call("", "", "POST", record)).status, 409);
+  assert.equal((await call("empty", "", "POST", { ...record, ward_issuer: "https://another.example" })).status, 400);
+  assert.equal((await call("empty", "", "POST", { ...record, ward_app_id: "not-in-ward" })).status, 400);
+  for (const state of ["member", "viewer", "denied"]) assert.equal((await call(state, "", "POST", record)).status, 403);
+  assert.equal((await call("empty", "", "POST", record, "wrong")).status, 401);
+  assert.deepEqual((await (await call("empty")).json()).apps, []);
+  const create = await call("empty", "", "POST", record);
+  assert.equal(create.status, 201);
+  const { id } = await create.json();
+  const read = await (await call("empty", "/" + id)).json();
+  assert.deepEqual(read.allowed, []);
+  assert.deepEqual(read.allowed_providers, []);
+  assert.equal(read.ward_issuer, base);
+  assert.equal((await call("empty", "", "POST", { ...record, name: "Duplicate" })).status, 409);
+  const patch = await call("empty", "/" + encodeURIComponent(record.name), "PATCH", { name: "Updated pass", disabled: true });
+  assert.equal(patch.status, 200);
+  const changed = await patch.json();
+  assert.equal(changed.id, id);
+  assert.equal(changed.ward_app_id, record.ward_app_id);
+  assert.deepEqual(changed.allowed_providers, []);
+  assert.equal((await call("empty", "/" + id, "PATCH", { ward_issuer: "https://another.example" })).status, 400);
+  assert.equal((await (await call("empty", "/" + id)).json()).ward_issuer, base);
+  assert.equal((await call("empty", "/" + id, "PATCH", { ward_issuer: "", ward_app_id: "" })).status, 200);
+  assert.equal((await (await call("empty")).json()).apps[0].ward_app_id, undefined);
+  assert.deepEqual((await (await call()).json()).apps, samples);
+  assert.equal((await call("", "/" + id)).status, 404);
+});

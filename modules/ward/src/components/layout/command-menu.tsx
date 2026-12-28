@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { nav } from "@/components/layout/nav";
+import { useAppDirectory } from "@/context/app-directory";
 import { useSession } from "@/context/session";
 import { useCurrentApp } from "@/hooks/use-current-app";
 import { api, appPath, nameOf, type User } from "@/lib/api";
@@ -25,7 +26,8 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   const navigate = useNavigate();
   const hosted = !!useHost();
   const app = useCurrentApp();
-  const apps = useQuery(appsQuery).data ?? [];
+  const directory = useAppDirectory();
+  const apps = useQuery(appsQuery).data?.filter(directory.visible) ?? [];
   const [query, setQuery] = useState("");
   const typed = query.trim();
   // A user is looked up once the typing pauses.

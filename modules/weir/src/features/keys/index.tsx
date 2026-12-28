@@ -20,7 +20,7 @@ import { Clip } from "@luminyra/console/when";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowRightLeft, Ban, CircleCheck, CircleSlash, Download, Plus, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowRightLeft, Ban, CircleCheck, CircleSlash, Download, Folder, GitFork, KeyRound, LayoutGrid, ListChecks, Plus, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -140,7 +140,7 @@ export function Keys() {
         description={t("keys.description")}
         actions={
           <>
-            <ComboboxDropdown
+            <ComboboxDropdown icon={<UserRound />}
               className="w-full sm:w-48"
               aria-label={t("common.member")}
               placeholder={t("keys.allMembers")}
@@ -267,17 +267,17 @@ function CreateKey({ member, apps, onCreated, autoOpen, onOpened }: { member: st
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField control={form.control} name="member" label={t("common.member")}>
           {(field) => (
-            <ComboboxDropdown id={field.id} aria-invalid={field["aria-invalid"]} placeholder={t("keys.chooseMember")} value={field.value} onChange={field.onChange} items={(members.data ?? []).filter((m) => !ward || m.ward_user_id).map((m) => ({ value: m.id, label: m.name }))} />
+            <ComboboxDropdown icon={<UserRound />} id={field.id} aria-invalid={field["aria-invalid"]} placeholder={t("keys.chooseMember")} value={field.value} onChange={field.onChange} items={(members.data ?? []).filter((m) => !ward || m.ward_user_id).map((m) => ({ value: m.id, label: m.name }))} />
           )}
         </FormField>
         <FormField control={form.control} name="application" label={t("common.application")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("keys.defaultApp") }, ...apps.map((a) => ({ value: a.id, label: a.name }))]} />}
+          {(field) => <SelectDropdown icon={<LayoutGrid />} id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("keys.defaultApp") }, ...apps.map((a) => ({ value: a.id, label: a.name }))]} />}
         </FormField>
       </div>
       <Advanced invalid={!!(form.formState.errors.rpm || form.formState.errors.tpm || form.formState.errors.max_concurrency)} summary={t("keys.advancedSummary")}>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField control={form.control} name="project" label={t("common.project")}>
-            {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("common.none") }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />}
+            {(field) => <SelectDropdown icon={<Folder />} id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("common.none") }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />}
           </FormField>
           <FormField control={form.control} name="expires" label={t("keys.expiresAt")}>
             {(field) => <DatePicker {...field} min={toDay(new Date())} clearable placeholder={t("keys.neverExpires")} />}
@@ -389,7 +389,7 @@ function EditKey({ k, own, appName, onClose }: { k: Key | null; own: boolean; ap
                 onClick={() => field.onChange(s)}
                 className={cn("flex flex-col items-start gap-0.5 rounded-xl border p-3 text-left outline-ring transition-colors focus-visible:outline-2", field.value === s ? "border-primary bg-brand-wash/60" : "hover:bg-muted/50")}
               >
-                <span className="text-sm font-medium">{t(`keys.scopes.${s}`)}</span>
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium [&_svg]:size-4">{{ inherit: <GitFork />, list: <ListChecks />, none: <Ban /> }[s]}{t(`keys.scopes.${s}`)}</span>
                 <span className="text-xs text-muted-foreground">{t(`keys.scopeHints.${s}`)}</span>
               </button>
             ))}
@@ -403,7 +403,7 @@ function EditKey({ k, own, appName, onClose }: { k: Key | null; own: boolean; ap
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField control={form.control} name="project" label={t("common.project")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("common.none") }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />}
+          {(field) => <SelectDropdown icon={<Folder />} id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("common.none") }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />}
         </FormField>
         <FormField control={form.control} name="expires" label={t("keys.expiresAt")}>
           {(field) => <DatePicker {...field} min={toDay(new Date())} clearable placeholder={t("keys.neverExpires")} />}
@@ -474,10 +474,10 @@ function MoveKeys({ keys, onClose }: { keys: Key[] | null; onClose: () => void }
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField control={form.control} name="member" label={t("common.member")}>
-          {(field) => <ComboboxDropdown id={field.id} placeholder={t("keys.keepMember")} value={field.value} onChange={field.onChange} items={(members.data ?? []).filter((m) => !m.disabled).map((m) => ({ value: m.id, label: m.name }))} />}
+          {(field) => <ComboboxDropdown icon={<UserRound />} id={field.id} placeholder={t("keys.keepMember")} value={field.value} onChange={field.onChange} items={(members.data ?? []).filter((m) => !m.disabled).map((m) => ({ value: m.id, label: m.name }))} />}
         </FormField>
         <FormField control={form.control} name="application" label={t("common.application")}>
-          {(field) => <ComboboxDropdown id={field.id} placeholder={t("keys.keepApp")} value={field.value} onChange={field.onChange} items={(apps.data ?? []).map((a) => ({ value: a.id, label: a.name }))} />}
+          {(field) => <ComboboxDropdown icon={<LayoutGrid />} id={field.id} placeholder={t("keys.keepApp")} value={field.value} onChange={field.onChange} items={(apps.data ?? []).map((a) => ({ value: a.id, label: a.name }))} />}
         </FormField>
       </div>
     </FormDialog>

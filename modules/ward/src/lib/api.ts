@@ -108,6 +108,7 @@ export interface App {
   name: string;
   // iconUrl is of the app's icon, or empty without one.
   iconUrl: string;
+  pictureUrl?: string;
   allowedOrigins: string[];
   createTime: string;
   verifyEmailUrl: string;
@@ -177,6 +178,7 @@ export interface MailTemplate {
 
 export interface User {
   userId: string;
+  picture?: string;
   email: string;
   emailVerified: boolean;
   displayName: string;

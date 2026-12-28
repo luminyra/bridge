@@ -18,7 +18,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { Clip, When } from "@luminyra/console/when";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Ban, ChartColumn, Download, Ellipsis, Pencil, KeyRound, List, LockKeyhole, Plus, Power, Shield, Trash2, Undo2, User } from "lucide-react";
+import { Ban, ChartColumn, Download, Ellipsis, KeyRound, List, LockKeyhole, Pencil, Plus, Power, Shield, ShieldCheck, Trash2, Undo2, User, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -230,8 +230,8 @@ function AddMember() {
             value={field.value}
             onChange={field.onChange}
             items={[
-              { value: "member", label: t("members.roles.member") },
-              { value: "admin", label: t("members.adminRole") },
+              { value: "member", icon: <UserRound />, label: t("members.roles.member") },
+              { value: "admin", icon: <ShieldCheck />, label: t("members.adminRole") },
             ]}
           />
         )}

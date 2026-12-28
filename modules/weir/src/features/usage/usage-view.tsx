@@ -1,3 +1,4 @@
+import { EntityIcon } from "@luminyra/console/entity-icon";
 import { DataTableColumnHeader } from "@luminyra/console/data-table/column-header";
 import { BarList } from "@luminyra/console/charts/bar-list";
 import { Metric } from "@luminyra/console/charts/metric";
@@ -15,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@luminyra/console/ui/t
 import { Hint } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Activity, CircleDollarSign, Coins, Download, TriangleAlert, X } from "lucide-react";
+import { Activity, CalendarDays, CircleDollarSign, Coins, Download, MessagesSquare, TriangleAlert, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -183,7 +184,7 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
         rows.map((r) => [r.name || r.group, r.requests, r.errors, r.input_tokens, r.cache_read_tokens, r.cache_write_tokens, r.output_tokens, r.image_tokens ?? 0, r.output_images ?? 0, r.duration_p50_ms, r.cost]),
       ),
     );
-  const groupItems: Option[] = groups.filter((g) => !scope[g]).map((g) => ({ value: g, label: t(`usage.by.${g}`) }));
+  const groupItems: Option[] = groups.filter((g) => !scope[g]).map((g) => ({ value: g, icon: g === "day" ? <CalendarDays /> : g === "session" ? <MessagesSquare /> : <EntityIcon kind={g === "key" ? "credential" : g} className="size-5" />, label: t(`usage.by.${g}`) }));
 
   const breakdown = (
     <>

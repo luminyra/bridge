@@ -129,6 +129,7 @@ const keysRoute = createRoute({
 const applicationsRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/applications",
+  validateSearch: z.object({ linkApp: z.string().min(1).optional().catch(undefined) }),
   component: withRecords(lazyRouteComponent(() => import("@/features/applications"), "Applications")),
 });
 

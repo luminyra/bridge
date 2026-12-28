@@ -1,3 +1,5 @@
+import { optionIcon } from "@luminyra/console/option-icons";
+import { Ban, CircleCheck, RefreshCw } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckList } from "@luminyra/console/check-list";
 import { Copyable } from "@luminyra/console/facts";
@@ -152,7 +154,7 @@ function Policy({ app }: { app: App }) {
     resolver: zodResolver(z.object({ max: whole(1000), rules: z.record(z.string(), z.string()) })),
     values: { max: app.loginPolicy?.maxSessions ? String(app.loginPolicy.maxSessions) : "", rules: Object.fromEntries(platforms.map((p) => [p, rules[p] ?? "allow"])) as Record<string, string> },
   });
-  const choices = (["allow", "replace", "reject"] as const).map((c) => ({ value: c, label: t(`signIn.conflict.${c}`) }));
+  const choices = (["allow", "replace", "reject"] as const).map((c) => ({ value: c, icon: optionIcon({ allow: CircleCheck, replace: RefreshCw, reject: Ban }[c]), label: t(`signIn.conflict.${c}`) }));
   return (
     <FormSection
       form={form}

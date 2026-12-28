@@ -14,7 +14,7 @@ import { Card } from "@luminyra/console/ui/card";
 import { FieldLegend, FieldSet } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Gauge, PiggyBank, Plus, Trash2, TriangleAlert, X, Boxes, FolderKanban, KeyRound, type LucideIcon, UserRound } from "lucide-react";
+import { Boxes, CalendarClock, Download, Folder, FolderKanban, Gauge, KeyRound, LayoutGrid, PiggyBank, Plus, Trash2, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { type Control, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -187,10 +187,10 @@ function BudgetEditor({ form, budget, onClose }: { form: ReturnType<typeof useFo
       const taken = new Set(budgets.map((b) => b.subject));
       const kind = (k: Kind) => t(`budgets.kinds.${k}`);
       return [
-        ...members.map((m) => ({ value: `member:${m.id}`, label: m.name, detail: kind("member") })),
-        ...apps.map((a) => ({ value: `application:${a.id}`, label: a.name, detail: kind("application") })),
-        ...projects.map((p) => ({ value: `project:${p.id}`, label: p.name, detail: kind("project") })),
-        ...keys.filter((k) => !k.revoked_at).map((k) => ({ value: `key:${k.id}`, label: k.name || k.id, detail: kind("key") })),
+        ...members.map((m) => ({ value: `member:${m.id}`, icon: <UserRound />, label: m.name, detail: kind("member") })),
+        ...apps.map((a) => ({ value: `application:${a.id}`, icon: <LayoutGrid />, label: a.name, detail: kind("application") })),
+        ...projects.map((p) => ({ value: `project:${p.id}`, icon: <Folder />, label: p.name, detail: kind("project") })),
+        ...keys.filter((k) => !k.revoked_at).map((k) => ({ value: `key:${k.id}`, icon: <KeyRound />, label: k.name || k.id, detail: kind("key") })),
       ].filter((o) => !taken.has(o.value));
     },
   });
@@ -237,7 +237,7 @@ function LimitRow({ control, index, onRemove }: { control: Control<Values, unkno
     <div className="grid grid-cols-[1fr_1fr_auto] items-start gap-2">
       <FormField control={control} name={`limits.${index}.window`}>
         {(field) => (
-          <SelectDropdown id={field.id} aria-label={t("budgets.window")} value={field.value} onChange={field.onChange} items={[...windows.map((w) => ({ value: w, label: windowName(w) })), { value: custom, label: t("budgets.otherDuration") }]} />
+          <SelectDropdown icon={<CalendarClock />} id={field.id} aria-label={t("budgets.window")} value={field.value} onChange={field.onChange} items={[...windows.map((w) => ({ value: w, label: windowName(w) })), { value: custom, label: t("budgets.otherDuration") }]} />
         )}
       </FormField>
       <div className={window === custom ? "grid grid-cols-2 gap-2" : undefined}>

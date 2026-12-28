@@ -3,7 +3,7 @@ import { FormField } from "@luminyra/console/form-field";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
-import { Plus, Trash2 } from "lucide-react";
+import { Gauge, Layers, Plus, Trash2 } from "lucide-react";
 import { type ReactNode } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -113,7 +113,7 @@ export function ModelEditor({ form, model, onClose }: { form: UseFormReturn<Valu
                   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-end gap-3">
                     <label className="flex flex-col gap-1.5 text-sm">
                       <span className="text-xs text-muted-foreground">{t("models.serviceTierName")}</span>
-                      <SelectDropdown value={s.name} onChange={(name) => setS({ name })} items={[...new Set([...serviceTierNames, s.name])].filter(Boolean).map((n) => ({ value: n, label: t(`models.serviceTierNames.${n}`, { defaultValue: n }) }))} />
+                      <SelectDropdown icon={<Layers />} value={s.name} onChange={(name) => setS({ name })} items={[...new Set([...serviceTierNames, s.name])].filter(Boolean).map((n) => ({ value: n, label: t(`models.serviceTierNames.${n}`, { defaultValue: n }) }))} />
                     </label>
                     <label className="flex flex-col gap-1.5 text-sm">
                       <span className="text-xs text-muted-foreground">{t("models.factor")}</span>
@@ -150,7 +150,7 @@ function RateRows({ rows, onChange, items }: { rows: KV[]; onChange: (rows: KV[]
     <div className="flex flex-col gap-2">
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[minmax(0,1fr)_9rem_2.5rem] gap-2">
-          <SelectDropdown aria-label={t("models.meter")} value={r.key} onChange={(key) => set(i, { key })} items={known.has(r.key) || !r.key ? items : [...items, { value: r.key, label: r.key }]} />
+          <SelectDropdown icon={<Gauge />} aria-label={t("models.meter")} value={r.key} onChange={(key) => set(i, { key })} items={known.has(r.key) || !r.key ? items : [...items, { value: r.key, label: r.key }]} />
           <Input aria-label={t("models.rate")} value={r.value} inputMode="decimal" placeholder="$" onChange={(e) => set(i, { value: e.target.value })} />
           <Button type="button" variant="quiet" size="icon" aria-label={t("common.remove")} onClick={() => onChange(rows.filter((_, j) => j !== i))}>
             <Trash2 />

@@ -19,7 +19,7 @@ import { Switch } from "@luminyra/console/ui/switch";
 import { Hint } from "@luminyra/console/when";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { Plus, Send, Trash2 } from "lucide-react";
+import { FileCode, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -157,7 +157,7 @@ function AlertEditor({ form, alert, onClose }: { form: ReturnType<typeof useForm
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField control={form.control} name="format" label={t("alerts.format")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={formats.map((f) => ({ value: f, label: f }))} />}
+          {(field) => <SelectDropdown icon={<FileCode />} id={field.id} value={field.value} onChange={field.onChange} items={formats.map((f) => ({ value: f, label: f }))} />}
         </FormField>
         <FormField control={form.control} name="secret" label={t("alerts.secret")} description={isNew ? undefined : t("alerts.keepSecret")}>
           {(field) => <Input {...field} type="password" autoComplete="off" />}

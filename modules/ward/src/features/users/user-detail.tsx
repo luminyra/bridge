@@ -22,6 +22,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { EditProfile } from "./edit-profile";
 import { Events } from "@/components/events";
 import { WayIcon } from "@/components/icons";
 import { DetailError, DetailHeader, DetailHeaderSkeleton } from "@/components/detail-header";
@@ -29,7 +30,7 @@ import { useSession } from "@/context/session";
 import { Known, UserState } from "@/features/users";
 import { api, appPath, enc, type Identity, nameOf, type User } from "@/lib/api";
 import { joinList, splitList } from "@/lib/lines";
-import { accessQuery, useApp, usePages, userEventsQuery, userQuery } from "@/lib/queries";
+import { accessQuery, appsQuery, usePages, userEventsQuery, userQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
 import { password } from "@/lib/schemas";
 
@@ -42,7 +43,8 @@ export function UserDetail() {
   const { app, user } = page.useParams();
   const navigate = page.useNavigate();
   const { me, config } = useSession();
-  const settings = useApp(app);
+  const apps = useQuery(appsQuery).data ?? [];
+  const settings = apps.find((a) => a.appId === app);
   const u = useQuery(userQuery(app, user));
   const access = useQuery(accessQuery(app, user));
   const events = usePages(userEventsQuery(app, user));
@@ -57,6 +59,7 @@ export function UserDetail() {
   const self = user === me.userId;
   const facts: [string, ReactNode][] = [
     [t("users.displayName"), who.displayName],
+    [t("users.picture"), who.picture && <Copyable key="picture" value={who.picture} />],
     [t("users.email"), who.email && <Known value={who.email} verified={who.emailVerified} />],
     [t("users.username"), who.username],
     [t("users.phone"), who.phone && <Known value={who.phone} verified={who.phoneVerified} />],
@@ -72,6 +75,7 @@ export function UserDetail() {
         status={<><UserState disabled={who.disabled} />{self && t("users.you")}</>}
         actions={
           <>
+            <EditProfile key={app + "/" + user} app={app} user={who} template={settings?.pictureUrl} sharedWith={apps.filter((a) => settings?.poolId && a.poolId === settings.poolId && a.appId !== app).map((a) => a.name || a.appId)} />
             <Button variant="outline" onClick={() => setSetting(true)}>
               <LockKeyhole />
               {t("users.setPassword")}

@@ -1,4 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useHost } from "@luminyra/console/embed";
+import { AppAudienceSwitch } from "@luminyra/console/app-audience";
 import { AppMark } from "@luminyra/console/app-mark";
 import { DataTableColumnHeader } from "@luminyra/console/data-table/column-header";
 import { DataTable } from "@luminyra/console/data-table/data-table";
@@ -9,7 +11,7 @@ import { color } from "@luminyra/console/lib/chart-colors";
 import { columns } from "@luminyra/console/lib/table";
 import { useResetOn } from "@luminyra/console/lib/use-reset-on";
 import { PageHeader } from "@luminyra/console/page-header";
-import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { AccountChoice, accountSource, CreateIcon } from "@luminyra/console/app-creation";
 import { Badge } from "@luminyra/console/ui/badge";
 import { Button } from "@luminyra/console/ui/button";
 import { Card } from "@luminyra/console/ui/card";
@@ -27,6 +29,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Ways } from "@/components/icons";
+import { useAppDirectory } from "@/context/app-directory";
 import { useSession } from "@/context/session";
 import { api, type App, appPath } from "@/lib/api";
 import { appsQuery, markOf } from "@/lib/queries";
@@ -40,6 +43,8 @@ export function Apps() {
   const { t } = useTranslation();
   const { config } = useSession();
   const list = useQuery(appsQuery);
+  const directory = useAppDirectory();
+  const visibleApps = list.data?.filter(directory.visible);
   const pools = poolsOf(list.data ?? []);
   const col = columns<App>();
   const cols = col.columns([
@@ -73,9 +78,9 @@ export function Apps() {
   ]);
   return (
     <>
-      <PageHeader title={t("nav.pages.apps")} description={t("apps.description")} actions={<CreateApp apps={list.data ?? []} />} />
+      <PageHeader title={t("nav.pages.apps")} description={t("apps.description")} actions={<CreateApp apps={list.data ?? []} visibleApps={visibleApps ?? []} />} />
       <Card className="py-0">
-        <DataTable error={list.error} columns={cols} rowId={(a) => a.appId} data={list.data} loading={list.isPending} search={t("common.search")} empty={t("apps.none")} />
+        <DataTable toolbar={<AppAudienceSwitch value={directory.audience} onChange={directory.setAudience} />} error={list.error} columns={cols} rowId={(a) => a.appId} data={visibleApps} loading={list.isPending} search={t("common.search")} empty={t(directory.audience === "internal" ? "appAudience.noInternal" : "appAudience.noExternal")} />
       </Card>
     </>
   );
@@ -94,13 +99,17 @@ function SharesWith({ pool, app }: { pool?: Pool; app: App }) {
   );
 }
 
-const schema = z.object({ name: required, share: z.string(), open: z.boolean() });
+const schema = z.object({ name: required, share: z.string(), icon: z.string(), open: z.boolean() });
 
-function CreateApp({ apps }: { apps: App[] }) {
+function CreateApp({ apps, visibleApps }: { apps: App[]; visibleApps: App[] }) {
   const { t } = useTranslation();
+  const host = useHost();
   const { create } = page.useSearch();
   const navigate = page.useNavigate();
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { name: "", share: "own", open: false } });
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { name: "", share: "", icon: "", open: false } });
+  const name = form.watch("name");
+  const icon = form.watch("icon");
+  const share = form.watch("share");
   // The dialog's being open lives in the URL, so other pages can open it.
   useResetOn(create, (open) => open && form.reset());
   // Once there is an app, its page opens instead of the list.
@@ -120,28 +129,35 @@ function CreateApp({ apps }: { apps: App[] }) {
       submitLabel={t("common.create")}
       done={null}
       onSubmit={async (v) => {
-        const app = await api.post<App>("/v1/apps", { name: v.name, shareUsersWith: v.share === "own" ? "" : v.share, closeSignUp: !v.open });
+        if (v.icon && !v.icon.startsWith("data:")) throw new Error(t("appCreation.fixIcon"));
+        const member = accountSource(apps, v.share);
+        if (member === undefined) throw new Error(t("appCreation.choose"));
+        const app = await api.post<App>("/v1/apps", { name: v.name, shareUsersWith: member, closeSignUp: !v.open });
         created.current = true;
         // An older Ward might ignore closeSignUp. Open the existing app's
         // settings for retry so a failed update cannot create a second app.
+        let target: "/apps/$app/sign-in" | "/apps/$app/settings" = "/apps/$app/sign-in";
         try {
           if (!v.open && app.signUp?.length !== 0) await api.post(appPath(app.appId, ":setSignUp"), { identifiers: [] });
+          if (v.icon) {
+            target = "/apps/$app/settings";
+            await api.post(appPath(app.appId, ":setIcon"), { image: v.icon.split(",")[1] });
+            target = "/apps/$app/sign-in";
+          }
           toast.success(t("common.done"));
         } catch (e) {
-          toast.error(t("apps.closeFailed"), { description: e instanceof Error ? e.message : undefined });
+          toast.error(t(target === "/apps/$app/settings" ? "appCreation.iconFailed" : "apps.closeFailed"), { description: e instanceof Error ? e.message : undefined });
         }
-        void navigate({ to: "/apps/$app/sign-in", params: { app: app.appId } });
+        void host?.refreshApps?.();
+        void navigate({ to: target, params: { app: app.appId } });
       }}
     >
       <FormField control={form.control} name="name" label={t("common.name")} description={t("apps.nameHint")}>
         {(field) => <Input {...field} />}
       </FormField>
-      {apps.length > 0 && (
-        <FormField control={form.control} name="share" label={t("apps.users")} description={t("apps.shareHint")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "own", label: t("apps.ownUsers") }, ...apps.map((a) => ({ value: a.appId, label: t("apps.shareWith", { name: a.name }) }))]} />}
-        </FormField>
-      )}
-      <FormField control={form.control} name="open" description={t("apps.openHint")}>
+      <CreateIcon name={name} value={icon} onChange={(v) => form.setValue("icon", v)} />
+      <AccountChoice apps={apps} visibleApps={visibleApps} value={share} onChange={(v) => form.setValue("share", v)} />
+      <FormField control={form.control} name="open" description={t("appCreation.signUpHint")}>
         {({ value, onChange, id }) => (
           <Field orientation="horizontal">
             <Switch id={id} checked={value} onCheckedChange={onChange} />

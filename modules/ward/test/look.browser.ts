@@ -17,6 +17,7 @@ import { type Browser, type BrowserContextOptions, chromium, type Page } from "p
 import { build, preview, type PreviewServer } from "vite";
 
 import { tls } from "./tls.ts";
+import { restoreAppIcon } from "../look/mock.ts";
 
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
@@ -285,7 +286,9 @@ describe("the icon of an app", () => {
     await close();
   });
 
-  test("is removed once that is confirmed", async () => {
+  test("is removed once that is confirmed", async (t) => {
+    // The login page and app list share this shop across browser contexts.
+    t.after(() => restoreAppIcon(shop));
     const { page, box, sent, close } = await settings(shop);
     await box.locator("[data-icon=shown]").first().waitFor();
     await page.getByRole("list", { name: "Changes to the icon" }).getByText("Admin token").waitFor();
@@ -536,6 +539,7 @@ describe("by the keyboard", { concurrency: 3 }, () => {
     const sent: unknown[] = [];
     page.on("request", (r) => r.url().endsWith(":setSignIn") && sent.push(r.postDataJSON()));
     const confirm = page.getByRole("alertdialog");
+    await page.getByRole("button", { name: "Internal apps", exact: true }).click();
     await page.getByRole("button", { name: /^ward.*; App;/ }).click();
     await page.getByRole("dialog").getByRole("checkbox", { name: /^One-time code/ }).click();
     await page.getByRole("dialog").getByRole("checkbox", { name: "Password", exact: true }).click();
@@ -594,4 +598,72 @@ describe("by the keyboard", { concurrency: 3 }, () => {
     await page.waitForURL(/webhooks$/);
     await close();
   });
+});
+
+test("standalone app directory shares its category with the switcher and command menu", async (t) => {
+  const { page, close, problems } = await open("/#/apps");
+  t.after(close);
+  const table = page.getByRole("table");
+  const ward = table.getByRole("link", { name: "ward", exact: true });
+  await table.getByRole("link", { name: "Fieldnotes" }).waitFor();
+  assert.equal(await ward.count(), 0);
+  const internal = page.getByRole("button", { name: "Internal apps", exact: true });
+  await internal.focus();
+  await page.keyboard.press("Space");
+  await ward.waitFor();
+  assert.equal(await internal.evaluate(button => button === document.activeElement), true);
+  assert.equal(await table.getByRole("link").count(), 1);
+  const switcher = page.getByRole("button", { name: /Current app: ward/ });
+  await switcher.click();
+  const menu = page.getByRole("menu");
+  await menu.getByRole("menuitem", { name: "ward", exact: true }).waitFor();
+  assert.equal(await menu.getByRole("menuitem", { name: "Fieldnotes" }).count(), 0);
+  await menu.getByRole("menuitemradio", { name: "External apps" }).click();
+  await menu.getByRole("menuitem", { name: "Fieldnotes" }).waitFor();
+  await page.keyboard.press("Escape");
+  await table.getByRole("link", { name: "Fieldnotes" }).waitFor();
+  // Its name alone does not make the business app an internal OAuth client.
+  await table.getByRole("link", { name: "内部实验台" }).waitFor();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox").fill(consoleApp);
+  assert.equal(await dialog.getByRole("option", { name: /ward.*77617264/ }).count(), 0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Internal apps", exact: true }).click();
+  await page.keyboard.press("Control+k");
+  await dialog.getByRole("combobox").fill(consoleApp);
+  await dialog.getByRole("option", { name: /ward.*77617264/ }).click();
+  await page.waitForURL(url => url.hash.includes(consoleApp + "/users"));
+  assert.deepEqual(problems, []);
+});
+
+test("overview scopes sign-in graphs and tables without dropping global risks", async t => {
+  const { page, close, problems } = await open("/#/");
+  t.after(close);
+  const section = page.getByRole("region", { name: "How users sign in", exact: true });
+  const todos = page.getByRole("region", { name: "To do", exact: true });
+  await todos.getByText("Harbor Logistics Partner Portal").first().waitFor();
+  const pending = await todos.getByRole("listitem").allTextContents();
+  const figures = page.locator("main [class*='@container/figures']");
+  const totals = await figures.innerText();
+  const response = await page.request.get(base + "/v1/apps", { headers: { Authorization: "Bearer look" } });
+  assert.ok(response.ok());
+  const n = (await response.json()).apps.filter((a: { appId: string }) => a.appId !== consoleApp).length;
+  await section.getByRole("group", { name: "How users sign in to " + n + " apps" }).waitFor();
+  assert.equal(await section.getByRole("button", { name: /^ward.*; App;/ }).count(), 0);
+  await section.getByRole("link", { name: "View " + n + " external apps" }).waitFor();
+  await section.getByRole("button", { name: "Internal apps" }).click();
+  await section.getByRole("group", { name: "How users sign in to 1 app" }).waitFor();
+  await section.getByRole("button", { name: /^ward.*; App;/ }).click();
+  await page.getByRole("dialog").getByText("Shares its users with Coffer").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await figures.innerText(), totals);
+  assert.deepEqual(await todos.getByRole("listitem").allTextContents(), pending);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await section.getByRole("table").getByRole("link", { name: "ward", exact: true }).waitFor();
+  assert.equal(await section.getByRole("table").getByRole("link").count(), 1);
+  await section.getByRole("link", { name: "View 1 internal app" }).click();
+  await page.getByRole("button", { name: "Internal apps", pressed: true }).waitFor();
+  assert.equal(await page.getByRole("table").getByRole("link", { name: "Fieldnotes" }).count(), 0);
+  assert.deepEqual(problems, []);
 });

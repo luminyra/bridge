@@ -1,3 +1,4 @@
+import { optionIcon } from "@luminyra/console/option-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DataTableColumnHeader } from "@luminyra/console/data-table/column-header";
 import { DataTable } from "@luminyra/console/data-table/data-table";
@@ -19,7 +20,7 @@ import { Spinner } from "@luminyra/console/ui/spinner";
 import { Switch } from "@luminyra/console/ui/switch";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { FlaskConical, Plus, Trash2, X } from "lucide-react";
+import { Ban, EyeOff, FlaskConical, Plus, PowerOff, ScrollText, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { type Control, useFieldArray, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -224,7 +225,7 @@ type Form = ReturnType<typeof useForm<Values, unknown, z.output<typeof schema>>>
 function PolicyEditor({ form, policy, onClose }: { form: Form; policy: SafetyPolicy | "new" | null; onClose: () => void }) {
   const { t } = useTranslation();
   const lists = useFieldArray({ control: form.control, name: "word_lists" });
-  const actionItems = [{ value: "", label: t("common.off") }, ...actions.map((a) => ({ value: a, label: t(`safety.actions.${a}`) }))];
+  const actionItems = [{ value: "", icon: <PowerOff />, label: t("common.off") }, ...actions.map((a) => ({ value: a, icon: optionIcon({ log: ScrollText, mask: EyeOff, block: Ban }[a]), label: t(`safety.actions.${a}`) }))];
   return (
     <FormDialog
       form={form}

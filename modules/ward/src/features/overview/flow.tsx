@@ -15,7 +15,7 @@ import { useWayName, WayIcon, Ways } from "@/components/icons";
 import type { App } from "@/lib/api";
 import { hints } from "@/lib/attention";
 import { markOf } from "@/lib/queries";
-import { type Pool, poolsOf, type Way } from "@/lib/sign-in-flow";
+import { type Pool, visiblePools, type Way } from "@/lib/sign-in-flow";
 
 import { MethodsEdit } from "./methods-edit";
 
@@ -26,10 +26,10 @@ const few = 8;
 // on, to the users it signs in. Apps that share their users end in one place,
 // and a way stands once for the users it is for, so that what lights up is
 // what is really joined.
-export function SignInFlow({ apps }: { apps: App[] }) {
+export function SignInFlow({ apps, allPools }: { apps: App[]; allPools: Pool[] }) {
   const { t } = useTranslation();
   const wayName = useWayName();
-  const pools = useMemo(() => poolsOf(apps), [apps]);
+  const pools = useMemo(() => visiblePools(allPools, apps), [allPools, apps]);
   const { nodes, links } = useMemo(() => {
     const nodes: FlowNode[] = [];
     const links: FlowLink[] = [];
@@ -45,7 +45,7 @@ export function SignInFlow({ apps }: { apps: App[] }) {
         for (const a of by) links.push({ from: `a:${a.appId}`, to: id, value: 1, color: ink });
         links.push({ from: id, to: `p:${p.id}`, value: by.length, color: ink });
       }
-      nodes.push({ id: `p:${p.id}`, column: 2, label: t("ways.pool", { name: p.name }), sub: p.apps.length > 1 ? t("ways.shared", { count: p.apps.length }) : t("ways.own"), icon: <EntityIcon kind="segment" color={ink} />, keywords: p.apps.map((a) => a.name).join(" ") });
+      nodes.push({ id: `p:${p.id}`, column: 2, label: t("ways.pool", { name: p.name }), sub: p.full.apps.length > 1 ? t("ways.shared", { count: p.full.apps.length }) : t("ways.own"), icon: <EntityIcon kind="segment" color={ink} />, keywords: p.apps.map((a) => a.name).join(" ") });
     }
     return { nodes, links };
   }, [pools, t, wayName]);
@@ -71,13 +71,13 @@ export function SignInFlow({ apps }: { apps: App[] }) {
       ]}
       detail={(n, close) => {
         const app = byApp.get(n.id);
-        if (app) return <AppDetail app={app} pool={pools.find((p) => p.id === app.poolId)!} onDone={close} />;
+        if (app) return <AppDetail app={app} pool={pools.find((p) => p.id === app.poolId)!.full} onDone={close} />;
         const pool = pools.find((p) => n.id === `p:${p.id}`);
-        if (pool) return <PoolDetail pool={pool} />;
+        if (pool) return <PoolDetail pool={pool.full} appId={pool.apps[0].appId} />;
         for (const p of pools) for (const w of p.ways) if (n.id === `w:${p.id} ${w.way.id}`) return <WayDetail way={w.way} apps={w.apps} />;
         return null;
       }}
-      table={(kept) => <AppsTable apps={apps.filter((a) => kept.has(`a:${a.appId}`))} pools={pools} />}
+      table={(kept) => <AppsTable apps={apps.filter((a) => kept.has(`a:${a.appId}`))} pools={allPools} />}
       legend={<span>{t("ways.legend")}</span>}
     />
   );
@@ -150,7 +150,7 @@ function WayDetail({ way, apps }: { way: Way; apps: App[] }) {
   );
 }
 
-function PoolDetail({ pool }: { pool: Pool }) {
+function PoolDetail({ pool, appId }: { pool: Pool; appId: string }) {
   const { t } = useTranslation();
   return (
     <>
@@ -163,7 +163,7 @@ function PoolDetail({ pool }: { pool: Pool }) {
           </li>
         ))}
       </ul>
-      <Link to="/apps/$app/users" params={{ app: pool.apps[0].appId }} className={moreLink}>
+      <Link to="/apps/$app/users" params={{ app: appId }} className={moreLink}>
         {t("ways.seeUsers")}
       </Link>
     </>

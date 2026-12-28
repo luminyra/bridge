@@ -7,7 +7,7 @@ import { Spinner } from "@luminyra/console/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@luminyra/console/ui/tabs";
 import { When } from "@luminyra/console/when";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { LayoutGrid, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -112,7 +112,7 @@ function Grants({ id, tools }: { id: string; tools: MCPTool[] }) {
         <GrantRow key={`${g.application_id}-${g.updated_at}`} id={id} application={g.application_id} name={name(g.application_id)} granted={g.tools} tools={tools} />
       ))}
       <div className="grid gap-3 border-t pt-4">
-        <ComboboxDropdown aria-label={t("mcp.letIn")} placeholder={t("mcp.letIn")} items={free.map((a) => ({ value: a.id, label: a.name }))} value={app} onChange={setApp} />
+        <ComboboxDropdown icon={<LayoutGrid />} aria-label={t("mcp.letIn")} placeholder={t("mcp.letIn")} items={free.map((a) => ({ value: a.id, label: a.name }))} value={app} onChange={setApp} />
         {app && <GrantRow key={app} id={id} application={app} name={name(app)} tools={tools} onDone={() => setApp("")} />}
       </div>
     </div>

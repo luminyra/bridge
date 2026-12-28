@@ -9,7 +9,7 @@ import { Field, FieldLabel } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, KeyRound } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -73,7 +73,7 @@ export function TestPanel({ path, preset, credentials, auto, onAuto, rerun = 0 }
           </FormField>
           {credentials.length > 1 && (
             <FormField control={form.control} name="credential" label={t("providers.credential")} className="w-48">
-              {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("providers.any") }, ...credentials.map((c) => ({ value: c.label, label: c.label }))]} />}
+              {(field) => <SelectDropdown icon={<KeyRound />} id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "", label: t("providers.any") }, ...credentials.map((c) => ({ value: c.label, label: c.label }))]} />}
             </FormField>
           )}
           {/* An empty label keeps the button on the fields' row, however

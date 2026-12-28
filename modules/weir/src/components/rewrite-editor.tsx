@@ -2,7 +2,7 @@ import { Segmented } from "@luminyra/console/segmented";
 import { Button } from "@luminyra/console/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@luminyra/console/ui/dropdown-menu";
 import { cn } from "cn";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -115,8 +115,8 @@ function ActionBlock({ action, rule, errors, onChange, onRemove }: { action: Act
           value={rule.autoCache || undefined}
           onChange={(v) => onChange({ autoCache: v })}
           items={[
-            { value: "on", label: t("common.on") },
-            { value: "off", label: t("common.off") },
+            { value: "on", icon: <ToggleRight />, label: t("common.on") },
+            { value: "off", icon: <ToggleLeft />, label: t("common.off") },
           ]}
         />
       );

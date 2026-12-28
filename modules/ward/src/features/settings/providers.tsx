@@ -15,7 +15,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { Switch } from "@luminyra/console/ui/switch";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { getRouteApi } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -123,7 +123,7 @@ function Edit({ app, taken, provider, onClose }: { app: string; taken: string[];
     >
       {adding && (
         <FormField control={form.control} name="kind" label={t("providers.kind")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={(k) => pick(k as Kind)} items={(Object.keys(presets) as Kind[]).map((k) => ({ value: k, label: t(`providers.kinds.${k}`) }))} />}
+          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={(k) => pick(k as Kind)} items={(Object.keys(presets) as Kind[]).map((k) => ({ value: k, icon: k === "oidc" ? <KeyRound /> : <WayIcon way={{ kind: "provider", name: presets[k].name }} className="size-5" />, label: t(`providers.kinds.${k}`) }))} />}
         </FormField>
       )}
       <div className="grid gap-5 sm:grid-cols-2">

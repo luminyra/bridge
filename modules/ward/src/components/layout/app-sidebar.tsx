@@ -1,7 +1,7 @@
 import { AppMark } from "@luminyra/console/app-mark";
 import { useHost } from "@luminyra/console/embed";
 import { Sidebar, switcherTrigger } from "@luminyra/console/sidebar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@luminyra/console/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@luminyra/console/ui/dropdown-menu";
 import { useSidebar } from "@luminyra/console/ui/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -9,6 +9,7 @@ import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { nav, within } from "@/components/layout/nav";
+import { useAppDirectory } from "@/context/app-directory";
 import { useCurrentApp } from "@/hooks/use-current-app";
 import type { App } from "@/lib/api";
 import { appsQuery, markOf } from "@/lib/queries";
@@ -18,7 +19,8 @@ import { appsQuery, markOf } from "@/lib/queries";
 function AppSwitcher({ current }: { current: App }) {
   const { t } = useTranslation();
   const { setOpenMobile } = useSidebar();
-  const apps = useQuery(appsQuery).data ?? [];
+  const directory = useAppDirectory();
+  const apps = useQuery(appsQuery).data?.filter(directory.visible) ?? [];
   const navigate = useNavigate();
   const pathname = useLocation({ select: (l) => l.pathname });
   const page = /^\/apps\/[^/]+\/([^/]+)/.exec(pathname)?.[1] ?? "users";
@@ -34,6 +36,11 @@ function AppSwitcher({ current }: { current: App }) {
         <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted group-data-[collapsible=icon]:hidden" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-96 min-w-56">
+        <DropdownMenuRadioGroup aria-label={t("appAudience.label")} value={directory.audience} onValueChange={directory.setAudience}>
+          <DropdownMenuRadioItem value="external" closeOnClick={false}>{t("appAudience.external")}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="internal" closeOnClick={false}>{t("appAudience.internal")}</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t("nav.pages.apps")}</DropdownMenuLabel>
           {apps.map((a) => (

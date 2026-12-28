@@ -9,7 +9,7 @@ import { Switch } from "@luminyra/console/ui/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { FlaskConical, Pencil, Plus, X } from "lucide-react";
+import { ChartNoAxesColumn, CodeXml, FlaskConical, Gauge, KeyRound, Pencil, Plus, Search, Server, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -146,7 +146,7 @@ export function ProviderSettings({ provider, path, preset, initialTab = "connect
                   {nameError && <p className="text-sm text-destructive">{nameError}</p>}
                 </Block>
                 <Block title={t("providers.preset")} hint={t("providers.presetHint")}>
-                  <SelectDropdown
+                  <SelectDropdown icon={<Server />}
                     value={d.preset}
                     onChange={(v) => set({ preset: v })}
                     disabled={signsIn(provider.preset)}
@@ -209,7 +209,7 @@ export function ProviderSettings({ provider, path, preset, initialTab = "connect
                 </div>
               </Block>
               <Block title={t("providers.searchAdapter")} hint={t("providers.searchAdapterHint")}>
-                <SelectDropdown
+                <SelectDropdown icon={<Search />}
                   value={d.searchAdapter}
                   onChange={(searchAdapter) => set({ searchAdapter })}
                   items={[{ value: "", label: t("providers.searchAdapterPreset") }, ...["responses", "openai", "anthropic", "ark", "xai", "zhipu", "spark", "dashscope", "tokenhub", "qianfan", "kimi", "kimi-search", "deepseek"].map((a) => ({ value: a, label: a }))]}
@@ -247,7 +247,7 @@ function EndpointRows({ rows, onChange }: { rows: KV[]; onChange: (rows: KV[]) =
     <div className="flex flex-col gap-2">
       {rows.map((r, i) => (
         <div key={r.id ?? i} className="grid grid-cols-[9rem_minmax(0,1fr)_2.5rem] gap-2">
-          <SelectDropdown aria-label={t("providers.api")} value={r.key} onChange={(key) => set(i, { key })} items={dialects.map((x) => ({ value: x, label: x }))} />
+          <SelectDropdown icon={<CodeXml />} aria-label={t("providers.api")} value={r.key} onChange={(key) => set(i, { key })} items={dialects.map((x) => ({ value: x, label: x }))} />
           <Input aria-label={t("providers.baseURL")} value={r.value} placeholder="https://example.com/v1" type="url" spellCheck={false} className="font-mono" onChange={(e) => set(i, { value: e.target.value })} />
           <Button type="button" variant="ghost" size="icon" aria-label={t("common.remove")} onClick={() => onChange(rows.filter((_, j) => j !== i))}>
             <X />
@@ -272,7 +272,7 @@ function QuotaEditor({ value: q, errors, preset, onChange }: { value: QuotaDraft
   return (
     <div className="flex flex-col gap-5">
       <Block title={t("quota.reader")} hint={t("quota.readerHint")}>
-        <SelectDropdown
+        <SelectDropdown icon={<Gauge />}
           value={q.kind}
           onChange={(kind) => set({ kind: kind as QuotaDraft["kind"] })}
           items={quotaKinds.map((k) => ({ value: k, label: k === "" ? (preset?.quota ? t("quota.presetReader", { kind: preset.quota }) : t("quota.presetNone")) : t(`quota.kinds.${k}`, { defaultValue: k }) }))}
@@ -286,7 +286,7 @@ function QuotaEditor({ value: q, errors, preset, onChange }: { value: QuotaDraft
           {q.kind === "json" && (
             <>
               <Block title={t("quota.auth")}>
-                <SelectDropdown value={q.auth} onChange={(auth) => set({ auth: auth as QuotaDraft["auth"] })} items={[{ value: "", label: "Bearer" }, { value: "x-api-key", label: "x-api-key" }, { value: "none", label: t("quota.noAuth") }]} />
+                <SelectDropdown icon={<KeyRound />} value={q.auth} onChange={(auth) => set({ auth: auth as QuotaDraft["auth"] })} items={[{ value: "", label: "Bearer" }, { value: "x-api-key", label: "x-api-key" }, { value: "none", label: t("quota.noAuth") }]} />
               </Block>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Block title={t("quota.balance")} hint={t("quota.pathHint")}>
@@ -301,7 +301,7 @@ function QuotaEditor({ value: q, errors, preset, onChange }: { value: QuotaDraft
                   {q.windows.map((w, i) => (
                     <div key={w.id} className="grid gap-2 rounded-xl border p-3 sm:grid-cols-[6rem_7rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem]">
                       <Input aria-label={t("quota.windowName")} value={w.name} placeholder="5h" onChange={(e) => setWindow(i, { name: e.target.value })} />
-                      <SelectDropdown aria-label={t("quota.reads")} value={w.by} onChange={(by) => setWindow(i, { by: by as WindowDraft["by"] })} items={[{ value: "used", label: t("quota.used") }, { value: "remaining", label: t("quota.remaining") }]} />
+                      <SelectDropdown icon={<ChartNoAxesColumn />} aria-label={t("quota.reads")} value={w.by} onChange={(by) => setWindow(i, { by: by as WindowDraft["by"] })} items={[{ value: "used", label: t("quota.used") }, { value: "remaining", label: t("quota.remaining") }]} />
                       <Input aria-label={t("quota.path")} value={w.path} placeholder="usage.used" spellCheck={false} className="font-mono" onChange={(e) => setWindow(i, { path: e.target.value })} />
                       <Input aria-label={t("quota.limit")} value={w.limit} placeholder="usage.limit" spellCheck={false} className="font-mono" onChange={(e) => setWindow(i, { limit: e.target.value })} />
                       <Input aria-label={t("quota.reset")} value={w.reset} placeholder={t("quota.resetPlaceholder")} spellCheck={false} className="font-mono" onChange={(e) => setWindow(i, { reset: e.target.value })} />

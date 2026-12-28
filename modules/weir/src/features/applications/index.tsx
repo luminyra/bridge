@@ -1,3 +1,7 @@
+import { useHost } from "@luminyra/console/embed";
+import { ErrorAlert } from "@luminyra/console/error-alert";
+import { findWeirLink, type WeirLink } from "@luminyra/console/lib/weir-link";
+import { useSession } from "@/context/session";
 import { AppMark } from "@luminyra/console/app-mark";
 import { DataTableColumnHeader } from "@luminyra/console/data-table/column-header";
 import { DataTable } from "@luminyra/console/data-table/data-table";
@@ -9,7 +13,7 @@ import { Badge } from "@luminyra/console/ui/badge";
 import { Button } from "@luminyra/console/ui/button";
 import { When } from "@luminyra/console/when";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { Plus, Power, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,10 +44,26 @@ export function Applications() {
   );
 }
 
+const route = getRouteApi("/admin/applications");
+
 function Apps() {
   const { t } = useTranslation();
   const { mark } = useAppMark();
   const apps = useQuery(appsQuery);
+  const { linkApp } = route.useSearch();
+  const navigate = route.useNavigate();
+  const directory = useHost()?.appDirectory;
+  const { ward } = useSession();
+  const target = ward?.issuer && directory?.issuer === ward.issuer ? directory.apps?.find(a => a.appId === linkApp) : undefined;
+  const linked = useQuery({
+    queryKey: ["ward-link", ward?.issuer, linkApp], enabled: !!target, staleTime: 0, retry: false,
+    queryFn: () => findWeirLink(ward!.issuer, target!.appId, q => api.get<{apps: WeirLink[]; next?: string}>("/weir/v1/admin/apps", q)),
+  });
+  const contextual = !!target && linked.isSuccess && !linked.data;
+  const closeEditor = () => {
+    setEditing(null);
+    if (linkApp) void navigate({ to: "/applications", search: {}, replace: true });
+  };
   const providers = useQuery(providersQuery);
   const [editing, setEditing] = useState<Application | "new" | null>(null);
   const toggle = useMutation({ mutationFn: (a: Application) => api.patch(`/weir/v1/admin/apps/${enc(a.id)}`, { disabled: !a.disabled }) });
@@ -89,7 +109,10 @@ function Apps() {
             {t("applications.add")}
           </Button>}>
       <DataTable columns={cols} rowId={(a) => a.id} error={apps.error} data={apps.data} loading={apps.isPending} sorting={[{ id: "name", desc: false }]} />
-      <AppEditor editing={editing} onClose={() => setEditing(null)} />
+      {linkApp && linked.error && <ErrorAlert error={linked.error} />}
+      {linkApp && linked.data && <Link className="m-3 text-link" to="/applications/$id" params={{id: linked.data.id}} search={{}}>{linked.data.name}</Link>}
+      {linkApp && !target && directory?.complete && <p role="status" className="m-3">{t("applications.unknownWardApp")}</p>}
+      <AppEditor editing={editing ?? (contextual ? "new" : null)} initialWardApp={contextual && target ? {id:target.appId,name:target.name} : undefined} onClose={closeEditor} />
     </Section>
   );
 }

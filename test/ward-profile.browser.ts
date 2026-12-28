@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { openDeck } from "./integration.ts";
+
+const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
+const notes = "01a2a202-8d51-76f5-a2d8-edf9261bb394";
+
+test("Ward creates and edits shared user profiles without overwriting unchanged fields", async (t) => {
+  const changes: unknown[] = [];
+  const page = await openDeck(t, "ward/apps/" + shop + "/users", async (p) => {
+    p.on("request", (r) => { if (new URL(r.url()).pathname.endsWith(":update")) changes.push(r.postDataJSON()); });
+  });
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Create user" }).click();
+  await dialog.getByLabel("Display name").fill("Profile test reader");
+  await dialog.getByLabel("Email", { exact: true }).fill("profile-test@example.com");
+  await dialog.getByLabel("User picture").fill("readers/ada.png");
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+  await heading("Profile test reader").waitFor();
+  await page.getByText("readers/ada.png", { exact: true }).waitFor();
+  const edit = () => page.getByRole("button", { name: "Edit profile" }).click();
+  const save = () => dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await edit();
+  await dialog.getByText(/also visible in Fieldnotes/).waitFor();
+  await dialog.getByLabel("Display name").fill("Renamed reader");
+  await save();
+  await heading("Renamed reader").waitFor();
+  assert.deepEqual(changes, [{ displayName: "Renamed reader" }]);
+  const url = page.url();
+  await page.goto(url.replace(shop, notes));
+  await page.reload();
+  await heading("Renamed reader").waitFor();
+  await edit();
+  assert.equal(await dialog.getByLabel("User picture").inputValue(), "readers/ada.png");
+  await dialog.getByLabel("User picture").fill("http://example.com/invalid.png");
+  await save();
+  await dialog.getByText(/Enter a valid HTTPS URL/).waitFor();
+  assert.equal(changes.length, 1);
+  await dialog.getByLabel("User picture").fill("");
+  await page.route("**/api/ward/v1/apps/*/users/*:update", (r) => r.fulfill({ status: 403, json: { detail: "Profile denied" } }), { times: 1 });
+  await save();
+  await dialog.getByText("Profile denied").waitFor();
+  await save();
+  await page.getByRole("dialog", { name: "Edit profile" }).waitFor({ state: "hidden" });
+  await page.reload();
+  await heading("Renamed reader").waitFor();
+  await edit();
+  assert.equal(await dialog.getByLabel("User picture").inputValue(), "");
+  await dialog.getByLabel("Display name").fill("");
+  await save();
+  await heading("profile-test@example.com").waitFor();
+  assert.deepEqual(changes.slice(1), [{ picture: "" }, { picture: "" }, { displayName: "" }]);
+});
+
+test("Ward saves and clears the picture URL template only for the selected app", async (t) => {
+  const writes: unknown[] = [];
+  const page = await openDeck(t, "ward/apps/" + shop + "/settings", async (p) => {
+    p.on("request", (r) => { const path = new URL(r.url()).pathname; if (path.endsWith(":setPictureURL")) writes.push([path, r.postDataJSON()]); });
+  });
+  const field = page.getByLabel("Picture URL template", { exact: true });
+  const save = () => page.getByRole("button", { name: "Save", exact: true }).click();
+  await field.fill("https://example.com/no-key");
+  await save();
+  await page.getByText(/Use an HTTPS URL with \{key\} once/).waitFor();
+  assert.equal(writes.length, 0);
+  const template = "https://images.example.com/people/{key}";
+  await field.fill(template);
+  await save();
+  await page.getByRole("button", { name: "Save", exact: true }).waitFor({ state: "hidden" });
+  await page.reload();
+  assert.equal(await field.inputValue(), template);
+  const url = page.url();
+  await page.goto(url.replace(shop, notes)); await page.reload();
+  assert.equal(await field.inputValue(), "");
+  await page.goto(url); await page.reload();
+  await field.fill(""); await save();
+  await page.getByRole("button", { name: "Save", exact: true }).waitFor({ state: "hidden" });
+  await page.reload();
+  assert.equal(await field.inputValue(), "");
+  assert.deepEqual(writes, [["/api/ward/v1/apps/" + shop + ":setPictureURL", { pictureUrl: template }], ["/api/ward/v1/apps/" + shop + ":setPictureURL", { pictureUrl: "" }]]);
+});

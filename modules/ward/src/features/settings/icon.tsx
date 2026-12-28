@@ -1,3 +1,4 @@
+import { useHost } from "@luminyra/console/embed";
 import { AppMark } from "@luminyra/console/app-mark";
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { ErrorAlert } from "@luminyra/console/error-alert";
@@ -16,13 +17,14 @@ import { toast } from "sonner";
 import { UserName } from "@/components/user-name";
 import { useSession } from "@/context/session";
 import { api, type App, type AppEvent, appPath } from "@/lib/api";
-import { iconTypes, readIcon } from "@/lib/icon-file";
+import { iconTypes, readIcon } from "@luminyra/console/lib/icon-file";
 import { appEventsQuery, markOf } from "@/lib/queries";
 
 // Icon is the app's icon: a file is picked or dropped, looked at in the sizes
 // that the consoles show, and saved.
 export function Icon({ app }: { app: App }) {
   const { t } = useTranslation();
+  const host = useHost();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export function Icon({ app }: { app: App }) {
     mutationFn: (image: string) => api.post(appPath(app.appId, ":setIcon"), { image: image.slice(image.indexOf(",") + 1) }),
     meta: { inline: true },
     onSuccess: () => {
+      void host?.refreshApps?.();
       setPicked(null);
       toast.success(t("common.saved"));
     },
@@ -101,7 +104,7 @@ export function Icon({ app }: { app: App }) {
                       title={t("settings.iconRemoveTitle", { name: app.name })}
                       description={t("settings.iconRemoveAsk")}
                       confirmLabel={t("settings.iconRemove")}
-                      onConfirm={() => api.post(appPath(app.appId, ":removeIcon"))}
+                      onConfirm={async () => { await api.post(appPath(app.appId, ":removeIcon")); void host?.refreshApps?.(); }}
                     />
                   )}
                 </>

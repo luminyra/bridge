@@ -928,6 +928,7 @@
     "disabledHint": "A disabled key is refused until it is enabled again; unlike revoking, this can be undone."
   },
   "applications": {
+    "unknownWardApp": "This Ward app is unavailable in the current directory. Select it again from the app directory.",
     "usage": "Usage",
     "durable": "Store usage before the answer ends",
     "durableHint": "For a caller that charges its users: whoever got a whole answer has its usage stored, even if weir stops right after. Each request waits for the database twice, and is refused while the database is away. Models without a full price are refused.",

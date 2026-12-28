@@ -32,12 +32,12 @@ export function Waiting({ keys, settings }: Pick<ReturnType<typeof useWaiting>, 
   return (
     <>
       {keys.map(({ app, machine, key, expired }) => (
-        <Todo key={key.keyId} icon={<KeyRound />} tone={expired ? "bad" : "warn"} title={app.name} action={<Link to="/apps/$app/machines/$machine" params={{ app: app.appId, machine: machine.machineId }} className={moreLink}>{t("overview.fix.key")}</Link>}>
+        <Todo key={key.keyId} appName={app.name} icon={<KeyRound />} tone={expired ? "bad" : "warn"} title={app.name} action={<Link to="/apps/$app/machines/$machine" params={{ app: app.appId, machine: machine.machineId }} className={moreLink}>{t("overview.fix.key")}</Link>}>
           {t(expired ? "overview.keyExpired" : "overview.keyExpires", { key: key.name || key.keyId, machine: machine.displayName, when: relative(key.expireTime) })}
         </Todo>
       ))}
       {settings.map(({ app, hint }) => (
-        <Todo key={app.appId + hint} title={app.name} action={<Link to="/apps/$app/sign-in" params={{ app: app.appId }} className={moreLink}>{t("overview.fix.settings")}</Link>}>
+        <Todo key={app.appId + hint} appName={app.name} title={app.name} action={<Link to="/apps/$app/sign-in" params={{ app: app.appId }} className={moreLink}>{t("overview.fix.settings")}</Link>}>
           {t(`overview.hints.${hint}`)}
         </Todo>
       ))}

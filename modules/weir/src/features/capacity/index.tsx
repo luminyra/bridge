@@ -10,7 +10,7 @@ import { Button } from "@luminyra/console/ui/button";
 import { Hint, When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Activity, Clock, KeyRound, RefreshCw, Shuffle, Route as RouteIcon } from "lucide-react";
+import { Activity, Clock, KeyRound, RefreshCw, Route, Route as RouteIcon, Shuffle } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -179,7 +179,7 @@ export function Capacity() {
             className="lg:col-span-7"
             title={t("capacity.targetStatus")}
             description={queue ? t("capacity.queue", { queued: queue.queued ?? 0, limit: queue.queue_limit }) : t("capacity.targetNote")}
-            action={<ComboboxDropdown className="w-56" aria-label={t("capacity.filterRoute")} placeholder={t("capacity.pickRoute")} value={route} onChange={setRoute} items={(routes.data ?? []).map((r) => ({ value: r.name, label: r.name }))} />}
+            action={<ComboboxDropdown icon={<Route />} className="w-56" aria-label={t("capacity.filterRoute")} placeholder={t("capacity.pickRoute")} value={route} onChange={setRoute} items={(routes.data ?? []).map((r) => ({ value: r.name, label: r.name }))} />}
           >
             {route ? (
               <DataTable key={route} columns={targetColumns} rowId={(r) => [r.provider, r.model, r.credential, ...(r.via ?? [])].join("/")} data={targets.data?.status} loading={targets.isPending} empty={t("capacity.noTargets")} />
