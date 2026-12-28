@@ -60,7 +60,7 @@ export function Disputes() {
       <Standing app={search.app} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
-          <PickFilter label={t("common.status")} value={search.state} items={options.words("disputes.states", ["open", "closed"])} onChange={set("state")} />
+          <PickFilter icon={<Scale />} label={t("common.status")} value={search.state} items={options.states("disputes.states", ["open", "closed"])} onChange={set("state")} />
           <AppFilter value={search.app} onChange={set("app")} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(d) => d.id} loading={list.loading} empty={active ? t("common.noMatches") : t("disputes.empty")} pageSize={pageSize} cursor={list.cursor} />

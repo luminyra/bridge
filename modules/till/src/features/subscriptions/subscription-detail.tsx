@@ -12,7 +12,7 @@ import { Textarea } from "@luminyra/console/ui/textarea";
 import { When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Repeat } from "lucide-react";
+import { CalendarClock, Repeat, Zap } from "lucide-react";
 import { CircleX, RotateCcw } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -172,8 +172,8 @@ function CancelDialog({ subscription: s }: { subscription: Subscription }) {
               value={field.value}
               onChange={field.onChange}
               items={[
-                { value: "period", label: t("cancel.period") },
-                { value: "now", label: t("cancel.now") },
+                { value: "period", icon: <CalendarClock />, label: t("cancel.period") },
+                { value: "now", icon: <Zap />, label: t("cancel.now") },
               ]}
             />
           )}

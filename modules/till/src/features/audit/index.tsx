@@ -1,11 +1,12 @@
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { columns } from "@luminyra/console/lib/table";
+import { optionIcon } from "@luminyra/console/option-icons";
 import { EntityIcon } from "@luminyra/console/entity-icon";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Card } from "@luminyra/console/ui/card";
 import { Hint, When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Blocks, CalendarCheck, CalendarX2, Gift, History, KeyRound, Landmark, type LucideIcon, Package, Repeat, Tag, Undo2 } from "lucide-react";
+import { Blocks, CalendarCheck, CalendarX2, CircleDashed, Gift, History, KeyRound, Landmark, type LucideIcon, Package, Repeat, Tag, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { RangeFilter, Filters, PickFilter, TextFilter } from "@luminyra/console/filters";
@@ -82,8 +83,8 @@ export function Audit() {
       <PageHeader title={t("nav.pages.audit")} description={t("audit.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
-          <PickFilter label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, label: label("audit.actions", a.replace(".", "_")) }))} onChange={set("action")} />
-          <PickFilter label={t("audit.outcome")} value={search.outcome} items={options.words("audit.outcomes", outcomes)} onChange={set("outcome")} />
+          <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, icon: optionIcon(auditMark(a)), label: label("audit.actions", a.replace(".", "_")) }))} onChange={set("action")} />
+          <PickFilter icon={<CircleDashed />} label={t("audit.outcome")} value={search.outcome} items={options.states("audit.outcomes", outcomes)} onChange={set("outcome")} />
           <AppFilter value={search.app} onChange={set("app")} />
           <TextFilter label={t("audit.operatorId")} value={search.operator} onChange={set("operator")} />
           <TextFilter label={t("audit.resource")} value={search.resource} onChange={set("resource")} />
@@ -96,11 +97,15 @@ export function Audit() {
 }
 
 const marks: Record<string, LucideIcon> = { "payment.refund": Undo2, "credit.grant": Gift, "subscription.cancel": CalendarX2, "subscription.resume": Repeat, "reconciliation.run": CalendarCheck };
+function auditMark(action: string) {
+  return marks[action] ?? kinds[action.split(".")[0]] ?? History;
+}
+
 // What was set up has the mark of its kind.
 const kinds: Record<string, LucideIcon> = { provider: Landmark, app: Blocks, key: KeyRound, plan: Tag, pack: Package };
 
 function ActionTile({ action }: { action: string }) {
-  const Icon = marks[action] ?? kinds[action.split(".")[0]] ?? History;
+  const Icon = auditMark(action);
   return <EntityIcon kind="payment" mark={<Icon />} />;
 }
 

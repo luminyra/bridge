@@ -1,3 +1,4 @@
+import { Blocks } from "lucide-react";
 import { useHost } from "@luminyra/console/embed";
 import { PickFilter } from "@luminyra/console/filters";
 import { useTranslation } from "react-i18next";
@@ -10,5 +11,5 @@ export function AppFilter({ value, onChange }: { value: string | undefined; onCh
   const { t } = useTranslation();
   const { apps } = useOptions();
   if (useHost()) return null;
-  return <PickFilter label={t("common.app")} value={value} items={apps} onChange={onChange} />;
+  return <PickFilter icon={<Blocks />} label={t("common.app")} value={value} items={apps} onChange={onChange} />;
 }

@@ -1,7 +1,8 @@
+import { useSession } from "@/context/session";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
-import { Input } from "@luminyra/console/ui/input";
+import { AppReferenceInput, useRegistrationApps } from "@luminyra/console/app-lookup";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
@@ -17,7 +18,8 @@ export function AddApp({ appId = "", onClose }: { appId?: string; onClose: () =>
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queries = useQueryClient();
-  const form = useForm({ resolver: zodResolver(z.object({ id: customer })), defaultValues: { id: appId } });
+  const choices = useRegistrationApps(useSession().me.apps, appId);
+  const form = useForm({ resolver: zodResolver(z.object({ id: customer })), defaultValues: { id: choices.initial } });
   return (
     <FormDialog
       form={form}
@@ -34,8 +36,8 @@ export function AddApp({ appId = "", onClose }: { appId?: string; onClose: () =>
         void navigate({ to: "/settings", search: { app: v.id } });
       }}
     >
-      <FormField control={form.control} name="id" label={t("apps.id")} description={t("apps.idHint")}>
-        {(field) => <Input {...field} autoComplete="off" spellCheck={false} className="font-mono" />}
+      <FormField control={form.control} name="id" label={t("apps.id")} description={choices.manual && !choices.items.length ? t("apps.idHint") : t("appLookup.search")}>
+        {(field) => <AppReferenceInput {...field} choices={choices} />}
       </FormField>
     </FormDialog>
   );

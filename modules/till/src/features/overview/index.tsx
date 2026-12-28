@@ -16,12 +16,12 @@ import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowRight, Banknote, CircleCheckBig, Scale, Undo2 } from "lucide-react";
+import { ArrowRight, Banknote, CircleCheckBig, LayoutGrid, Scale, Undo2 } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { providerColor, ProviderTile } from "@/components/marks";
-import { Money } from "@/components/money";
+import { currencyOption, Money } from "@/components/money";
 import { State } from "@/components/state";
 import { useSession } from "@/context/session";
 import { useFailure } from "@/hooks/use-failure";
@@ -69,8 +69,8 @@ export function OverviewPage() {
         description={o ? t("overview.span", { from: dayName(o.from), to: dayName(o.to) }) : t("overview.description")}
         actions={
           <>
-            {me.apps.length > 1 && !hosted && <SelectDropdown aria-label={t("common.app")} className="w-36" value={app ?? everyApp} items={[{ value: everyApp, label: t("overview.everyApp") }, ...options.apps]} onChange={(v) => go({ app: v === everyApp ? undefined : v })} />}
-            {currencies.length > 1 && <SelectDropdown aria-label={t("overview.currency")} className="w-28" value={currency} items={currencies.map((c) => ({ value: c, label: c }))} onChange={(currency) => go({ currency })} />}
+            {me.apps.length > 1 && !hosted && <SelectDropdown icon={<LayoutGrid />} aria-label={t("common.app")} className="w-36" value={app ?? everyApp} items={[{ value: everyApp, label: t("overview.everyApp") }, ...options.apps]} onChange={(v) => go({ app: v === everyApp ? undefined : v })} />}
+            {currencies.length > 1 && <SelectDropdown aria-label={t("overview.currency")} className="w-28" value={currency} items={currencies.map(currencyOption)} onChange={(currency) => go({ currency })} />}
             <Segmented label={t("overview.range")} value={String(days)} onChange={(v) => go({ days: v === "7" ? 7 : v === "90" ? 90 : undefined })} items={["7", "30", "90"].map((n) => ({ value: n, label: t("overview.days", { count: Number(n) }) }))} />
           </>
         }

@@ -109,6 +109,36 @@ for (const look of looks) {
   });
 }
 
+test("payment filters keep the currency and provider marks after selection", async () => {
+  const { page, close } = await open("payments");
+  const currency = page.getByRole("combobox", { name: "Currency" });
+  await currency.click();
+  const yen = page.getByRole("option", { name: "JPY", exact: true });
+  await yen.locator('[data-symbol="¥"]').waitFor();
+  await yen.click();
+  await currency.locator('[data-symbol="¥"]').waitFor();
+  await page.waitForURL(/currency=JPY/);
+  const provider = page.getByRole("combobox", { name: "Provider" });
+  await provider.click();
+  await page.getByRole("option", { name: "Alipay", exact: true }).click();
+  await provider.locator("svg.lucide-wallet").waitFor();
+  await close();
+});
+
+test("credit grants show currency suggestions and accept custom units", async () => {
+  const { page, close } = await open("credit");
+  await page.getByRole("button", { name: "Grant credit" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("svg.lucide-banknote").waitFor();
+  const unit = dialog.getByRole("combobox", { name: "Currency" });
+  await unit.click();
+  await page.getByRole("option", { name: "JPY", exact: true }).click();
+  assert.equal(await unit.inputValue(), "JPY");
+  await unit.fill("XYZ");
+  assert.equal(await unit.inputValue(), "XYZ");
+  await close();
+});
+
 describe("what the overview says", { concurrency: 3 }, () => {
   test("which providers take no real money, on every page", async () => {
     const { page, close } = await open("payments", { locale: "zh-CN" });
@@ -206,8 +236,9 @@ describe("the settings of an app", { concurrency: 2 }, () => {
     const { page, close } = await open(`settings?app=${shop}`);
     const bundle = page.getByLabel("Bundle ID");
     await bundle.fill("com.example.other");
-    await page.getByRole("combobox", { name: "App", exact: true }).click();
-    await page.getByRole("option", { name: "Fieldnotes" }).click();
+    await page.getByRole("button", { name: "App", exact: true }).click();
+    await page.getByRole("combobox", { name: "Search by app name or ID" }).fill("ieldnote");
+    await page.getByRole("option", { name: /Fieldnotes/ }).click();
     const ask = page.getByRole("alertdialog", { name: "Leave without saving?" });
     await ask.getByRole("button", { name: "Cancel" }).click();
     assert.equal(await bundle.inputValue(), "com.example.other");

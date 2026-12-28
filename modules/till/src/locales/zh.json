@@ -37,7 +37,7 @@
     },
     "pages": {
       "overview": "概览",
-      "payments": "支付",
+      "payments": "支付记录",
       "subscriptions": "订阅",
       "credit": "客户余额",
       "disputes": "争议",

@@ -13,7 +13,7 @@ import { Filters, PickFilter, TextFilter } from "@luminyra/console/filters";
 import { AppFilter } from "@/components/app-filter";
 import { AppName } from "@/components/app-name";
 import { TitleCell } from "@/components/cells";
-import { Money } from "@/components/money";
+import { currencyIcon, Money } from "@/components/money";
 import { useMayChange } from "@/context/session";
 import { GrantDialog } from "@/features/credit/grant-dialog";
 import { useFilters } from "@luminyra/console/lib/use-filters";
@@ -69,7 +69,7 @@ export function Credit() {
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear} search={<TextFilter search label={t("common.customer")} placeholder={t("credit.searchHint")} value={search.customer} onChange={set("customer")} />}>
           <AppFilter value={search.app} onChange={set("app")} />
-          <PickFilter label={t("common.currency")} value={search.currency} items={options.currencies} onChange={set("currency")} />
+          <PickFilter icon={currencyIcon("")} label={t("common.currency")} value={search.currency} items={options.currencies} onChange={set("currency")} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(a) => `${a.app}/${a.customer_id}/${a.currency}`} loading={list.loading} empty={active ? t("common.noMatches") : t("credit.empty")} pageSize={pageSize} cursor={list.cursor} />
       </Card>

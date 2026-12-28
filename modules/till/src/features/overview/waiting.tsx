@@ -48,7 +48,7 @@ export function Waiting({ overview: o, app }: { overview?: Overview; app?: strin
         </Todo>
       )}
       {o?.refunds_due?.map((x) => (
-        <Todo key={x.payment_id} icon={<CopyX />} tone="bad" title={t("overview.twiceTodo", { customer: x.customer, amount: money(x.amount, x.currency, i18n.resolvedLanguage) })} action={<Link to="/payments/$payment" params={{ payment: x.payment_id }} aria-label={`${t("overview.fix.twice")} ${x.payment_id}`} className={moreLink}>{t("overview.fix.twice")}</Link>}>
+        <Todo key={x.payment_id} appName={x.app} icon={<CopyX />} tone="bad" title={t("overview.twiceTodo", { customer: x.customer, amount: money(x.amount, x.currency, i18n.resolvedLanguage) })} action={<Link to="/payments/$payment" params={{ payment: x.payment_id }} aria-label={`${t("overview.fix.twice")} ${x.payment_id}`} className={moreLink}>{t("overview.fix.twice")}</Link>}>
           {t("overview.twiceNote", { time: time(x.succeed_time) })}
         </Todo>
       ))}

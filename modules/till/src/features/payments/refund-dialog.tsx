@@ -3,9 +3,9 @@ import { FormField } from "@luminyra/console/form-field";
 import { Segmented } from "@luminyra/console/segmented";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@luminyra/console/ui/input-group";
+import { AmountInput } from "@/components/money";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { Undo2 } from "lucide-react";
+import { ChartPie, Circle, CircleDashed, Copy, ShieldAlert, Undo2, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,6 @@ import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog";
 import { useOnce } from "@/hooks/use-once";
-import { useOptions } from "@/hooks/use-options";
 import { api, enc, type Payment, type Refund } from "@/lib/api";
 import { decimal, money, parseAmount } from "@/lib/money";
 import { amountIssue, reason } from "@/lib/schemas";
@@ -26,7 +25,6 @@ export function RefundDialog({ payment: p, refundable }: { payment: Payment; ref
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const once = useOnce();
-  const options = useOptions();
   const schema = useMemo(
     () =>
       z
@@ -75,24 +73,24 @@ export function RefundDialog({ payment: p, refundable }: { payment: Payment; ref
             value={field.value}
             onChange={field.onChange}
             items={[
-              { value: "full", label: t("refund.full", { amount: left }) },
-              { value: "part", label: t("refund.part") },
+              { value: "full", icon: <Circle />, label: t("refund.full", { amount: left }) },
+              { value: "part", icon: <ChartPie />, label: t("refund.part") },
             ]}
           />
         )}
       </FormField>
       {extent === "part" && (
         <FormField control={form.control} name="amount" label={t("common.amount")}>
-          {({ ref, ...field }) => (
-            <InputGroup>
-              <InputGroupInput {...field} ref={ref} inputMode="decimal" autoComplete="off" placeholder={decimal(refundable, p.currency)} className="tabular-nums" />
-              <InputGroupAddon align="inline-end">{p.currency}</InputGroupAddon>
-            </InputGroup>
-          )}
+          {(field) => <AmountInput {...field} currency={p.currency} placeholder={decimal(refundable, p.currency)} />}
         </FormField>
       )}
       <FormField control={form.control} name="category" label={t("refund.category")} description={t("refund.categoryHint")}>
-        {(field) => <SelectDropdown {...field} items={[{ value: none, label: t("refund.categories.none") }, ...options.words("refund.categories", ["requested_by_customer", "duplicate", "fraudulent"])]} />}
+        {(field) => <SelectDropdown {...field} items={[
+          { value: none, icon: <CircleDashed />, label: t("refund.categories.none") },
+          { value: "requested_by_customer", icon: <UserRound />, label: t("refund.categories.requested_by_customer") },
+          { value: "duplicate", icon: <Copy />, label: t("refund.categories.duplicate") },
+          { value: "fraudulent", icon: <ShieldAlert />, label: t("refund.categories.fraudulent") },
+        ]} />}
       </FormField>
       <FormField control={form.control} name="reason" label={t("common.reason")} description={t("common.reasonHint")}>
         {(field) => <Textarea {...field} rows={3} maxLength={500} />}

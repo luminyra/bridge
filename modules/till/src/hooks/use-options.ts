@@ -1,3 +1,8 @@
+import { stateIcon } from "@luminyra/console/option-icons";
+import { AppMark } from "@luminyra/console/app-mark";
+import { createElement } from "react";
+
+import { currencyOption } from "@/components/money";
 import { useSession } from "@/context/session";
 import { useApps } from "@/hooks/use-apps";
 import { useLabel } from "@/hooks/use-label";
@@ -14,10 +19,12 @@ export function useOptions() {
   const label = useLabel();
   const { me } = useSession();
   const apps = useApps();
-  const plain = (values: string[]) => values.map((value) => ({ value, label: value }));
   return {
-    words: (group: string, values: string[]) => values.map((value) => ({ value, label: label(group, value) })),
-    apps: me.apps.map((id) => ({ value: id, label: apps(id).name })),
-    currencies: plain(me.currencies),
+    states: (group: string, values: string[]) => values.map((value) => ({ value, icon: stateIcon(value), label: label(group, value) })),
+    apps: me.apps.map((id) => {
+      const app = apps(id);
+      return { value: id, label: app.name, icon: createElement(AppMark, { ...app, size: "xs", beside: true }) };
+    }),
+    currencies: me.currencies.map(currencyOption),
   };
 }

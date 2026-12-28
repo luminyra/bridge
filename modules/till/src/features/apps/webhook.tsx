@@ -1,3 +1,4 @@
+import { Timer } from "lucide-react";
 import { CheckList } from "@luminyra/console/check-list";
 import { SecretDialog } from "@luminyra/console/secret-dialog";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
@@ -72,7 +73,7 @@ export function Webhook({ app: a }: { app: AppSettings }) {
         {a.webhook_secret_hint && (
           <Field>
             <FieldLabel htmlFor={`${id}-overlap`}>{t("apps.overlap")}</FieldLabel>
-            <SelectDropdown id={`${id}-overlap`} value={overlap} onChange={setOverlap} items={[0, 1, 24, 72, 168].map((h) => ({ value: String(h), label: t(`overlap.${h as 0}`) }))} />
+            <SelectDropdown icon={<Timer />} id={`${id}-overlap`} value={overlap} onChange={setOverlap} items={[0, 1, 24, 72, 168].map((h) => ({ value: String(h), label: t(`overlap.${h as 0}`) }))} />
           </Field>
         )}
       </ConfirmDialog>

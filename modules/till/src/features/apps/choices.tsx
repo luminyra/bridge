@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import { providerIcon } from "@/components/marks";
+import { AmountInput, currencyLabel } from "@/components/money";
 import { useMaySetUp, useSession } from "@/context/session";
 import { api, appPath, type AppChoices, type AppSettings, type ProviderName } from "@/lib/api";
 import { choicesOf } from "@/lib/offers";
@@ -29,7 +31,7 @@ export function ProvidersRow({ app: a }: { app: AppSettings }) {
           <CheckList
             value={value.length ? value : on}
             onChange={(v) => set(v.length === on.length ? [] : (v as ProviderName[]))}
-            items={known.filter((p) => p.set_up).map((p) => ({ value: p.provider, label: t(`providers.${p.provider}`), hint: p.enabled ? undefined : t("apps.providerOff") }))}
+            items={known.filter((p) => p.set_up).map((p) => ({ value: p.provider, label: <span className="flex items-center gap-2">{providerIcon(p.provider)}{t(`providers.${p.provider}`)}</span>, hint: p.enabled ? undefined : t("apps.providerOff") }))}
           />
         ) : (
           <span className="text-sm">{value.length ? value.map((p) => t(`providers.${p}`)).join(" · ") : t("apps.everyProvider")}</span>
@@ -52,13 +54,13 @@ export function TopUp({ app: a }: { app: AppSettings }) {
         <>
           <Field>
             <FieldLabel htmlFor={`${id}-currencies`}>{t("apps.topUpCurrencies")}</FieldLabel>
-            <TagInput id={`${id}-currencies`} mono disabled={!may} value={v.top_up_currencies} onChange={(x) => set({ ...v, top_up_currencies: x.map((c) => c.toUpperCase()) })} placeholder="USD" suggestions={me.currencies.map((c) => ({ value: c }))} />
+            <TagInput id={`${id}-currencies`} mono disabled={!may} value={v.top_up_currencies} onChange={(x) => set({ ...v, top_up_currencies: x.map((c) => c.toUpperCase()) })} placeholder="USD" show={currencyLabel} suggestions={me.currencies.map((c) => ({ value: c, label: currencyLabel(c) }))} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             {(["top_up_min", "top_up_max"] as const).map((k) => (
               <Field key={k}>
                 <FieldLabel htmlFor={`${id}-${k}`}>{t(`apps.${k}`)}</FieldLabel>
-                <Input id={`${id}-${k}`} inputMode="numeric" disabled={!may} className="tabular-nums" value={v[k] || ""} onChange={(e) => set({ ...v, [k]: Number(e.target.value.replace(/\D/g, "").slice(0, 12)) })} />
+                <AmountInput id={`${id}-${k}`} inputMode="numeric" disabled={!may} value={v[k] || ""} onChange={(e) => set({ ...v, [k]: Number(e.target.value.replace(/\D/g, "").slice(0, 12)) })} />
               </Field>
             ))}
           </div>

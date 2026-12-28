@@ -7,7 +7,7 @@ import { Facts } from "@luminyra/console/facts";
 import { useAction } from "@luminyra/console/lib/use-action";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Row, Settings } from "@luminyra/console/section";
-import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { AppLookup } from "@luminyra/console/app-lookup";
 import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { When } from "@luminyra/console/when";
@@ -53,7 +53,7 @@ function One({ app }: { app: string }) {
       <PageHeader
         title={t("nav.pages.settings")}
         description={t("apps.settingsHint")}
-        actions={me.apps.length > 1 && !hosted && <SelectDropdown aria-label={t("common.app")} className="w-44" value={app} items={me.apps.map((id) => ({ value: id, label: known(id).name }))} onChange={(app) => void navigate({ to: "/settings", search: { app }, replace: true })} />}
+        actions={me.apps.length > 1 && !hosted && <AppLookup aria-label={t("common.app")} value={app} items={me.apps.map(appId => ({ appId, name: known(appId).name, iconUrl: known(appId).icon }))} onChange={(app) => void navigate({ to: "/settings", search: { app }, replace: true })} />}
       />
       <ErrorAlert error={q.error} className="mb-5" />
       {q.isPending && <Skeleton className="h-96 rounded-xl" role="status" aria-label={t("common.loading")} />}

@@ -17,8 +17,8 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog";
-import { Money } from "@/components/money";
-import { useMaySetUp } from "@/context/session";
+import { AmountInput, CurrencyInput, Money } from "@/components/money";
+import { useMaySetUp, useSession } from "@/context/session";
 import { api, appPath, type AppSettings, enc, type Pack } from "@/lib/api";
 import { decimal, money, parseAmount } from "@/lib/money";
 import { packBody, reprices } from "@/lib/offers";
@@ -99,6 +99,7 @@ const schema = z
 function PackDialog({ app: a, pack: p, onClose }: { app: AppSettings; pack?: Pack; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const now = p?.prices[0];
+  const { me } = useSession();
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -131,10 +132,10 @@ function PackDialog({ app: a, pack: p, onClose }: { app: AppSettings; pack?: Pac
       {([["amount", "currency", "plans.price", "common.currency"], ["credit", "credit_currency", "packs.credit", "packs.creditCurrency"]] as const).map(([n, c, label, unit]) => (
         <div key={n} className="grid gap-5 sm:grid-cols-2">
           <FormField control={form.control} name={n} label={t(label)}>
-            {(field) => <Input {...field} inputMode="decimal" autoComplete="off" className="tabular-nums" />}
+            {(field) => <AmountInput {...field} />}
           </FormField>
           <FormField control={form.control} name={c} label={t(unit)}>
-            {(field) => <Input {...field} maxLength={3} spellCheck={false} autoComplete="off" className="uppercase" placeholder={c === "currency" ? "USD" : "PTS"} />}
+            {(field) => <CurrencyInput {...field} items={me.currencies} placeholder={c === "currency" ? "USD" : "PTS"} />}
           </FormField>
         </div>
       ))}

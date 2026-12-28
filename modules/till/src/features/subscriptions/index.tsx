@@ -63,7 +63,7 @@ export function Subscriptions() {
       <States app={search.app} onPick={set("status")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear} search={<TextFilter search label={t("common.search")} placeholder={t("subscriptions.searchHint")} value={search.q} onChange={set("q")} />}>
-          <PickFilter label={t("common.status")} value={search.status} items={options.words("subscriptions.statuses", subscriptionStatuses)} onChange={set("status")} />
+          <PickFilter icon={<Repeat />} label={t("common.status")} value={search.status} items={options.states("subscriptions.statuses", subscriptionStatuses)} onChange={set("status")} />
           <AppFilter value={search.app} onChange={set("app")} />
           <TextFilter label={t("subscriptions.plan")} value={search.plan} onChange={set("plan")} />
         </Filters>

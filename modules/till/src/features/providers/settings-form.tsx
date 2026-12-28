@@ -7,7 +7,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@luminyra/conso
 import { Input } from "@luminyra/console/ui/input";
 import { Switch } from "@luminyra/console/ui/switch";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { ChevronRight, KeyRound } from "lucide-react";
+import { ChevronRight, KeyRound, Layers, Timer } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Unsaved } from "@luminyra/console/unsaved";
 import { useTranslation } from "react-i18next";
@@ -115,7 +115,7 @@ function Overlap({ draft, set }: { draft: Draft; set: (d: Draft) => void }) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>{t("providerForm.overlap")}</FieldLabel>
-      <SelectDropdown id={id} value={String(draft.overlap)} onChange={(v) => set({ ...draft, overlap: Number(v) })} items={[0, 1, 24, 72, 168].map((h) => ({ value: String(h), label: t(`overlap.${h as 0}`) }))} />
+      <SelectDropdown icon={<Timer />} id={id} value={String(draft.overlap)} onChange={(v) => set({ ...draft, overlap: Number(v) })} items={[0, 1, 24, 72, 168].map((h) => ({ value: String(h), label: t(`overlap.${h as 0}`) }))} />
       <FieldDescription>{t("providerForm.overlapHint")}</FieldDescription>
     </Field>
   );
@@ -150,7 +150,7 @@ function Setting({ provider: p, field: f, label, draft, set, readOnly, mistake, 
         return <CheckList value={picked} onChange={(v) => change(v.join(", "))} items={f.choices!.map((c) => ({ value: c, label: t(`payments.flows.${c as "alipay_page"}`), hint: c }))} />;
       }
       case "environment":
-        return <SelectDropdown {...common} value={value || "production"} onChange={(v) => change(v === "production" && !p.settings[f.name] ? "" : v)} items={f.choices!.map((c) => ({ value: c, label: t(`environment.${c as "sandbox"}`) }))} />;
+        return <SelectDropdown icon={<Layers />} {...common} value={value || "production"} onChange={(v) => change(v === "production" && !p.settings[f.name] ? "" : v)} items={f.choices!.map((c) => ({ value: c, label: t(`environment.${c as "sandbox"}`) }))} />;
       case "lines":
       case "secretLines":
         return <Textarea {...text} rows={4} className="max-h-48 font-mono text-xs" value={value} onChange={(e) => change(e.target.value)} />;

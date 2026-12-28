@@ -6,14 +6,15 @@ import { Badge } from "@luminyra/console/ui/badge";
 import { Card } from "@luminyra/console/ui/card";
 import { When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import { CircleCheck, CircleDashed, CircleX, Clock, CreditCard, Layers, Loader, Scale, UserRoundCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { AppFilter } from "@/components/app-filter";
 import { AppName } from "@/components/app-name";
 import { Id, TitleCell } from "@/components/cells";
 import { RangeFilter, Filters, PickFilter, TextFilter } from "@luminyra/console/filters";
-import { ProviderTile } from "@/components/marks";
-import { Money } from "@/components/money";
+import { providerIcon, ProviderTile } from "@/components/marks";
+import { currencyIcon, Money } from "@/components/money";
 import { State } from "@/components/state";
 import { useFailure } from "@/hooks/use-failure";
 import { useFilters } from "@luminyra/console/lib/use-filters";
@@ -24,6 +25,11 @@ import { span } from "@/lib/days";
 import { pageSize, paymentsQuery, usePages } from "@/lib/queries";
 
 const route = getRouteApi("/payments");
+
+const statusIcons: Record<string, typeof Clock> = {
+  pending: Clock, requires_payment: CreditCard, requires_action: UserRoundCheck,
+  processing: Loader, succeeded: CircleCheck, canceled: CircleX,
+};
 
 const quicks = ["all", "requires_payment", "canceled", "disputed"] as const;
 
@@ -77,14 +83,17 @@ export function Payments() {
         <Filters
           active={active}
           onClear={clear}
-          quick={<Segmented size="sm" className="max-w-full overflow-x-auto" label={t("payments.quick.label")} value={quick} onChange={pick} items={quicks.map((value) => ({ value, label: t(`payments.quick.${value}`) }))} />}
+          quick={<Segmented size="sm" className="max-w-full overflow-x-auto" label={t("payments.quick.label")} value={quick} onChange={pick} items={quicks.map((value) => ({ value, icon: { all: <Layers />, requires_payment: <Clock />, canceled: <CircleX />, disputed: <Scale /> }[value], label: t(`payments.quick.${value}`) }))} />}
           search={<TextFilter search label={t("common.search")} placeholder={t("payments.searchHint")} value={search.q} onChange={set("q")} />}
         >
-          <PickFilter label={t("common.status")} value={search.status} items={options.words("payments.statuses", paymentStatuses)} onChange={set("status")} />
-          <PickFilter label={t("payments.provider")} value={search.provider} items={options.words("providers", providers)} onChange={set("provider")} />
+          <PickFilter icon={<CircleDashed />} label={t("common.status")} value={search.status} items={paymentStatuses.map((value) => {
+            const Icon = statusIcons[value] ?? CircleDashed;
+            return { value, label: label("payments.statuses", value), icon: <Icon /> };
+          })} onChange={set("status")} />
+          <PickFilter icon={<CreditCard />} label={t("payments.provider")} value={search.provider} items={providers.map((value) => ({ value, label: label("providers", value), icon: providerIcon(value) }))} onChange={set("provider")} />
           <AppFilter value={search.app} onChange={set("app")} />
-          <PickFilter label={t("common.currency")} value={search.currency} items={options.currencies} onChange={set("currency")} />
-          <PickFilter label={t("payments.dispute")} value={search.disputed} items={[{ value: "true", label: t("payments.disputed") }]} onChange={set("disputed")} />
+          <PickFilter icon={currencyIcon("")} label={t("common.currency")} value={search.currency} items={options.currencies} onChange={set("currency")} />
+          <PickFilter icon={<Scale />} label={t("payments.dispute")} value={search.disputed} items={[{ value: "true", icon: <Scale />, label: t("payments.disputed") }]} onChange={set("disputed")} />
           <TextFilter label={t("common.customer")} value={search.customer} onChange={set("customer")} />
           <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
         </Filters>

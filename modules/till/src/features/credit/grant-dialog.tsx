@@ -5,15 +5,16 @@ import { FormField } from "@luminyra/console/form-field";
 import { toDay } from "@luminyra/console/lib/days";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
-import { Input } from "@luminyra/console/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@luminyra/console/ui/input-group";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { Gift } from "lucide-react";
-import { useId, useState } from "react";
+import { Gift, UserRound } from "lucide-react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog";
+import { AmountInput, CurrencyInput } from "@/components/money";
 import { useSession } from "@/context/session";
 import { useOnce } from "@/hooks/use-once";
 import { useOptions } from "@/hooks/use-options";
@@ -43,7 +44,6 @@ export function GrantDialog({ app, customer: of, currencies = [] }: { app?: stri
   const [open, setOpen] = useState(false);
   const once = useOnce();
   const options = useOptions();
-  const known = useId();
   const offered = [...new Set([...currencies, ...me.currencies])];
   const blank = { app: app ?? me.apps.find((a) => a === host?.app) ?? me.apps[0] ?? "", customer_id: of ?? "", currency: offered[0] ?? "", amount: "", expires: "", reason: "" };
   const form = useForm({ resolver: zodResolver(schema), defaultValues: blank });
@@ -81,25 +81,21 @@ export function GrantDialog({ app, customer: of, currencies = [] }: { app?: stri
             {(field) => <SelectDropdown {...field} items={options.apps} />}
           </FormField>
           <FormField control={form.control} name="customer_id" label={t("common.customer")}>
-            {(field) => <Input {...field} autoComplete="off" spellCheck={false} className="font-mono" />}
+            {(field) => (
+              <InputGroup>
+                <InputGroupAddon><UserRound aria-hidden="true" /></InputGroupAddon>
+                <InputGroupInput {...field} autoComplete="off" spellCheck={false} className="font-mono" />
+              </InputGroup>
+            )}
           </FormField>
         </div>
       )}
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField control={form.control} name="amount" label={t("common.amount")}>
-          {(field) => <Input {...field} inputMode="decimal" autoComplete="off" className="tabular-nums" />}
+          {(field) => <AmountInput {...field} />}
         </FormField>
         <FormField control={form.control} name="currency" label={t("common.currency")}>
-          {(field) => (
-            <>
-              <Input {...field} list={known} autoComplete="off" spellCheck={false} maxLength={3} className="uppercase" />
-              <datalist id={known}>
-                {offered.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
-            </>
-          )}
+          {(field) => <CurrencyInput {...field} items={offered} />}
         </FormField>
       </div>
       <FormField control={form.control} name="expires" label={t("grant.expires")} description={t("grant.expiresHint", { currency: unit })}>

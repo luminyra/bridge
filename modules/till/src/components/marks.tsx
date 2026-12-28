@@ -13,6 +13,11 @@ const providers: Record<string, { icon: typeof CreditCard; slot: number }> = {
 
 export const providerColor = (provider: string) => color(providers[provider]?.slot ?? -1);
 
+export function providerIcon(provider: string) {
+  const Icon = providers[provider]?.icon ?? CreditCard;
+  return <Icon aria-hidden="true" className="size-4" style={{ color: providerColor(provider) }} />;
+}
+
 export function ProviderTile({ provider, className }: { provider: string; className?: string }) {
   const Icon = providers[provider]?.icon ?? CreditCard;
   return <EntityIcon kind="payment" mark={<Icon />} color={providers[provider] && providerColor(provider)} className={className} />;

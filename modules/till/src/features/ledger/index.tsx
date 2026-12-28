@@ -11,7 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProviderTile } from "@/components/marks";
-import { Money } from "@/components/money";
+import { currencyLabel, Money } from "@/components/money";
 import { useLabel } from "@/hooks/use-label";
 import type { CreditTotal, LedgerAccount } from "@/lib/api";
 import { ledgerAccountsQuery } from "@/lib/queries";
@@ -65,7 +65,7 @@ export function Ledger() {
     <>
       <PageHeader title={t("nav.pages.ledger")} description={t("ledger.description")} />
       <div className="flex flex-col gap-5">
-        <Section flush title={t("ledger.own")} action={currencies.length > 1 && currency && <Segmented className="max-sm:h-auto max-sm:flex-wrap" label={t("common.currency")} value={currency} onChange={setPicked} items={currencies.map((c) => ({ value: c, label: c }))} />}>
+        <Section flush title={t("ledger.own")} action={currencies.length > 1 && currency && <Segmented className="h-auto max-w-full flex-wrap" label={t("common.currency")} value={currency} onChange={setPicked} items={currencies.map((c) => ({ value: c, label: currencyLabel(c) }))} />}>
           <DataTable error={q.error} columns={cols} rowId={(a) => a.id} data={accounts.filter((a) => a.currency === currency)} loading={q.isPending} empty={t("ledger.empty")} />
         </Section>
         <Section flush title={t("ledger.creditTotals")} description={t("ledger.creditHint")}>

@@ -61,6 +61,7 @@ export function settingsAnswer(method: string, path: string, shop: string, notes
   if (method !== "GET") return undefined;
   if (path === "/providers") return { providers };
   if (path.endsWith("/versions")) return { versions };
+  if (path === "/admin/apps") return { apps: rows(shop, notes).map(({ id: appId, enabled, problem }) => ({ appId, enabled, problem })) };
   if (path === "/apps") return { apps: rows(shop, notes) };
   if (path.endsWith("/prices")) return { prices };
   if (path.startsWith("/apps/")) return appSettings(path.slice(6), path.slice(6) === shop);

@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { AppName } from "@/components/app-name";
 import { Id } from "@/components/cells";
 import { Detail } from "@/components/detail";
-import { Money } from "@/components/money";
+import { currencyLabel, Money } from "@/components/money";
 import { Split } from "@/components/split";
 import { useMayChange } from "@/context/session";
 import { GrantDialog } from "@/features/credit/grant-dialog";
@@ -54,7 +54,7 @@ export function CustomerDetail() {
                 </Link>
               }
             />
-            {balances.length > 1 && <Segmented className="mb-5" label={t("common.currency")} value={balance.currency} onChange={setPicked} items={balances.map((b) => ({ value: b.currency, label: b.currency }))} />}
+            {balances.length > 1 && <Segmented className="mb-5 h-auto max-w-full flex-wrap" label={t("common.currency")} value={balance.currency} onChange={setPicked} items={balances.map((b) => ({ value: b.currency, label: currencyLabel(b.currency) }))} />}
             {balance ? (
               <div className="flex flex-col gap-5">
                 {balance.balance > 0 && (
