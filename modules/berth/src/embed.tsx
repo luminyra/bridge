@@ -8,7 +8,7 @@ import { Boxes, PackageCheck, ShieldCheck, RefreshCw, ScrollText, SlidersHorizon
 import { createPortal } from "react-dom";
 import { useSyncExternalStore } from "react";
 import { Button } from "@luminyra/console/ui/button";
-import { Berth, type Identity, type Approval, type Install, type Plugin } from "./api";
+import { Berth, type Identity, type ApprovalPage, type Install, type Plugin } from "./api";
 import { Context, State, useRead, useText, muted, row } from "./shared";
 import { Catalog } from "./catalog";
 import { Approvals, Audit, Policies, Reviews, Sources } from "./operations";
@@ -57,7 +57,7 @@ function View() {
         </header>
         <State query={identity} />
         {page.slug === "approvals" ? (
-          <Approvals me={me} machine={new URLSearchParams(search).get("machine") || undefined} />
+          <Approvals key={search} me={me} search={search} />
         ) : page.slug === "sources" ? (
           <Sources />
         ) : page.slug === "reviews" ? (
@@ -77,7 +77,7 @@ function Home() {
   const t = useText(),
     plugins = useRead<{ plugins?: Plugin[] }>("plugins"),
     installs = useRead<{ installs?: Install[] }>("installs"),
-    approvals = useRead<{ approvals?: Approval[] }>("approvals?limit=100");
+    approvals = useRead<ApprovalPage>("approvals?limit=100");
   const pending = approvals.data?.approvals ?? [];
   return (
     <HomeBody
@@ -86,7 +86,7 @@ function Home() {
       figures={[
         { label: t("可安装", "Available"), value: plugins.data?.plugins?.length ?? 0 },
         { label: t("已安装", "Installed"), value: installs.data?.installs?.length ?? 0 },
-        { label: t("待审批", "Pending"), value: pending.length },
+        { label: t("待审批", "Pending"), value: approvals.data?.nextCursor || (!approvals.data?.paginationSupported && pending.length >= 100) ? pending.length + "+" : pending.length },
       ]}
       count={pending.length}
       done={t("暂无待审批调用", "No pending calls")}

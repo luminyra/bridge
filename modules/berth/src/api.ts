@@ -73,6 +73,9 @@ export type Approval = {
   createTime: string;
   expireTime: string;
 };
+export type ApprovalScope = "pending" | "history" | "app";
+export type ApprovalQuery = { scope: ApprovalScope; callerId?: string; state?: string; cursor?: string; limit: number };
+export type ApprovalPage = { approvals?: Approval[]; nextCursor?: string; paginationSupported?: boolean };
 export type Policy = { pluginId: string; allowed: boolean; pinnedVersion: string; toolPermissions?: Record<string, string> };
 export type Source = { id: string; url: string; npmUrl: string; distUrl: string; trusted: boolean; syncTime: string; syncError: string };
 export type Audit = {
@@ -136,8 +139,33 @@ export class Berth {
   async listTools(id: string, signal?: AbortSignal) {
     return (await this.request<{ tools?: Tool[] }>("installs/" + segment(id) + "/tools", "GET", undefined, signal)).tools ?? [];
   }
-  async listApprovals(signal?: AbortSignal) {
-    return (await this.request<{ approvals?: Approval[] }>("approvals?limit=100", "GET", undefined, signal)).approvals ?? [];
+  async approvalPage({ scope, callerId, state, cursor, limit }: ApprovalQuery, signal?: AbortSignal) {
+    const path = scope === "app" ? "console/app/approvals" : "approvals";
+    const legacy = new URLSearchParams({ limit: String(limit) });
+    if (scope === "history") legacy.set("all", "true");
+    const params = new URLSearchParams(legacy);
+    if (callerId) params.set("callerId", callerId);
+    if (state) params.set("state", state);
+    if (cursor) params.set("cursor", cursor);
+    const read = (p: URLSearchParams) => this.request<ApprovalPage>(path + "?" + p, "GET", undefined, signal);
+    let answer: ApprovalPage;
+    try { answer = await read(params); }
+    catch (error) {
+      // Some older gateways reject unknown query fields. Only retry a first
+      // page read, through the same authorized endpoint, on a parameter error.
+      if (!(error instanceof BerthError) || error.status !== 400 || cursor || params.size === legacy.size) throw error;
+      answer = await read(legacy);
+      if (answer.paginationSupported) throw error;
+    }
+    const rows = answer.approvals ?? [];
+    const expected = scope === "pending" ? "APPROVAL_STATE_PENDING" : state;
+    return {
+      items: rows.filter(a => (!callerId || a.callerId === callerId) && (!expected || a.state === expected)),
+      next: answer.paginationSupported ? answer.nextCursor : undefined,
+      // Without a continuation contract, hitting the limit cannot prove this
+      // was the last page, even when the local filter found nothing.
+      limited: !answer.paginationSupported && rows.length >= limit,
+    };
   }
   async updateInstall(install: Install, patch: Partial<Install> & { clearAgents?: string[] }) {
     await this.request("installs/" + segment(install.id), "PATCH", { ...patch, revision: install.revision });

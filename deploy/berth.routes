@@ -6,3 +6,4 @@ GET:/api/berth/v1/console/(me|sources|plugins(/[A-Za-z0-9._~-]+/versions)?|app/(
 POST:/api/berth/v1/console/(sources(/[A-Za-z0-9._~-]+:sync)?|plugins:(import|addRemote)|plugins/[A-Za-z0-9._~-]+/versions/([A-Za-z0-9._~+-]|%2[Bb])+:review|app/approvals/[A-Za-z0-9._~-]+:decide)
 DELETE:/api/berth/v1/console/sources/[A-Za-z0-9._~-]+
 PUT:/api/berth/v1/console/app/plugins/[A-Za-z0-9._~-]+
+(GET|POST):/api/berth/v1/console/enrollments

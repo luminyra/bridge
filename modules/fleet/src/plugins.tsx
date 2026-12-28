@@ -97,8 +97,7 @@ function Access({ berth, agent }: Props) {
   const approvals = useQuery(
     {
       queryKey: ["approvals", agent],
-      queryFn: async ({ signal }) =>
-        (await berth.listApprovals(signal)).filter((a) => a.callerId === agent && a.state === "APPROVAL_STATE_PENDING"),
+      queryFn: ({ signal }) => berth.approvalPage({ scope: "pending", callerId: agent, limit: 100 }, signal),
       staleTime: 0,
       refetchInterval: 15000,
     },
@@ -189,9 +188,11 @@ function Access({ berth, agent }: Props) {
       </div>
       {approvals.isPending && <p role="status">{t("正在读取审批…", "Loading approvals…")}</p>}
       {approvals.error && <p role="alert">{approvals.error.message}</p>}
-      {approvals.data?.length === 0 && <p className="text-muted-foreground">{t("最近 100 条待审批调用中没有此 Agent 的请求。", "No requests for this agent among the latest 100 pending calls.")}</p>}
+      {approvals.data?.limited && <p className="text-muted-foreground">{t("旧版 Berth 只在最近 100 条待审批记录中查找此 Agent 的请求。", "This older Berth service searches the latest 100 pending calls for this agent.")}</p>}
+      {!approvals.data?.limited && !approvals.error && approvals.data?.items.length === 0 && <p className="text-muted-foreground">{t("待审批列表中没有此 Agent 的请求。", "No pending calls for this agent.")}</p>}
+      {approvals.data?.next && <p className="text-muted-foreground">{t("此处展示最近 100 条，请在机器审批页查看其余记录。", "Showing the latest 100. Open machine approvals to see the rest.")}</p>}
       <ul>
-        {approvals.data?.map((item) => (
+        {approvals.data?.items.map((item) => (
           <Review
             key={item.id}
             item={item}

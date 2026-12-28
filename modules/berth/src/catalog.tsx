@@ -1,11 +1,21 @@
+import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { StateBar, type StatePart } from "@luminyra/console/charts/state-bar";
 import { Button } from "@luminyra/console/ui/button";
+import { Checkbox } from "@luminyra/console/ui/checkbox";
 import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@luminyra/console/ui/dialog";
-import { Cloud, Box, Search, KeyRound, Settings2, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Ban, Box, CircleCheck, ClipboardCheck, Cloud, KeyRound, Layers, Search, Settings2, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { authorizationURL, BerthError, canManageInstall, managedOrganization, segment, type Identity, type Install, type Plugin, type Tool, type Version } from "./api";
-import { State, useRead, useAction, useText, useAPI, usePermission, panel, row, field, muted, jsonObject } from "./shared";
+import { State, useRead, useAction, useText, useAPI, usePermission, panel, row, muted, jsonObject } from "./shared";
+
+const permissionIcons: Record<string, ReactNode> = {
+  PERMISSION_UNSPECIFIED: <Layers />,
+  PERMISSION_ALLOW: <CircleCheck />,
+  PERMISSION_ASK: <ClipboardCheck />,
+  PERMISSION_DENY: <Ban />,
+};
 
 export function Catalog({ installed, me }: { installed: boolean; me?: Identity }) {
   const t = useText(),
@@ -22,6 +32,16 @@ export function Catalog({ installed, me }: { installed: boolean; me?: Identity }
     [id, p?.name, p?.summary, p?.package, ...Object.values(p?.summaries ?? {})].join(" ").toLowerCase().includes(search.trim().toLowerCase()),
   );
   const active = cards.find((c) => c.key === selected);
+  const chartTitle = installed ? t("安装启用状态", "Installation status") : t("插件运行方式", "Plugin runtimes");
+  const source = installed ? list : market;
+  const counts: StatePart[] = installed ? [
+    { key: "enabled", label: t("已启用", "Enabled"), count: filtered.filter(c => c.install?.enabled).length, tone: "ok" },
+    { key: "disabled", label: t("已停用", "Disabled"), count: filtered.filter(c => !c.install?.enabled).length, tone: "off" },
+  ] : [
+    { key: "hosted", label: t("托管", "Hosted"), count: filtered.filter(c => c.plugin?.runtime === "RUNTIME_HOSTED").length, tone: "info", icon: Box },
+    { key: "remote", label: t("远程", "Remote"), count: filtered.filter(c => c.plugin?.runtime === "RUNTIME_REMOTE").length, tone: "ok", icon: Cloud },
+    { key: "unknown", label: t("未注明", "Unspecified"), count: filtered.filter(c => !["RUNTIME_HOSTED", "RUNTIME_REMOTE"].includes(c.plugin?.runtime ?? "")).length, tone: "off" },
+  ];
   return (
     <>
       <div className={row}>
@@ -42,6 +62,10 @@ export function Catalog({ installed, me }: { installed: boolean; me?: Identity }
       </div>
       <State query={market} empty={!installed && !filtered.length} />
       <State query={list} empty={installed && !filtered.length} />
+      {source.isSuccess && !(search.trim() && market.error) && filtered.length > 0 && <section className={panel} aria-label={chartTitle}>
+        <h2 className="font-semibold">{chartTitle}</h2>
+        <StateBar parts={counts} label={chartTitle} />
+      </section>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map(({ key, id, plugin: p, install: i }) => {
           const Icon = p?.runtime === "RUNTIME_REMOTE" ? Cloud : Box;
@@ -75,7 +99,7 @@ export function Catalog({ installed, me }: { installed: boolean; me?: Identity }
                       : t("个人", "Personal")
                     : Icon === Cloud
                       ? t("远程", "Remote")
-                      : t("托管", "Hosted")}{" "}
+                      : p?.runtime === "RUNTIME_HOSTED" ? t("托管", "Hosted") : t("未注明", "Unspecified")}{" "}
                   {p?.kind}
                 </span>
                 <Button variant="outline" className="ml-auto" size="sm" onClick={() => select(key)}>
@@ -160,7 +184,7 @@ function Details({ id, install: i, installs, me, close }: { id: string; install?
     detail = useRead<{ version: Version; plugin: Plugin; checksExpectedVersion?: boolean }>("plugins/" + segment(id));
   const v = detail.data?.version;
   const org = managedOrganization(me);
-  const { busy, run, feedback } = useAction();
+  const { busy, run, ask, feedback } = useAction();
   const [disabled, setDisabled] = useState(false);
   const add = (expectedVersion: string, organizationId?: string) =>
     run(async () => {
@@ -194,13 +218,11 @@ function Details({ id, install: i, installs, me, close }: { id: string; install?
                   size="sm"
                   variant="destructive"
                   disabled={busy}
-                  onClick={() => {
-                    if (confirm(t("卸载插件并移除凭据？", "Uninstall and remove credentials?")))
-                      void run(async () => {
-                        await api.request("installs/" + segment(i.id), "DELETE");
-                        close();
-                      });
-                  }}
+                  onClick={() => ask(t("卸载插件并移除凭据？", "Uninstall and remove credentials?") + " · " + i.pluginId,
+                    t("卸载", "Uninstall"), async () => {
+                      await api.request("installs/" + segment(i.id), "DELETE");
+                      close();
+                    })}
                 >
                   {t("卸载", "Uninstall")}
                 </Button>
@@ -236,7 +258,7 @@ function Details({ id, install: i, installs, me, close }: { id: string; install?
                   "New plugins are available to agents in the selected scope by default. To restrict access, install disabled and configure agent access before enabling.")}
               </p>
               <label className={row}>
-                <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
+                <Checkbox checked={disabled} onCheckedChange={setDisabled} />
                 {t("安装后保持停用", "Install disabled")}
               </label>
               <div className={row}>
@@ -283,22 +305,10 @@ function Tools({ i, writable }: { i: Install; writable: boolean }) {
               </p>
             </div>
             {writable && (
-              <select
-                className={field}
-                aria-label={tool.name}
-                disabled={busy}
+              <SelectDropdown className="w-auto" aria-label={tool.name} disabled={busy}
                 value={i.toolPermissions?.[name] || "PERMISSION_UNSPECIFIED"}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  void run(() => api.updateInstall(i, { toolPermissions: { [name]: value } }));
-                }}
-              >
-                {Object.entries(permissions).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                items={Object.entries(permissions).map(([value, label]) => ({ value, icon: permissionIcons[value], label }))}
+                onChange={(value) => void run(() => api.updateInstall(i, { toolPermissions: { [name]: value } }))} />
             )}
           </div>
         );
@@ -310,12 +320,13 @@ function Tools({ i, writable }: { i: Install; writable: boolean }) {
 function Credentials({ i, version }: { i: Install; version?: Version }) {
   const t = useText(),
     api = useAPI(),
-    { run, busy, feedback } = useAction(),
+    { run, busy, ask, feedback } = useAction(),
     path = "installs/" + segment(i.id);
   const specs = version?.credentials ?? [];
   const names = [...new Set([...specs.filter((x) => x.kind !== "oauth2").map((x) => x.name), ...(i.credentials ?? []).filter((x) => x !== "oauth")])];
   const remove = (name: string) => {
-    if (confirm(t("确认移除凭据？", "Remove credential?"))) void run(() => api.request(path + "/credentials/" + segment(name), "DELETE"));
+    ask(t("确认移除凭据？", "Remove credential?") + " · " + name, name === "oauth" ? t("解除授权", "Disconnect") : t("删除", "Delete"),
+      () => api.request(path + "/credentials/" + segment(name), "DELETE"));
   };
   const signed = i.auth === "AUTH_STATE_SIGNED_IN",
     oauth = signed || i.auth === "AUTH_STATE_REQUIRED";
@@ -442,7 +453,7 @@ function Options({ i }: { i: Install }) {
         <Textarea className="mt-2 font-mono" name="options" disabled={busy} defaultValue={JSON.stringify(original.options ?? {}, null, 2)} />
       </label>
       <label className={row}>
-        <input type="checkbox" name="default" disabled={busy} defaultChecked={original.agentsDefault} />
+        <Checkbox name="default" disabled={busy} defaultChecked={original.agentsDefault} />
         {t("默认允许 Agent 使用", "Enable for agents by default")}
       </label>
       <label>

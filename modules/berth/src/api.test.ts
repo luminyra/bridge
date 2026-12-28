@@ -49,7 +49,7 @@ test("protobuf responses with omitted repeated fields produce empty lists", asyn
   const api = new Berth(connection);
   t.mock.method(globalThis, "fetch", async () => Response.json({}));
   assert.deepEqual(await api.listInstalls(), []);
-  assert.deepEqual(await api.listApprovals(), []);
+  assert.deepEqual((await api.approvalPage({ scope: "pending", limit: 50 })).items, []);
   assert.deepEqual(await api.listTools("i"), []);
 });
 

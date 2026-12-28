@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { useHost } from "@luminyra/console/embed";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useRef, useState } from "react";
@@ -23,6 +24,8 @@ export function useRead<T>(path: string) {
     api.client,
   );
 }
+type Change = () => Promise<unknown>;
+
 export function useAction() {
   const api = useAPI(),
     t = useText();
@@ -34,43 +37,54 @@ export function useAction() {
     setError(undefined);
     setMessage("");
   }
-  async function run(action: () => Promise<unknown>, success = t("已保存", "Saved")) {
-    if (lock.current) return;
+  const [question, setQuestion] = useState<{ description: string; label: string; action: Change; success?: string }>();
+  async function execute(action: Change, success = t("已保存", "Saved")) {
     lock.current = true;
     setBusy(true);
     clearFeedback();
     try {
       await action();
       setMessage(success);
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)));
-      return false;
     } finally {
       await api.refresh();
       lock.current = false;
       setBusy(false);
     }
   }
+  async function run(action: Change, success?: string) {
+    if (lock.current) return;
+    try {
+      await execute(action, success);
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error(String(e)));
+      return false;
+    }
+  }
+  function ask(description: string, label: string, action: Change, success?: string) {
+    if (!lock.current) setQuestion({ description, label, action, success });
+  }
   return {
     busy,
     run,
+    ask,
     error,
     clearFeedback,
-    feedback: error ? (
-      <p role="alert" className="text-destructive">
-        {error.message}
-      </p>
-    ) : busy || message ? (
-      <p role="status" className="text-xs text-muted-foreground">
-        {busy ? t("提交中…", "Saving…") : message}
-      </p>
-    ) : null,
+    feedback: (
+      <>
+        {question && (
+          <ConfirmDialog open description={question.description} confirmLabel={question.label} invalidates={false} done={null}
+            onOpenChange={(open) => { if (!open) setQuestion(undefined); }} onConfirm={() => execute(question.action, question.success)} />
+        )}
+        {error ? <p role="alert" className="text-destructive">{error.message}</p> : (busy || message) && (
+          <p role="status" className="text-xs text-muted-foreground">{busy ? t("提交中…", "Saving…") : message}</p>
+        )}
+      </>
+    ),
   };
 }
 export const panel = "grid min-w-0 content-start gap-4 rounded-xl border bg-card p-4 wrap-anywhere sm:p-5";
 export const row = "flex flex-wrap items-center gap-2";
-export const field = "rounded-lg border bg-background px-3 py-2 text-sm";
 export const muted = "text-xs text-muted-foreground";
 export const date = (iso: string) => (iso ? new Date(iso).toLocaleString() : "—");
 export function State({ query, empty }: { query: { error: Error | null; isPending: boolean }; empty?: boolean }) {

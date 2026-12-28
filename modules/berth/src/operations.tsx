@@ -1,68 +1,91 @@
+import { stateIcon } from "@luminyra/console/option-icons";
+import { useHost } from "@luminyra/console/embed";
+import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
+import { Checkbox } from "@luminyra/console/ui/checkbox";
 import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { RefreshCw, ShieldCheck } from "lucide-react";
+import { CircleDashed, Globe, Package, Plug, RefreshCw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { segment, type Approval, type Audit as Event, type Identity, type Plugin, type Policy, type Source, type Version } from "./api";
+import { useQuery } from "@tanstack/react-query";
+import { segment, type Approval, type ApprovalScope, type Audit as Event, type Identity, type Plugin, type Policy, type Source, type Version } from "./api";
 import { Manifest } from "./catalog";
-import { State, date, useRead, useAction, useText, useAPI, usePermission, panel, row, field, muted, jsonObject } from "./shared";
+import { State, date, useRead, useAction, useText, useAPI, usePermission, panel, row, muted, jsonObject } from "./shared";
 
 const code = "max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere";
-export function Approvals({ me, machine }: { me?: Identity; machine?: string }) {
-  const t = useText(),
-    [scope, setScope] = useState("pending");
-  const action = useAction();
-  const app = scope === "app" && me?.admin;
-  const query = useRead<{ approvals?: Approval[] }>(
-    app ? "console/app/approvals?limit=100" : scope === "history" ? "approvals?all=true&limit=100" : "approvals?limit=100",
-  );
-  const items = query.data?.approvals?.filter((a) => !machine || a.callerId === machine);
+const approvalStates = { PENDING: ["待审批", "Pending"], DONE: ["已执行", "Executed"], DENIED: ["已拒绝", "Denied"], CANCELLED: ["已取消", "Cancelled"], FAILED: ["执行失败", "Failed"], EXPIRED: ["已过期", "Expired"] } as const;
+const stateOptions = Object.entries(approvalStates);
+
+export function Approvals({ me, search }: { me?: Identity; search: string }) {
+  const t = useText(), host = useHost()!;
+  const params = new URLSearchParams(search);
+  const requested = params.get("scope");
+  const activeScope: ApprovalScope = requested === "app" && me?.admin ? "app" : requested === "history" ? "history" : "pending";
+  const callerId = params.get("machine") ?? "";
+  const [draft, setDraft] = useState(callerId);
+  const state = activeScope === "pending" ? "" : params.get("state") ?? "";
+  const update = (values: Record<string, string>) => {
+    for (const [key, v] of Object.entries(values)) { if (v) params.set(key, v); else params.delete(key); }
+    host.history.push(host.base + "/approvals" + (params.size ? "?" + params : ""));
+  };
   return (
     <>
-      {machine && (
-        <div className={row}>
-          <span className="min-w-0 break-all">{t("调用方", "Caller")} · {machine}</span>
-          <a className="underline" href="#/berth/approvals">{t("清除筛选", "Clear filter")}</a>
-          <span className={muted}>{t("仅筛选当前列表中最多 100 条记录", "Filtered within the current list of up to 100 records")}</span>
-        </div>
-      )}
-      <div className={row}>
-        {[
-          ["pending", t("待审批", "Pending")],
-          ["history", t("我的记录", "My history")],
-          ...(me?.admin ? [["app", t("整个应用", "Application")]] : []),
-        ].map(([key, label]) => (
-          <Button size="sm" variant={scope === key ? "secondary" : "ghost"} key={key} aria-pressed={scope === key} onClick={() => setScope(key)}>
-            {label}
+      <div className={row} role="group" aria-label={t("审批范围", "Approval scope")}>
+        {(["pending", "history", ...(me?.admin ? ["app" as const] : [])] as const).map(key => (
+          <Button size="sm" variant={activeScope === key ? "secondary" : "ghost"} key={key} aria-pressed={activeScope === key}
+            onClick={() => update({ scope: key === "pending" ? "" : key, state: "" })}>
+            {key === "pending" ? t("待审批", "Pending") : key === "history" ? t("我的记录", "My history") : t("整个应用", "Application")}
           </Button>
         ))}
       </div>
-      {action.feedback}
-      <State query={query} empty={!items?.length} />
-      {items?.map((a) => (
-        <Decision key={scope + a.id} item={a} action={action} admin={app ? me.userId : ""} />
-      ))}
+      <form className={row} onSubmit={e => { e.preventDefault(); const next = draft.trim(); setDraft(next); update({ machine: next }); }}>
+        <Input className="min-w-36 flex-1 sm:max-w-80" value={draft} onChange={e => setDraft(e.target.value)}
+          placeholder={t("调用方 ID", "Caller ID")} aria-label={t("调用方 ID", "Caller ID")} />
+        {activeScope !== "pending" && <SelectDropdown aria-label={t("审批状态", "Approval state")} className="w-auto" value={state || "all"}
+          items={[{ value: "all", icon: <CircleDashed />, label: t("全部状态", "All states") }, ...stateOptions.map(([key, [zh, en]]) => ({ value: "APPROVAL_STATE_" + key, icon: stateIcon(key), label: t(zh, en) }))]}
+          onChange={v => update({ state: v === "all" ? "" : v })} />}
+        <Button type="submit" size="sm">{t("筛选", "Filter")}</Button>
+        {(callerId || draft || state) && <Button type="button" size="sm" variant="ghost" onClick={() => { setDraft(""); update({ machine: "", state: "" }); }}>{t("清除筛选", "Clear filter")}</Button>}
+      </form>
+      <ApprovalList key={JSON.stringify([activeScope, state, callerId, me?.userId, me?.organizationId])} scope={activeScope} state={state} callerId={callerId} me={me} />
     </>
   );
+}
+
+function ApprovalList({ scope, state, callerId, me }: { scope: ApprovalScope; state: string; callerId: string; me?: Identity }) {
+  const t = useText(), api = useAPI(), action = useAction();
+  const [cursors, setCursors] = useState([""]);
+  const cursor = cursors.at(-1)!;
+  const query = useQuery({ queryKey: ["approval-page", me?.appId, me?.userId, me?.organizationId, scope, state, callerId, cursor],
+    queryFn: ({ signal }) => api.approvalPage({ scope, state, callerId, cursor, limit: 100 }, signal), refetchInterval: 30000,
+  }, api.client);
+  const page = query.data;
+  return <>
+    {action.feedback}
+    {page?.limited && <p role="status" className={muted}>{t("此版本的 Berth 仅返回最近 100 条可见记录。筛选只涵盖这批记录，较早的记录可能未显示。", "This version of Berth returns only the latest 100 visible records. Filters cover that batch. Older matches may be missing.")}</p>}
+    <State query={query} empty={!page?.items.length && !page?.limited} />
+    {!query.error && page?.items.map(a => <Decision key={a.id} item={a} action={action} admin={scope === "app" && me?.admin ? me.userId : ""} />)}
+    {(cursors.length > 1 || page?.next) && <div className={row}>
+      <Button size="sm" variant="outline" disabled={cursors.length === 1} onClick={() => setCursors(c => c.slice(0, -1))}>{t("上一页", "Previous")}</Button>
+      <span>{t("第 " + cursors.length + " 页", "Page " + cursors.length)}</span>
+      <Button size="sm" variant="outline" disabled={!page?.next || !!query.error || query.isFetching} onClick={() => { if (page?.next) setCursors(c => [...c, page.next!]); }}>{t("下一页", "Next")}</Button>
+    </div>}
+  </>;
 }
 function Decision({ item: a, admin, action }: { item: Approval; admin: string; action: ReturnType<typeof useAction> }) {
   const t = useText(),
     api = useAPI(),
-    { busy, run } = action,
+    { busy, run, ask } = action,
     [reason, setReason] = useState("");
   const pending = a.state === "APPROVAL_STATE_PENDING";
   const decide = (approve: boolean) => {
-    if (approve && !confirm(t("批准后立即执行这次工具调用，确认继续？", "Approving executes this call immediately. Continue?"))) return;
-    void run(() => api.decide(a.id, approve, reason, admin || undefined), t("已处理", "Decision recorded"));
+    const save = () => api.decide(a.id, approve, reason, admin || undefined);
+    const done = t("已处理", "Decision recorded");
+    if (approve) ask(t("批准后立即执行这次工具调用，确认继续？", "Approving executes this call immediately. Continue?") + " · " + a.tool,
+      t("批准并执行", "Approve & execute"), save, done);
+    else void run(save, done);
   };
-  const labels: Record<string, string> = {
-    PENDING: t("待审批", "Pending"),
-    DONE: t("已执行", "Executed"),
-    DENIED: t("已拒绝", "Denied"),
-    CANCELLED: t("已取消", "Cancelled"),
-    FAILED: t("执行失败", "Failed"),
-    EXPIRED: t("已过期", "Expired"),
-  };
+  const label = approvalStates[a.state.replace("APPROVAL_STATE_", "") as keyof typeof approvalStates];
   return (
     <section className={panel}>
       <div className={row}>
@@ -70,7 +93,7 @@ function Decision({ item: a, admin, action }: { item: Approval; admin: string; a
         <h2 className="font-semibold">
           {a.pluginId} · {a.tool}
         </h2>
-        <span className="ml-auto rounded-md bg-muted px-2 py-1 text-xs">{labels[a.state.replace("APPROVAL_STATE_", "")] || a.state}</span>
+        <span className="ml-auto rounded-md bg-muted px-2 py-1 text-xs">{label ? t(label[0], label[1]) : a.state}</span>
       </div>
       <p className={muted}>
         {t("调用方", "Caller")} {a.callerId} · {t("所有者", "Owner")} {a.ownerId} · {date(a.createTime)} · {t("过期时间", "Expires")}{" "}
@@ -106,8 +129,8 @@ export function Sources() {
   const t = useText(),
     api = useAPI(),
     query = useRead<{ sources?: Source[] }>("console/sources"),
-    { run, busy, feedback } = useAction();
-  const [report, setReport] = useState("");
+    { run, busy, ask, feedback } = useAction();
+  const [report, setReport] = useState(""), [trusted, setTrusted] = useState(false);
   return (
     <>
       <form
@@ -116,12 +139,14 @@ export function Sources() {
           e.preventDefault();
           const form = e.currentTarget,
             data = new FormData(form);
-          if (data.has("trusted") && !confirm(t("信任此来源将自动批准其版本，继续？", "Trust this source and automatically approve its versions?")))
-            return;
-          void run(async () => {
+          const save = async () => {
             await api.request("console/sources", "POST", { ...Object.fromEntries(data), trusted: data.has("trusted") });
             form.reset();
-          });
+            setTrusted(false);
+          };
+          if (data.has("trusted")) ask(t("信任此来源将自动批准其版本，继续？", "Trust this source and automatically approve its versions?") + " · " + data.get("url"),
+            t("信任并添加", "Trust and add"), save);
+          else void run(save);
         }}
       >
         <div className="grid gap-3 md:grid-cols-3">
@@ -138,7 +163,7 @@ export function Sources() {
         </div>
         <div className={row}>
           <label className={row}>
-            <input type="checkbox" name="trusted" />
+            <Checkbox name="trusted" checked={trusted} onCheckedChange={setTrusted} />
             {t("信任此来源并自动批准", "Trust source and auto-approve")}
           </label>
           <Button className="ml-auto" type="submit" disabled={busy}>
@@ -190,9 +215,7 @@ export function Sources() {
                 size="sm"
                 variant="destructive"
                 disabled={busy}
-                onClick={() => {
-                  if (confirm(t("移除插件源？", "Remove source?"))) void run(() => api.request(path, "DELETE"));
-                }}
+                onClick={() => ask(t("移除插件源？", "Remove source?") + " · " + s.url, t("移除", "Remove"), () => api.request(path, "DELETE"))}
               >
                 {t("移除", "Remove")}
               </Button>
@@ -249,15 +272,9 @@ function Import() {
           );
         }}
       >
-        <select
-          className={field}
-          aria-label={t("插件类型", "Runtime")}
-          value={remote ? "remote" : "hosted"}
-          onChange={(e) => setRemote(e.target.value === "remote")}
-        >
-          <option value="remote">{t("远程插件", "Remote plugin")}</option>
-          <option value="hosted">npm .tgz</option>
-        </select>
+        <SelectDropdown aria-label={t("插件类型", "Runtime")} value={remote ? "remote" : "hosted"}
+          items={[{ value: "remote", icon: <Globe />, label: t("远程插件", "Remote plugin") }, { value: "hosted", icon: <Package />, label: "npm .tgz" }]}
+          onChange={(value) => setRemote(value === "remote")} />
         <label>
           {t("插件 ID", "Plugin ID")}
           <Input name="pluginId" required={remote} />
@@ -305,13 +322,8 @@ export function Reviews() {
       <State query={query} empty={!plugins.length} />
       {selected && (
         <>
-          <select className={field} aria-label={t("选择插件", "Select plugin")} value={selected.id} onChange={(e) => setId(e.target.value)}>
-            {plugins.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · {p.id}
-              </option>
-            ))}
-          </select>
+          <SelectDropdown aria-label={t("选择插件", "Select plugin")} value={selected.id} onChange={setId}
+            items={plugins.map((p) => ({ value: p.id, icon: <Plug />, label: p.name + " · " + p.id }))} />
           <Versions key={selected.id} id={selected.id} />
         </>
       )}
@@ -333,11 +345,12 @@ function Versions({ id }: { id: string }) {
 function Review({ v, path }: { v: Version; path: string }) {
   const t = useText(),
     api = useAPI(),
-    { busy, run, feedback } = useAction(),
+    { busy, ask, feedback } = useAction(),
     [note, setNote] = useState("");
   const review = (approve: boolean) => {
-    if (confirm(approve ? t("确认批准此版本？", "Approve this version?") : t("确认拒绝此版本？", "Reject this version?")))
-      void run(() => api.request(path, "POST", { review: approve ? "REVIEW_APPROVED" : "REVIEW_REJECTED", note }));
+    ask((approve ? t("确认批准此版本？", "Approve this version?") : t("确认拒绝此版本？", "Reject this version?")) + " · " + v.version,
+      approve ? t("批准版本", "Approve version") : t("拒绝", "Reject"),
+      () => api.request(path, "POST", { review: approve ? "REVIEW_APPROVED" : "REVIEW_REJECTED", note }));
   };
   return (
     <section className={panel}>
@@ -376,11 +389,18 @@ export function Policies() {
   const query = useRead<{ plugins?: Policy[] }>("console/app/plugins"),
     t = useText(),
     api = useAPI(),
-    { run, busy, feedback } = useAction(),
+    { ask, busy, feedback } = useAction(),
     [id, setId] = useState(""),
+    [draft, setDraft] = useState<{ allowed?: boolean; version?: string; permissions?: string }>({}),
     permissions = usePermission();
   const list = query.data?.plugins ?? [],
     current = list.find((p) => p.pluginId === id);
+  const selectPlugin = (next: string) => {
+    if (next !== id) {
+      setId(next);
+      setDraft({});
+    }
+  };
   return (
     <>
       <State query={query} />
@@ -388,9 +408,8 @@ export function Policies() {
         className={panel}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!confirm(t("确认替换此插件在整个应用中的策略？", "Replace this plugin policy for the whole app?"))) return;
           const data = new FormData(e.currentTarget);
-          void run(async () => {
+          ask(t("确认替换此插件在整个应用中的策略？", "Replace this plugin policy for the whole app?") + " · " + id, t("保存应用策略", "Save app policy"), async () => {
             const toolPermissions = jsonObject(String(data.get("permissions")));
             if (Object.values(toolPermissions).some((v) => typeof v !== "string" || !Object.hasOwn(permissions, v) || v === "PERMISSION_UNSPECIFIED"))
               throw new Error(t("工具权限值无效", "Invalid permission"));
@@ -399,16 +418,17 @@ export function Policies() {
               pinnedVersion: data.get("version"),
               toolPermissions,
             });
+            setDraft((latest) => latest === draft ? {} : latest);
           });
         }}
       >
         <label>
           {t("插件 ID", "Plugin ID")}
-          <Input required className="mt-2" value={id} onChange={(e) => setId(e.target.value.trim())} />
+          <Input required className="mt-2" value={id} onChange={(e) => selectPlugin(e.target.value.trim())} />
         </label>
-        <div className="grid gap-3" key={JSON.stringify(current) || id}>
+        <div className="grid gap-3">
           <label className={row}>
-            <input type="checkbox" name="allowed" defaultChecked={current?.allowed} />
+            <Checkbox name="allowed" checked={draft.allowed ?? current?.allowed ?? false} onCheckedChange={(allowed) => setDraft({ ...draft, allowed })} />
             {t("允许此应用安装", "Allow installation in this app")}
           </label>
           <label>
@@ -416,13 +436,15 @@ export function Policies() {
             <Input
               name="version"
               className="mt-2"
-              defaultValue={current?.pinnedVersion || ""}
+              value={draft.version ?? current?.pinnedVersion ?? ""}
+              onChange={(e) => setDraft({ ...draft, version: e.target.value })}
               placeholder={t("留空跟随最新批准版本", "Leave blank for latest approved")}
             />
           </label>
           <label>
             {t("工具权限", "Tool permissions")} · JSON
-            <Textarea className="mt-2 font-mono" name="permissions" defaultValue={JSON.stringify(current?.toolPermissions ?? {}, null, 2)} />
+            <Textarea className="mt-2 font-mono" name="permissions" value={draft.permissions ?? JSON.stringify(current?.toolPermissions ?? {}, null, 2)}
+              onChange={(e) => setDraft({ ...draft, permissions: e.target.value })} />
           </label>
           <p className={muted}>{'{"tool": "PERMISSION_ASK"}'} · PERMISSION_ALLOW / PERMISSION_ASK / PERMISSION_DENY</p>
         </div>
@@ -438,7 +460,7 @@ export function Policies() {
             key={p.pluginId}
             className={row + " w-full p-4 hover:bg-muted aria-pressed:bg-muted"}
             aria-pressed={p === current}
-            onClick={() => setId(p.pluginId)}
+            onClick={() => selectPlugin(p.pluginId)}
           >
             <strong>{p.pluginId}</strong>
             <span className={muted}>{p.pinnedVersion}</span>
