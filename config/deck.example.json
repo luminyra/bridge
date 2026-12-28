@@ -1,0 +1,12 @@
+{
+  "issuer": "https://auth.example.com",
+  "client_id": "deck-app-id",
+  "internal_app_ids": [],
+  "services": {
+    "ward": { "upstream": "http://ward:8080" },
+    "till": { "upstream": "http://till:8081" },
+    "pier": { "upstream": "http://pier:9901" },
+    "parley": { "upstream": "http://parley:8080" },
+    "bell": { "upstream": "http://bell:8081" }
+  }
+}

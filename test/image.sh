@@ -12,11 +12,11 @@ docker run -d --name "$net-echo" --network "$net" --network-alias echo node:24-a
   require("node:http").createServer((q, r) => q.resume().on("end", () => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`))).listen(8081)' >/dev/null
 sleep 1
 docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -e WARD_ISSUER=https://auth.example.com -e DECK_APP=app \
-    -e PARLEY_SERVER=http://echo:8081 -e FLEET_SERVER=http://echo:8081 -e BERTH_SERVER=http://echo:8081 -e BERTH_APP=plugins \
-    -e ATOLL_SERVER=http://echo:8081 -e ISLE_SERVER=http://echo:8081 \
+    -e PARLEY_SERVER=http://echo:8081 -e BEACON_SERVER=http://echo:8081 -e FLEET_SERVER=http://echo:8081 -e BERTH_SERVER=http://echo:8081 -e BERTH_APP=plugins \
+    -e ATOLL_SERVER=http://echo:8081 -e ISLE_SERVER=http://echo:8081 -e PIER_SERVER=http://echo:8081 -e PIER_APP=pier-operators \
     -e CREW_SERVER=http://echo:8081 -e TIDE_SERVER=http://echo:8081 -e TUG_SERVER=http://echo:8081 \
     -e TILL_SERVER=http://echo:8081/ -e WEIR_SERVER=http://echo:8081/base -e COFFER_SERVER=http://echo:8081 -e COFFER_APP=machines \
-    -e WEIR_PUBLIC_URL=https://models.example.com/relay \
+    -e "DECK_INTERNAL_APP_IDS=staff-ops review.tools" -e WEIR_PUBLIC_URL=https://models.example.com/relay \
     -e "CRATE_FILES=https://files.example.com https://img.example.com/" -e LARK_FILES=http://chat.example.com:9000 "$image" >/dev/null
 web=http://$(docker port "$net-web" 80)
 curl -fsS --retry 20 --retry-connrefused --retry-all-errors --retry-delay 1 -o /dev/null "$web/config.json"
@@ -30,7 +30,7 @@ for name in atoll isle crew tide tug; do
     operations="$operations,\"$name\":{\"server\":\"/api/$name/\"}"
 done
 same "config.json" "$(curl -fsS "$web/config.json")" \
-    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","services":{"till":{"server":"/api/till/"},"parley":{"server":"/api/parley/"},"weir":{"server":"/api/weir/","public_url":"https://models.example.com/relay"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"'}}'
+    '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","internal_app_ids":["staff-ops","review.tools"],"services":{"till":{"server":"/api/till/"},"beacon":{"server":"/api/beacon/"},"parley":{"server":"/api/parley/"},"weir":{"server":"/api/weir/","public_url":"https://models.example.com/relay"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"',"pier":{"server":"/api/pier/","client_id":"pier-operators"}}}'
 for path in operator 'enrollments?app_id=store-1' 'overview?app_id=store-1' 'sessions?app_id=store-1' 'sessions?app_id=store-1&kind=video&status=open&q=design+%26+%E4%BC%9A&before=01944000-0000-7000-8000-000000000001' 'sessions/01944000-0000-7000-8000-000000000001/presence?app_id=store-1' 'sessions/ab-cd/people?app_id=store-1&offset=20' 'users/ab-cd/sessions?app_id=store-1'; do
     same "Parley $path" "$(curl -fsS "$web/api/parley/v1/admin/$path" -H 'Authorization: Bearer operator')" "GET /v1/admin/$path host=echo:8081 auth=Bearer operator origin=undefined cookie=undefined"
 done
@@ -42,6 +42,15 @@ for op in 'GET v1/admin/sessions/ab-cd/user-links?app_id=x' 'PUT v1/admin/sessio
     same "Parley $op" "$(curl -s -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/parley/${op#* }")" 404
 done
 same "Parley enrollment" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/parley/v1/admin/enrollments")" 200
+same "Pier operator status" "$(curl -fsS "$web/api/pier/v1/admin/status" -H 'Authorization: Bearer operator' -H 'Cookie: session=local' -H 'Origin: https://deck.example.com')" 'GET /v1/admin/status host=echo:8081 auth=Bearer operator origin=undefined cookie=undefined'
+for op in 'POST v1/admin/status' 'PUT v1/admin/status' 'DELETE v1/admin/status' 'OPTIONS v1/admin/status' 'GET status' 'GET metrics' 'GET readyz' 'GET livez' 'GET v1/admin/commands' 'GET v1/admin/status/raw' 'GET v1/admin/status?app_id=shop'; do
+    same "Pier $op" "$(curl -s --path-as-is -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/pier/${op#* }")" 404
+done
+same "Pier HEAD" "$(curl -sI -o /dev/null -w '%{http_code}' "$web/api/pier/v1/admin/status")" 404
+same "Beacon operator" "$(curl -fsS "$web/api/beacon/v1/admin/operator" -H "Authorization: Bearer example")" "GET /v1/admin/operator host=echo:8081 auth=Bearer example origin=undefined cookie=undefined"
+for path in v1/events r/code v1/admin/../events v1/administer; do
+    same "$path" "$(curl -s --path-as-is -o /dev/null -w '%{http_code}' "$web/api/beacon/$path")" 404
+done
 for name in crew tide tug; do
     same "$name snapshot" "$(curl -fsS "$web/api/$name/api/$name")" "GET /api/$name host=echo:8081 auth=undefined origin=undefined cookie=undefined"
     same "$name is read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/$name/api/$name")" 404
@@ -59,7 +68,7 @@ for path in atoll/v1/leases/ab/commands atoll/v1/leases/ab/files isle/v1/leases/
     same "$path" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/$path")" 404
 done
 same "Isle is read-only" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/isle/v1/leases")" 404
-for op in "GET plugins?kind=search" "GET console/me" "PATCH installs/i1" "POST approvals/a1:decide" "PUT installs/i1/credentials/token" "POST console/plugins/pkg/versions/1.0.0%2Bmeta:review"; do
+for op in "GET plugins?kind=search" "GET console/me" "GET console/enrollments?app_id=store-1" "POST console/enrollments" "PATCH installs/i1" "POST approvals/a1:decide" "PUT installs/i1/credentials/token" "POST console/plugins/pkg/versions/1.0.0%2Bmeta:review"; do
     same "$op" "$(curl -s -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/berth/v1/${op#* }")" 200
 done
 for op in "GET v1/admin/plugins" "GET mcp" "POST v1/bridge/tools/x:call" "DELETE v1/plugins" "GET v1/plugins/x%2Fy" "GET v1/console/../admin/sources" "GET v1/console/plugins:import"; do
@@ -90,10 +99,28 @@ check() {
     docker run --rm -e WARD_ISSUER=https://a.example -e DECK_APP=app -e WARD_SERVER=http://127.0.0.1:1 "$@" "$image" nginx -t
 }
 check >/dev/null
-for setting in "CRATE_FILES=https://a.example; script-src *" LARK_FILES=https://a.example/x 'LARK_FILES=*' TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'DECK_APP=a"b' WEIR_PUBLIC_URL=http://models.example 'WEIR_PUBLIC_URL=https://secret@models.example' WARD_SERVER=; do
+for setting in 'DECK_INTERNAL_APP_IDS=valid "bad"' 'DECK_INTERNAL_APP_IDS=*' "CRATE_FILES=https://a.example; script-src *" LARK_FILES=https://a.example/x 'LARK_FILES=*' TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'DECK_APP=a"b' WEIR_PUBLIC_URL=http://models.example 'WEIR_PUBLIC_URL=https://secret@models.example' WARD_SERVER=; do
     if check -e "$setting" >/dev/null 2>&1; then
         echo "$setting was taken" >&2
         failed=1
     fi
 done
+# The mounted operator file selects both the visible services and the upstreams.
+config_dir=$(mktemp -d)
+file="$config_dir/deck.json"
+cat > "$file" <<'JSON'
+{"issuer":"https://auth.example.com","client_id":"from-file","internal_app_ids":["ops.file"],"services":{"till":{"upstream":"http://echo:8081/base"},"weir":{"upstream":"http://echo:8081","client_id":"models","public_url":"https://models.example.com"}}}
+JSON
+docker rm -f "$net-web" >/dev/null
+docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -v "$file:/etc/deck/deck.json:ro" \
+    -e DECK_INTERNAL_APP_IDS=ignored -e PIER_SERVER=http://unused.invalid -e BELL_SERVER=http://unused.invalid -e TILL_SERVER=http://unused.invalid "$image" >/dev/null
+web=http://$(docker port "$net-web" 80)
+curl -fsS --retry 20 --retry-connrefused --retry-all-errors --retry-delay 1 -o /dev/null "$web/config.json"
+same "public file config" "$(curl -fsS "$web/config.json")" '{"issuer":"https://auth.example.com","client_id":"from-file","look_domain":"","internal_app_ids":["ops.file"],"services":{"till":{"server":"/api/till/"},"weir":{"server":"/api/weir/","client_id":"models","public_url":"https://models.example.com"}}}'
+same "file upstream" "$(curl -fsS "$web/api/till/v1/me")" 'GET /base/v1/me host=echo:8081 auth=undefined origin=undefined cookie=undefined'
+same "omitted service" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/bell/v1/admin/apps")" 404
+same "omitted Pier" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/pier/v1/admin/status")" 404
+printf '%s' '{"services":{"typo":{}}}' > "$file"
+if check -v "$file:/etc/deck/deck.json:ro" >/dev/null 2>&1; then echo 'Invalid file accepted' >&2; failed=1; fi
+rm "$file"; rmdir "$config_dir"
 exit $failed

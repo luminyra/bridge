@@ -4,3 +4,4 @@ dist
 .jj
 public/config.json
 *.tsbuildinfo
+config/deck.json

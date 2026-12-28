@@ -1,3 +1,4 @@
+import { validAppIDs } from "../../deploy/operator-config.js";
 import { type Name, names, places } from "../places.ts";
 
 // Where a service is, and the app of ward's that its operators sign in to,
@@ -13,6 +14,7 @@ export interface ServiceConfig {
 export interface Config {
   issuer: string;
   client_id: string;
+  internal_app_ids?: string[];
   services: Partial<Record<Name, ServiceConfig>>;
 }
 
@@ -22,6 +24,7 @@ export interface Config {
 export function readConfig(json: unknown, base: string): Config | null {
   const cfg = (json ?? {}) as Partial<Config>;
   if (!cfg.issuer || !cfg.client_id || typeof cfg.services !== "object" || !cfg.services) return null;
+  if (cfg.internal_app_ids !== undefined && !validAppIDs(cfg.internal_app_ids)) return null;
   const services: Config["services"] = {};
   for (const name of names) {
     const s = cfg.services[name];
@@ -34,7 +37,7 @@ export function readConfig(json: unknown, base: string): Config | null {
       ...(publicURL && { public_url: publicURL }),
     };
   }
-  return Object.keys(services).length ? { issuer: cfg.issuer, client_id: cfg.client_id, services } : null;
+  return Object.keys(services).length ? { issuer: cfg.issuer, client_id: cfg.client_id, ...(cfg.internal_app_ids && { internal_app_ids: cfg.internal_app_ids }), services } : null;
 }
 
 // Weir's public address appears in shell commands beside a newly issued key.

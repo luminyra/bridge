@@ -4,6 +4,17 @@
 # service's console API on under /api/<service>/. A service whose
 # <SERVICE>_SERVER is not set is not there.
 set -eu
+# The mounted file is authoritative, including the omission of a service.
+if [ -e /etc/deck/deck.json ]; then
+    settings_file=$(mktemp)
+    if ! njs -n QuickJS -p /etc/nginx/deck -m /etc/nginx/deck/read-config.js > "$settings_file"; then
+        rm -f "$settings_file"
+        echo "Could not load /etc/deck/deck.json" >&2
+        exit 1
+    fi
+    while IFS='=' read -r key value; do export "$key=$value"; done < "$settings_file"
+    rm -f "$settings_file"
+fi
 : "${WARD_ISSUER:?name the issuer of ward, such as https://auth.example.com}"
 : "${DECK_APP:?name the app of deck in ward}"
 
@@ -16,6 +27,13 @@ plain() {
 plain WARD_ISSUER "$WARD_ISSUER"
 plain DECK_APP "$DECK_APP"
 plain LOOK_DOMAIN "${LOOK_DOMAIN:-}"
+internal_apps=
+case "${DECK_INTERNAL_APP_IDS:-}" in
+    *[!a-zA-Z0-9._~\ -]*) echo "DECK_INTERNAL_APP_IDS takes space-separated app IDs" >&2; exit 1 ;;
+esac
+for internal_app in ${DECK_INTERNAL_APP_IDS:-}; do
+    internal_apps="$internal_apps${internal_apps:+,}\"$internal_app\""
+done
 # This base only appears in Weir client instructions. It is never proxied.
 if [ -n "${WEIR_PUBLIC_URL:-}" ]; then
     plain WEIR_PUBLIC_URL "$WEIR_PUBLIC_URL"
@@ -72,9 +90,9 @@ service() {
     # sandbox command, file and preview APIs are not part of this console.
     allow=
     case "$name" in
-    parley) allow="$(cat "/etc/nginx/$name.routes")" ;;
     berth)
         allow="($(paste -sd '|' /etc/nginx/berth.routes))([?].*)?" ;;
+    parley|pier) allow="$(cat "/etc/nginx/$name.routes")" ;;
     atoll) allow='GET:/api/atoll/v1/(templates|leases([?]active=true)?)|POST:/api/atoll/v1/leases(/[a-f0-9-]+/extend)?|DELETE:/api/atoll/v1/leases/[a-f0-9-]+' ;;
     isle) allow='GET:/api/isle/v1/leases([?]active=true|/[a-f0-9-]+/stats)?' ;;
     crew|tide|tug) allow="GET:/api/$name/api/$name" ;;
@@ -100,6 +118,7 @@ service ward /v1/ WARD
 service bell /v1/admin/ BELL
 service till /v1/ TILL
 service mast /v1/ MAST
+service beacon /v1/admin/ BEACON
 service crate /v1/admin/ CRATE
 service murmur /v1/admin/ MURMUR
 service lark /v1/admin/ LARK
@@ -114,9 +133,10 @@ service isle /v1/leases ISLE
 service crew /api/crew CREW
 service tide /api/tide TIDE
 service tug /api/tug TUG
+service pier /v1/admin/status PIER
 [ -n "$services" ] || { echo "name at least one service, such as TILL_SERVER=http://till:8081" >&2; exit 1; }
 
-printf '{"issuer":"%s","client_id":"%s","look_domain":"%s","services":{%s}}\n' "$WARD_ISSUER" "$DECK_APP" "${LOOK_DOMAIN:-}" "$services" > /usr/share/nginx/html/config.json
+printf '{"issuer":"%s","client_id":"%s","look_domain":"%s",%s"services":{%s}}\n' "$WARD_ISSUER" "$DECK_APP" "${LOOK_DOMAIN:-}" "${internal_apps:+\"internal_app_ids\":[$internal_apps],}" "$services" > /usr/share/nginx/html/config.json
 
 WARD_ORIGIN=$(printf '%s' "$WARD_ISSUER" | sed -nE 's#^(https?://[^/]+).*#\1#p')
 
