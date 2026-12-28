@@ -15,7 +15,7 @@ import { Textarea } from "@luminyra/console/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRight, KeyRound, Trash2 } from "lucide-react";
+import { ChevronRight, KeyRound, Settings2, Trash2 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -280,7 +280,7 @@ function SettingField(props: FieldProps) {
       {(control) => {
         const text = { ...control, spellCheck: false, autoComplete: "off", placeholder: s.example };
         if (s.secret) return <Secret {...props} label={label} text={text} />;
-        if (s.kind === "choice") return <SelectDropdown {...control} value={value || "automatic"} onChange={(v) => change(v === "automatic" ? "" : v)} items={[{ value: "automatic", label: t("settings.push.automatic") }, ...[...new Set([...s.choices!, ...(value ? [value] : [])])].map((c) => ({ value: c, label: s.choices!.includes(c) ? t(`settings.push.kinds.${c}` as "settings.push.kinds.alert") : c }))]} />;
+        if (s.kind === "choice") return <SelectDropdown icon={<Settings2 />} {...control} value={value || "automatic"} onChange={(v) => change(v === "automatic" ? "" : v)} items={[{ value: "automatic", label: t("settings.push.automatic") }, ...[...new Set([...s.choices!, ...(value ? [value] : [])])].map((c) => ({ value: c, label: s.choices!.includes(c) ? t(`settings.push.kinds.${c}` as "settings.push.kinds.alert") : c }))]} />;
         if (s.kind === "minutes") {
           return (
             <div className="flex items-center gap-2 text-sm">

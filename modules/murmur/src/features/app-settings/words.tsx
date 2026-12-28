@@ -9,7 +9,7 @@ import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowDownToLine, Search } from "lucide-react";
+import { ArrowDownToLine, Ban, EyeOff, Power, Search } from "lucide-react";
 import { type RefObject, useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -94,7 +94,7 @@ function Shown({ app, list }: { app: string; list: WordList }) {
         >
           <Field>
             <span className="text-sm font-medium">{t("wordList.mode")}</span>
-            {me.settings && <Segmented label={t("wordList.mode")} className="w-fit!" value={value.mode} onChange={(mode) => set({ ...value, mode })} items={modes.map((m) => ({ value: m, label: t(`wordList.modes.${m}`) }))} />}
+            {me.settings && <Segmented label={t("wordList.mode")} className="w-fit!" value={value.mode} onChange={(mode) => set({ ...value, mode })} items={modes.map((m) => ({ value: m, icon: { WORD_LIST_MODE_OFF: <Power />, WORD_LIST_MODE_MASK: <EyeOff />, WORD_LIST_MODE_REJECT: <Ban /> }[m], label: t(`wordList.modes.${m}`) }))} />}
             <FieldDescription>{t(`wordList.hints.${value.mode}`)}</FieldDescription>
           </Field>
           <Field data-invalid={!!problem}>

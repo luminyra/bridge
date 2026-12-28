@@ -30,7 +30,7 @@ export function Waiting({ overview: o, app }: { overview?: Overview; app?: strin
   return (
     <>
       {broken(me.apps, app).map((a) => (
-        <Todo key={a.appId} tone="bad" icon={<Settings2 />} title={t("overview.broken", { app: known(a.appId).name })} action={<Link to="/settings" search={{ app: a.appId }} className={moreLink}>{t("overview.fix.broken")}</Link>}>
+        <Todo key={a.appId} appName={known(a.appId).name} tone="bad" icon={<Settings2 />} title={t("overview.broken", { app: known(a.appId).name })} action={<Link to="/settings" search={{ app: a.appId }} className={moreLink}>{t("overview.fix.broken")}</Link>}>
           {t(a.stopped ? "appSettings.stopped" : "appSettings.kept")}
         </Todo>
       ))}
@@ -40,7 +40,7 @@ export function Waiting({ overview: o, app }: { overview?: Overview; app?: strin
         </Todo>
       )}
       {left.slice(0, most).map((h) => (
-        <Todo key={`${h.app} ${h.purpose}`} icon={<FolderX />} title={t("overview.leftover", { purpose: h.purpose })} action={<Link to="/files" search={{ app: h.app, purpose: h.purpose }} className={moreLink}>{t("overview.fix.leftover")}</Link>}>
+        <Todo key={`${h.app} ${h.purpose}`} appName={known(h.app).name} icon={<FolderX />} title={t("overview.leftover", { purpose: h.purpose })} action={<Link to="/files" search={{ app: h.app, purpose: h.purpose }} className={moreLink}>{t("overview.fix.leftover")}</Link>}>
           {t("overview.leftoverNote", { app: known(h.app).name, files: count(h.files), bytes: bytes(h.bytes) })}
         </Todo>
       ))}

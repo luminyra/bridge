@@ -58,7 +58,8 @@ export function Overview() {
   const hosted = !!useHost();
   const q = useQuery({ ...overviewQuery(app, hours), refetchInterval: 60_000 });
   const past = useQueries({ queries: slotsOf(hours).slice(0, -1).map((h) => ({ ...overviewQuery(app, h), ...slow })) });
-  const series = q.data && past.every((p) => p.data) ? slots([...past.map((p) => p.data!), q.data]) : undefined;
+  const missing = past.filter((p) => p.isError);
+  const series = q.data && !missing.length && past.every((p) => p.data) ? slots([...past.map((p) => p.data!), q.data]) : undefined;
   if (apps.data?.length === 0) return <NoApps />;
   const label = (since: string) => slotTime(since, hours > 24);
   return (
@@ -86,9 +87,12 @@ export function Overview() {
       </div>
       <div className={overviewColumns}>
         <div>
-          {!q.error && (q.isPending || series?.some((s) => s.sent + s.failed + s.pending + s.notSent)) && (
+          {!q.error && (
             <Section title={t("overview.trend")} description={t(`overview.trendHint.${hours as 24 | 168 | 720}`)}>
-              <Suspense fallback={<Skeleton className="h-60" />}>{series ? <Trend slots={series} label={label} /> : <Skeleton className="h-60" />}</Suspense>
+              {missing.length ? <div className="grid justify-items-start gap-3">
+                <ErrorAlert error={t("overview.incompleteTrend")} />
+                <Button type="button" variant="outline" size="sm" disabled={missing.some(p => p.isFetching)} onClick={() => void Promise.all(missing.map(p => p.refetch()))}>{t("overview.retryTrend")}</Button>
+              </div> : <Suspense fallback={<Skeleton className="h-60" />}>{series ? <Trend slots={series} label={label} /> : <Skeleton className="h-60" />}</Suspense>}
             </Section>
           )}
           {!q.error && <Channels app={app} hours={hours} />}

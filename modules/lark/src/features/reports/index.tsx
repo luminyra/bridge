@@ -9,12 +9,13 @@ import { Card } from "@luminyra/console/ui/card";
 import { When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { optionIcon, stateIcon } from "@luminyra/console/option-icons";
+import { Flag, UserRound, UserRoundX, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { NoReports, Privacy } from "@/components/notes";
 import { PersonCell } from "@/components/person";
-import { Outcome, Place, ReportTime, ReportTitle } from "@/components/report-parts";
+import { Outcome, Place, ReportTime, ReportTitle, iconOf } from "@/components/report-parts";
 import { useApp } from "@/hooks/use-apps";
 import { useKind } from "@/hooks/use-label";
 import type { Report } from "@/lib/api";
@@ -55,13 +56,13 @@ export function Reports() {
       <NoReports app={app} />
       <Card className="gap-0 py-0">
         <Filters
-          quick={<Segmented size="sm" className="max-sm:w-full max-sm:[&>button]:flex-1" label={t("reports.state")} value={state} onChange={(v) => set("state")(v === "open" ? undefined : v)} items={(["open", "upheld", "dismissed", "all"] as const).map((value) => ({ value, label: t(`reports.states.${value}`) }))} />}
+          quick={<Segmented size="sm" className="max-sm:w-full max-sm:[&>button]:flex-1" label={t("reports.state")} value={state} onChange={(v) => set("state")(v === "open" ? undefined : v)} items={(["open", "upheld", "dismissed", "all"] as const).map((value) => ({ value, icon: stateIcon(value), label: t(`reports.states.${value}`) }))} />}
           active={filtered}
           onClear={() => put({ kind: undefined, reported: undefined, reporter: undefined, group: undefined })}
         >
-          <PickFilter label={t("reports.kind")} value={only} items={kinds.map((value) => ({ value, label: kind(value) }))} onChange={set("kind")} />
-          <TextFilter label={t("reports.reportedId")} value={reported} onChange={set("reported")} className="sm:[&_input]:w-44" />
-          <TextFilter label={t("reports.reporterId")} value={reporter} onChange={set("reporter")} className="sm:[&_input]:w-44" />
+          <PickFilter icon={<Flag />} label={t("reports.kind")} value={only} items={kinds.map((value) => ({ value, icon: optionIcon(iconOf(value)), label: kind(value) }))} onChange={set("kind")} />
+          <TextFilter icon={<UserRoundX />} label={t("reports.reportedId")} value={reported} onChange={set("reported")} className="sm:[&_input]:w-44" />
+          <TextFilter icon={<UserRound />} label={t("reports.reporterId")} value={reporter} onChange={set("reporter")} className="sm:[&_input]:w-44" />
         </Filters>
         {group && <OnlyGroup app={id} group={group} onClear={() => set("group")(undefined)} />}
         <DataTable error={list.error} key={key} columns={cols} rowId={(r) => r.reportId} loading={list.loading} empty={filtered ? t("common.noMatches") : t(state === "open" ? "overview.done" : "reports.empty")} pageSize={pageSize} cursor={list.cursor} />

@@ -1,3 +1,4 @@
+import { SuggestionInput } from "@luminyra/console/suggestion-input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
@@ -6,7 +7,7 @@ import { Button } from "@luminyra/console/ui/button";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { ChartColumn, Flag as FlagIcon, GitBranch, Percent, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { type Control, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -105,9 +106,9 @@ export function NewExperiment({ flag: asked }: { flag?: string }) {
       </FormField>
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField control={control} name="flagKey" label={t("flags.flag")} description={t("experiments.flagNote")}>
-          {(field) => <SelectDropdown id={field.id} aria-invalid={field["aria-invalid"]} value={field.value} onChange={pick} placeholder={t("flags.pickFlag")} items={Object.keys(flags).sort().map((k) => ({ value: k, label: k }))} />}
+          {(field) => <SelectDropdown icon={<FlagIcon />} id={field.id} aria-invalid={field["aria-invalid"]} value={field.value} onChange={pick} placeholder={t("flags.pickFlag")} items={Object.keys(flags).sort().map((k) => ({ value: k, label: k }))} />}
         </FormField>
-        <SelectField control={control} name="controlVariant" label={t("experiments.control")} description={t("experiments.controlNote")} placeholder={t("flags.pickVariant")} items={weights.map((x) => ({ value: x.variant, label: x.variant }))} />
+        <SelectField control={control} name="controlVariant" label={t("experiments.control")} description={t("experiments.controlNote")} icon={<GitBranch />} placeholder={t("flags.pickVariant")} items={weights.map((x) => ({ value: x.variant, label: x.variant }))} />
       </div>
       {picked && !picked.rules?.some((r) => r.split?.length) && <Note tone="warning">{t("experiments.noSplit")}</Note>}
       {weights.length > 0 && (
@@ -124,12 +125,12 @@ export function NewExperiment({ flag: asked }: { flag?: string }) {
       )}
       <fieldset className="flex flex-col gap-4 rounded-xl border p-5">
         <legend className="px-1.5 text-sm font-medium">{t("experiments.primary")}</legend>
-        <MetricFields control={control as unknown as Control<MetricForm>} name="primary" />
+        <MetricFields events={names} control={control as unknown as Control<MetricForm>} name="primary" />
       </fieldset>
       {guardrails.fields.map((f, i) => (
         <fieldset key={f.id} className="flex flex-col gap-4 rounded-xl border p-5">
           <legend className="px-1.5 text-sm font-medium">{t("experiments.guardrail", { n: i + 1 })}</legend>
-          <MetricFields control={control as unknown as Control<MetricForm>} name={`guardrails.${i}`} />
+          <MetricFields events={names} control={control as unknown as Control<MetricForm>} name={`guardrails.${i}`} />
           <Button type="button" variant="quietDanger" size="sm" className="-ml-2 w-fit" onClick={() => guardrails.remove(i)}>
             <Trash2 />
             {t("common.remove")}
@@ -140,11 +141,6 @@ export function NewExperiment({ flag: asked }: { flag?: string }) {
         <Plus />
         {t("experiments.addGuardrail")}
       </Button>
-      <datalist id="event-names">
-        {names.map((n) => (
-          <option key={n} value={n} />
-        ))}
-      </datalist>
     </FormDialog>
   );
 }
@@ -169,13 +165,15 @@ interface MetricForm {
   guardrails: MetricValues[];
 }
 
-function MetricFields({ control, name }: { control: Control<MetricForm>; name: "primary" | `guardrails.${number}` }) {
+function MetricFields({ control, name, events }: { events: string[]; control: Control<MetricForm>; name: "primary" | `guardrails.${number}` }) {
   const { t } = useTranslation();
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField control={control} name={`${name}.name`} label={t("common.name")} placeholder={t("experiments.metricPlaceholder")} />
-        <TextField control={control} name={`${name}.eventName`} label={t("events.event")} mono placeholder="order.paid" list="event-names" />
+        <FormField control={control} name={`${name}.eventName`} label={t("events.event")}>
+          {(field) => <SuggestionInput {...field} items={events} className="font-mono" placeholder="order.paid" spellCheck={false} />}
+        </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <ChoiceField
@@ -183,8 +181,8 @@ function MetricFields({ control, name }: { control: Control<MetricForm>; name: "
           name={`${name}.kind`}
           label={t("experiments.measure")}
           items={[
-            { value: "METRIC_KIND_CONVERSION", label: t("experiments.conversion") },
-            { value: "METRIC_KIND_MEAN", label: t("experiments.mean") },
+            { value: "METRIC_KIND_CONVERSION", icon: <Percent />, label: t("experiments.conversion") },
+            { value: "METRIC_KIND_MEAN", icon: <ChartColumn />, label: t("experiments.mean") },
           ]}
         />
         <TextField control={control} name={`${name}.hours`} label={t("experiments.window")} mono placeholder="24" description={t("experiments.windowNote")} />

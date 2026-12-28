@@ -80,3 +80,5 @@ export function Did({ event }: { event: AuditEvent }) {
     </span>
   );
 }
+
+export { marks as actionIcons };

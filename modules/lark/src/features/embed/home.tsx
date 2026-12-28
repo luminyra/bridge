@@ -53,7 +53,7 @@ function Every({ apps }: { apps: App[] }) {
       {failed > 0 && known.length > 0 && <Line warn>{t("embedded.silent", { count: failed })}</Line>}
       <Body overviews={known.map((k) => k.overview)} loading={answers.some((q) => q.isPending)} error={known.length ? null : (answers.find((q) => q.error)?.error ?? null)} warning={failed > 0} count={waiting.length}>
         {waiting.map(({ app, overview: o }) => (
-          <Todo key={app.appId} icon={<Flag />} title={t("overview.reportsTodo", { count: o.openReports.value, number: atLeast(o.openReports) })} action={<Link to="/apps/$app/reports" params={{ app: app.appId }} className={moreLink} aria-label={t("embedded.seeOf", { name: app.name })}>{t("embedded.see")}</Link>}>
+          <Todo key={app.appId} appName={app.name} icon={<Flag />} title={t("overview.reportsTodo", { count: o.openReports.value, number: atLeast(o.openReports) })} action={<Link to="/apps/$app/reports" params={{ app: app.appId }} className={moreLink} aria-label={t("embedded.seeOf", { name: app.name })}>{t("embedded.see")}</Link>}>
             <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
               <AppMark {...markOf(app)} size="xs" beside />
               <span className="truncate">{app.name}</span>

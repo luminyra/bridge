@@ -1,3 +1,4 @@
+import { Server } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DatePicker } from "@luminyra/console/date-picker";
 import { FormDialog } from "@luminyra/console/form-dialog";
@@ -70,7 +71,7 @@ export function RegisterDialog({ trigger }: { trigger: ReactElement }) {
         {(field) => <Input {...field} autoComplete="off" spellCheck={false} />}
       </FormField>
       <FormField control={form.control} name="provider" label={t("credentials.provider")} description={provider && t("credentials.sentTo", { origin: provider.origin })}>
-        {({ id, value, onChange, "aria-invalid": invalid }) => <SelectDropdown id={id} value={value} onChange={onChange} aria-invalid={invalid} items={providers.map((p) => ({ value: p.name, label: p.title }))} />}
+        {({ id, value, onChange, "aria-invalid": invalid }) => <SelectDropdown id={id} value={value} onChange={onChange} aria-invalid={invalid} items={providers.map((p) => ({ value: p.name, icon: <Server />, label: p.title }))} />}
       </FormField>
       <FormField control={form.control} name="secret" label={t("credentials.secret")} description={t("credentials.secretHint")}>
         {(field) => <SecretInput {...field} />}

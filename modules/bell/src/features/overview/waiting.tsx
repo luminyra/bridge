@@ -31,12 +31,12 @@ export function Waiting({ accepted, unplanned, refused, emailless, only }: Retur
     <>
       {unplanned > 0 && <Todo tone="bad" title={t("overview.unplannedTitle", { count: unplanned })} action={see("FAILED")}>{t("overview.unplanned")}</Todo>}
       {refused.map((a) => (
-        <Todo key={a.appId} tone="bad" title={t("overview.wardKeyTitle", { name: a.name })} action={<Link to="/apps/$app/settings" params={{ app: a.appId }} className={moreLink}>{t("channels.appSettings")}</Link>}>
+        <Todo key={a.appId} appName={a.name} tone="bad" title={t("overview.wardKeyTitle", { name: a.name })} action={<Link to="/apps/$app/settings" params={{ app: a.appId }} className={moreLink}>{t("channels.appSettings")}</Link>}>
           {t(a.operators ? "overview.wardKeyOperators" : "overview.wardKey")}
         </Todo>
       ))}
       {emailless.map((a) => (
-        <Todo key={a.appId} icon={<Mail />} title={t("channels.email.title")} action={<Link to="/apps/$app/channels" params={{ app: a.appId }} className={moreLink}>{t("flow.setUp")}</Link>}>
+        <Todo key={a.appId} appName={a.name} icon={<Mail />} title={t("channels.email.title")} action={<Link to="/apps/$app/channels" params={{ app: a.appId }} className={moreLink}>{t("flow.setUp")}</Link>}>
           {t("overview.emailless", { name: a.name })}
         </Todo>
       ))}

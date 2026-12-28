@@ -3,11 +3,12 @@ import { Facts } from "@luminyra/console/facts";
 import { moreLink, overviewColumns, Picture, Todos } from "@luminyra/console/overview";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Figure, Figures, Section } from "@luminyra/console/section";
+import { Segmented } from "@luminyra/console/segmented";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { CalendarDays, Flag, MessagesSquare, Users } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { NoReports } from "@/components/notes";
@@ -17,6 +18,7 @@ import { useApp } from "@/hooks/use-apps";
 import type { Overview } from "@/lib/api";
 import { atLeast, count, int, moment } from "@/lib/format";
 import { overviewQuery, queueQuery } from "@/lib/queries";
+import { Weekdays } from "./weekdays";
 
 const Daily = lazy(() => import("./daily").then((m) => ({ default: m.Daily })));
 
@@ -48,11 +50,7 @@ export function OverviewPage() {
           >
             {queue.data?.map((r) => <WaitingReport key={r.reportId} report={r} />)}
           </Todos>
-          {(o || !error) && (
-            <Section title={t("overview.daily")} description={o && (o.messagesCountedUntil ? t("overview.countedUntil", { time: moment(o.messagesCountedUntil) }) : t("overview.counting"))}>
-              <Suspense fallback={<Skeleton className="h-62" />}>{o ? <Daily days={o.messages} /> : <Skeleton className="h-62" />}</Suspense>
-            </Section>
-          )}
+          {(o || !error) && <MessageActivity overview={o} />}
         </div>
         <div>
           <Section title={t("overview.sees")}>
@@ -66,6 +64,19 @@ export function OverviewPage() {
       </div>
     </>
   );
+}
+
+function MessageActivity({ overview: o }: { overview?: Overview }) {
+  const { t } = useTranslation();
+  const [view, setView] = useState<"date" | "weekday">("date");
+  return <Section title={t("overview.daily")} description={o?.messagesCountedUntil && t("overview.countedUntil", { time: moment(o.messagesCountedUntil) })}
+    action={o?.messagesCountedUntil && <Segmented size="sm" label={t("overview.groupBy")} value={view} onChange={setView} items={[
+      {value:"date", label:t("overview.byDate")}, {value:"weekday", label:t("overview.byWeekday")},
+    ]} />}>
+    {!o ? <Skeleton className="h-62" /> : !o.messagesCountedUntil ? <p role="status" className="text-sm text-muted-foreground">{t("overview.counting")}</p>
+      : view === "weekday" ? <Weekdays days={o.messages} countedUntil={o.messagesCountedUntil} />
+      : <Suspense fallback={<Skeleton className="h-62" />}><Daily days={o.messages} /></Suspense>}
+  </Section>;
 }
 
 // Headline is the app in four figures. While lark has not counted the messages

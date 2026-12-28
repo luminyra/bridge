@@ -1,5 +1,5 @@
 import { type EntityKind, EntityIcon } from "@luminyra/console/entity-icon";
-import { FileDiff, FileX2, FlaskConical, History, KeyRound, LayoutGrid, type LucideIcon, OctagonX, Pause, Play, Power, PowerOff, Radio, Rocket, RotateCcw, Trash2, Trophy, Webhook } from "lucide-react";
+import { FileCode, FileDiff, FileX2, FlaskConical, History, KeyRound, LayoutGrid, type LucideIcon, OctagonX, Pause, Play, Power, PowerOff, Radio, Rocket, RotateCcw, Trash2, Trophy, Webhook } from "lucide-react";
 import type { ReactNode } from "react";
 
 // What was done, by the action's name in the audit log.
@@ -13,6 +13,8 @@ const actions: Record<string, LucideIcon> = {
   "experiment.started": Play,
   "experiment.paused": Pause,
   "experiment.concluded": Trophy,
+  "schema.registered": FileCode,
+  "schema.deleted": Trash2,
   "app.created": LayoutGrid,
   "app.enabled": Power,
   "app.disabled": PowerOff,
@@ -43,3 +45,5 @@ export function Named({ kind, mark, children }: { kind: EntityKind; mark?: React
     </span>
   );
 }
+
+export { actions as actionIcons };

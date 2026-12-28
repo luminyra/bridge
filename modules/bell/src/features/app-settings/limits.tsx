@@ -2,7 +2,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { FieldError } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
-import { Plus, Trash2 } from "lucide-react";
+import { LayoutGrid, Plus, Timer, Trash2, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { ChannelIcon, useChannelName } from "@/components/labels";
@@ -30,13 +30,13 @@ export function Limits({ value, onChange, readOnly }: { value: AppLimit[]; onCha
                 <SelectDropdown aria-label={t("fields.channel")} disabled={readOnly} value={l.channel} onChange={(c) => set(i, { channel: c as Channel })} items={channels.map((c) => ({ value: c, label: channelName(c), icon: <ChannelIcon channel={c} /> }))} />
               </Labelled>
               <Labelled text={t("appSettings.per")}>
-                <SelectDropdown aria-label={t("appSettings.per")} disabled={readOnly} value={l.per} onChange={(per) => set(i, { per })} items={[{ value: "recipient", label: t("appSettings.perRecipient") }, { value: "app", label: t("appSettings.perApp") }]} />
+                <SelectDropdown aria-label={t("appSettings.per")} disabled={readOnly} value={l.per} onChange={(per) => set(i, { per })} items={[{ value: "recipient", icon: <Users />, label: t("appSettings.perRecipient") }, { value: "app", icon: <LayoutGrid />, label: t("appSettings.perApp") }]} />
               </Labelled>
               <Labelled text={t("appSettings.most")}>
                 <Input aria-label={t("appSettings.most")} inputMode="numeric" disabled={readOnly} aria-invalid={badLimit(l)} value={Number.isNaN(l.limit) ? "" : l.limit} onChange={(e) => set(i, { limit: /^\d+$/.test(e.target.value) ? Number(e.target.value) : NaN })} />
               </Labelled>
               <Labelled text={t("appSettings.within")}>
-                <SelectDropdown aria-label={t("appSettings.within")} disabled={readOnly} value={String(int(l.windowSeconds))} onChange={(windowSeconds) => set(i, { windowSeconds })} items={spans.map((s) => ({ value: String(s), label: duration(s) }))} />
+                <SelectDropdown icon={<Timer />} aria-label={t("appSettings.within")} disabled={readOnly} value={String(int(l.windowSeconds))} onChange={(windowSeconds) => set(i, { windowSeconds })} items={spans.map((s) => ({ value: String(s), label: duration(s) }))} />
               </Labelled>
               {!readOnly && (
                 <Button type="button" size="icon" variant="quietDanger" className="max-sm:col-span-2 max-sm:justify-self-end" aria-label={t("appSettings.removeLimit", { n: i + 1 })} onClick={() => onChange(value.filter((_, k) => k !== i))}>

@@ -9,7 +9,7 @@ import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Eye, Layers, Plus, Send } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -125,9 +125,9 @@ function NewKey({ envs }: { envs: string[] }) {
         }}
       >
         <TextField control={form.control} name="name" label={t("keys.name")} description={t("keys.nameHint")} placeholder="checkout" />
-        <ChoiceField control={form.control} name="kind" label={t("keys.kind")} description={kind === "APP_KEY_KIND_READ" ? t("keys.readHint") : undefined} items={kinds.map((value) => ({ value, label: t(`keys.kinds.${value}`) }))} />
+        <ChoiceField control={form.control} name="kind" label={t("keys.kind")} description={kind === "APP_KEY_KIND_READ" ? t("keys.readHint") : undefined} items={kinds.map((value) => ({ value, icon: value === "APP_KEY_KIND_READ" ? <Eye /> : <Send />, label: t(`keys.kinds.${value}`) }))} />
         {kind === "APP_KEY_KIND_READ" ? (
-          <SelectField control={form.control} name="env" label={t("nav.environment")} items={choices.map((value) => ({ value, label: value }))} />
+          <SelectField control={form.control} name="env" label={t("nav.environment")} items={choices.map((value) => ({ value, icon: <Layers />, label: value }))} />
         ) : (
           <Note tone="warning">{t("keys.publishHint", { app: appName })}</Note>
         )}

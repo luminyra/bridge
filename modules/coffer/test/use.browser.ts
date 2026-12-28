@@ -411,8 +411,16 @@ describe("by the keyboard", { concurrency: 3 }, () => {
     await page.getByRole("combobox").waitFor({ state: "hidden" });
     await page.keyboard.press("ControlOrMeta+k");
     await page.locator("[role=combobox]:focus").waitFor();
+    const finder = page.getByRole("dialog", { name: "Search", exact: true });
+    await finder.getByRole("combobox").waitFor();
+    await page.locator("[data-slot=record]").waitFor({ state: "hidden" });
+    await page.keyboard.press("Escape");
+    await page.getByRole("heading", { name: "github-mirror" }).waitFor();
+    await page.waitForFunction(() => !!document.activeElement?.closest("[data-slot=record]"));
+    await page.keyboard.press("ControlOrMeta+k");
+    await finder.locator("[role=combobox]:focus").waitFor();
     await page.keyboard.type(plain);
-    await page.getByRole("option", { name: /Open the invocation/ }).waitFor();
+    await finder.getByRole("option", { name: /Open the invocation/, selected: true }).waitFor();
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: "Comment on an issue" }).waitFor();
     await close();

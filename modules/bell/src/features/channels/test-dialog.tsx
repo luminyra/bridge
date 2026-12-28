@@ -4,7 +4,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Alert, AlertDescription } from "@luminyra/console/ui/alert";
 import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { CircleCheck, CircleHelp } from "lucide-react";
+import { CircleCheck, CircleHelp, Languages } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -85,7 +85,7 @@ export function TestDialog({ app, channel, providers, groups = [], people = true
         </>
       ) : (
         <FormField control={form.control} name="locale" label={t("fields.locale")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={locales.map((l) => ({ value: l, label: languageName(l) }))} />}
+          {(field) => <SelectDropdown icon={<Languages />} id={field.id} value={field.value} onChange={field.onChange} items={locales.map((l) => ({ value: l, label: languageName(l) }))} />}
         </FormField>
       )}
     </FormDialog>

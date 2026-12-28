@@ -4,14 +4,14 @@ import { useResetOn } from "@luminyra/console/lib/use-reset-on";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Alert, AlertDescription } from "@luminyra/console/ui/alert";
 import { Input } from "@luminyra/console/ui/input";
-import { CircleCheck, CircleHelp } from "lucide-react";
+import { CircleCheck, CircleHelp, FilePen, Languages, Radio } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog";
-import { useChannelName } from "@/components/labels";
+import { ChannelIcon, useChannelName } from "@/components/labels";
 import { DataFields } from "@/features/templates/preview-pane";
 import { api, ApiError, type App, type Channel, type Template, templatePath, type TestOutcome } from "@/lib/api";
 import { languageName } from "@/lib/format";
@@ -65,15 +65,15 @@ export function TestDialog({ app, template, live, dirty, channels, channel, loca
     <FormDialog form={form} open={open} onOpenChange={(next) => next || onOpenChange(false)} title={t("templates.test")} description={t("test.hint")} submitLabel={t("test.send")} cancelLabel={outcome ? t("common.close") : undefined} done={null} stay note={note} onSubmit={submit}>
       {live > 0 && (
         <FormField control={form.control} name="source" label={t("test.what")} description={dirty ? t("test.unsaved") : undefined}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "draft", label: t("test.draft") }, { value: "live", label: t("templates.live", { version: live }) }]} />}
+          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "draft", icon: <FilePen />, label: t("test.draft") }, { value: "live", icon: <Radio />, label: t("templates.live", { version: live }) }]} />}
         </FormField>
       )}
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField control={form.control} name="channel" label={t("fields.channel")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={channels.map((c) => ({ value: c, label: channelName(c) }))} />}
+          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={channels.map((c) => ({ value: c, icon: <ChannelIcon channel={c} />, label: channelName(c) }))} />}
         </FormField>
         <FormField control={form.control} name="locale" label={t("fields.locale")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={locales.map((l) => ({ value: l, label: languageName(l) }))} />}
+          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={locales.map((l) => ({ value: l, icon: <Languages />, label: languageName(l) }))} />}
         </FormField>
       </div>
       <FormField control={form.control} name="address" label={t("test.address")} description={t(picked === "CHANNEL_EMAIL" ? "test.toEmail" : picked === "CHANNEL_SMS" ? "test.toPhone" : picked === "CHANNEL_WECHAT" ? "test.toFollower" : "test.toChat")}>

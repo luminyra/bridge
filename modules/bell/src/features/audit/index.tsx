@@ -1,3 +1,4 @@
+import { optionIcon } from "@luminyra/console/option-icons";
 import { StatusPill, type Tone } from "@luminyra/console/cells";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { useHost } from "@luminyra/console/embed";
@@ -9,7 +10,7 @@ import { Card } from "@luminyra/console/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@luminyra/console/ui/input-group";
 import { Clip, When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { FilePlus2, FlaskConical, History, KeyRound, type LucideIcon, Pencil, Plus, Power, RotateCw, Search, Trash2, Undo2, Upload } from "lucide-react";
+import { AppWindow, FilePlus2, FlaskConical, History, KeyRound, type LucideIcon, Pencil, Plus, Power, RotateCw, Search, Trash2, Undo2, Upload } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -76,8 +77,8 @@ export function Audit() {
       <PageHeader title={t("nav.pages.audit")} description={t("audit.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active(own)} onClear={() => void navigate({ to: "/audit", search: hosted ? { app: filter.app } : {}, replace: true })} search={<Actor key={filter.actor ?? ""} value={filter.actor ?? ""} onFind={(actor) => set({ actor: actor || undefined })} />}>
-          {!hosted && <PickFilter label={t("fields.app")} items={apps.map((a) => ({ value: a.appId, label: a.name }))} value={filter.app} onChange={(app) => set({ app })} />}
-          <PickFilter label={t("audit.action")} items={actions.map((value) => ({ value, label: actionName(value, t) }))} value={actions.find((a) => a === filter.action)} onChange={(action) => set({ action })} />
+          {!hosted && <PickFilter icon={<AppWindow />} label={t("fields.app")} items={apps.map((a) => ({ value: a.appId, label: a.name }))} value={filter.app} onChange={(app) => set({ app })} />}
+          <PickFilter icon={<History />} label={t("audit.action")} items={actions.map((value) => ({ value, icon: optionIcon(marks[value]), label: actionName(value, t) }))} value={actions.find((a) => a === filter.action)} onChange={(action) => set({ action })} />
           <RangeFilter label={t("filters.dates")} max={toDay(new Date())} from={filter.from} to={filter.to} onChange={(from, to) => set({ from, to })} />
         </Filters>
         {filter.resource && <p className="border-b px-4 py-3 text-sm text-muted-foreground sm:px-5">{t("audit.onlyResource", { name: filter.resource })}</p>}

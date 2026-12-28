@@ -1,3 +1,6 @@
+import { FileMark } from "@/components/file-mark";
+import { stateIcon } from "@luminyra/console/option-icons";
+import { ArrowDownWideNarrow, CalendarClock, CircleDashed, Files, LayoutGrid, Tags } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { useHost } from "@luminyra/console/embed";
 import { Filters, PickFilter, RangeFilter, TextFilter } from "@luminyra/console/filters";
@@ -47,7 +50,7 @@ function FileList({ app }: { app: string }) {
   const { app: _, ...search } = route.useSearch();
   // The largest files are listed for an app alone, not for one uploader.
   const order = search.uploader ? undefined : search.order;
-  const { set, put, active, key } = useFilters({ ...search, order });
+  const { set, put, active, key } = useFilters({ app: hosted ? app : undefined, ...search, order });
   const list = usePages(filesQuery(app, { uploader: search.uploader, purpose: search.purpose, type_family: search.type, state: search.state && states[search.state as StateName], ...span(search.from, search.to), order: order && "FILE_ORDER_LARGEST" }));
   const purposes = [...new Set([...(me.apps.find((a) => a.appId === app)?.purposes ?? []).map((p) => p.name), ...(search.purpose ? [search.purpose] : [])])];
   const look = (typed: string | undefined) => {
@@ -69,19 +72,19 @@ function FileList({ app }: { app: string }) {
       <PageHeader
         title={t("nav.pages.files")}
         description={t("files.description")}
-        actions={me.apps.length > 1 && !hosted && <SelectDropdown aria-label={t("common.app")} className="w-44" value={app} items={me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))} onChange={(app) => void navigate({ to: "/files", search: { app }, replace: true })} />}
+        actions={me.apps.length > 1 && !hosted && <SelectDropdown icon={<LayoutGrid />} aria-label={t("common.app")} className="w-44" value={app} items={me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))} onChange={(app) => void navigate({ to: "/files", search: { app }, replace: true })} />}
       />
       {search.uploader && <Of app={app} id={search.uploader} />}
       <Card className="gap-0 py-0">
         <Filters
           active={active}
           onClear={() => void navigate({ to: "/files", search: { app }, replace: true })}
-          quick={!search.uploader && <Segmented size="sm" label={t("files.order")} value={order ?? "newest"} onChange={(v) => put({ order: v === "largest" ? v : undefined })} items={[{ value: "newest", label: t("files.newest") }, { value: "largest", label: t("files.largest") }]} />}
+          quick={!search.uploader && <Segmented size="sm" label={t("files.order")} value={order ?? "newest"} onChange={(v) => put({ order: v === "largest" ? v : undefined })} items={[{ value: "newest", icon: <CalendarClock />, label: t("files.newest") }, { value: "largest", icon: <ArrowDownWideNarrow />, label: t("files.largest") }]} />}
           search={<TextFilter search className="sm:w-72" label={t("files.look")} value={search.uploader} onChange={look} />}
         >
-          <PickFilter label={t("common.purpose")} value={search.purpose} items={purposes.map((p) => ({ value: p, label: p }))} onChange={set("purpose")} />
-          <PickFilter label={t("files.kind")} value={search.type} items={families.map((f) => ({ value: f, label: t(`families.${f}`) }))} onChange={set("type")} />
-          <PickFilter label={t("common.state")} value={search.state} items={stateNames.map((s) => ({ value: s, label: t(`states.${s}`) }))} onChange={set("state")} />
+          <PickFilter icon={<Tags />} label={t("common.purpose")} value={search.purpose} items={purposes.map((p) => ({ value: p, label: p }))} onChange={set("purpose")} />
+          <PickFilter icon={<Files />} label={t("files.kind")} value={search.type} items={families.map((f) => ({ value: f, icon: <FileMark type={f} className="size-5" />, label: t(`families.${f}`) }))} onChange={set("type")} />
+          <PickFilter icon={<CircleDashed />} label={t("common.state")} value={search.state} items={stateNames.map((s) => ({ value: s, icon: stateIcon(s), label: t(`states.${s}`) }))} onChange={set("state")} />
           <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(f) => f.key} loading={list.loading} empty={list.cursor.hasMore ? t("files.goOn") : active ? t("common.noMatches") : t("files.none")} pageSize={pageSize} cursor={list.cursor} />

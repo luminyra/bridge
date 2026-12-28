@@ -1,3 +1,6 @@
+import { findAppOptions } from "@luminyra/console/lib/app-options";
+import { Input } from "@luminyra/console/ui/input";
+import { useState } from "react";
 import { AppMark } from "@luminyra/console/app-mark";
 import { PageHeader } from "@luminyra/console/page-header";
 import { List, ListItem, Section } from "@luminyra/console/section";
@@ -17,14 +20,17 @@ export function PickApp({ to, title, description, question }: { to: "/files" | "
   const { t } = useTranslation();
   const { me } = useSession();
   const known = useApps();
+  const [search, setSearch] = useState("");
+  const matches = findAppOptions(me.apps.map(({ appId }) => ({ appId, name: known(appId).name })), search);
   const { data: o } = useQuery(overviewQuery());
   return (
     <>
       <PageHeader title={title} description={description} />
       {me.apps.length === 0 ? <NoApps /> : (
         <Section flush title={question}>
-          <List>
-            {me.apps.map(({ appId }) => {
+          <div className="border-b p-3"><Input type="search" value={search} aria-label={t("appLookup.search")} placeholder={t("appLookup.search")} onChange={e => setSearch(e.target.value)} /></div>
+          <List empty={!matches.length && t("common.noMatches")}>
+            {matches.map(({ appId }) => {
               const app = known(appId);
               const held = o?.apps?.find((a) => a.appId === appId);
               return (
@@ -35,6 +41,7 @@ export function PickApp({ to, title, description, question }: { to: "/files" | "
                       <Link to={to} search={{ app: appId }} className="truncate rounded-sm font-medium outline-ring after:absolute after:inset-0 focus-visible:outline-2">
                         {app.name}
                       </Link>
+                      <small className="truncate font-mono text-muted-foreground">{appId}</small>
                       {held && <span className="text-xs text-muted-foreground tabular-nums">{t("overview.holds", { files: count(int(held.files)), bytes: bytes(int(held.bytes)) })}</span>}
                     </span>
                   </span>

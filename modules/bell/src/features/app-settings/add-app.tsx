@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
-import { Input } from "@luminyra/console/ui/input";
-import { useQueryClient } from "@tanstack/react-query";
+import { AppReferenceInput, useRegistrationApps } from "@luminyra/console/app-lookup";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -21,7 +21,8 @@ export function AddApp({ appId = "", onClose }: { appId?: string; onClose: () =>
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queries = useQueryClient();
-  const form = useForm({ resolver: zodResolver(z.object({ appId: required, defaultLocale: required })), defaultValues: { appId, defaultLocale: i18n.language.startsWith("zh") ? "zh-CN" : "en" } });
+  const choices = useRegistrationApps((useQuery(appsQuery).data ?? []).map(app => app.appId), appId);
+  const form = useForm({ resolver: zodResolver(z.object({ appId: required, defaultLocale: required })), defaultValues: { appId: choices.initial, defaultLocale: i18n.language.startsWith("zh") ? "zh-CN" : "en" } });
   return (
     <FormDialog
       form={form}
@@ -37,8 +38,8 @@ export function AddApp({ appId = "", onClose }: { appId?: string; onClose: () =>
         void navigate({ to: "/apps/$app/channels", params: { app: made.app.appId } });
       }}
     >
-      <FormField control={form.control} name="appId" label={t("appSettings.id")} description={t("appSettings.idHint")}>
-        {(field) => <Input {...field} autoComplete="off" spellCheck={false} className="font-mono" />}
+      <FormField control={form.control} name="appId" label={t("appSettings.id")} description={choices.manual && !choices.items.length ? t("appSettings.idHint") : t("appLookup.search")}>
+        {(field) => <AppReferenceInput {...field} choices={choices} />}
       </FormField>
       <FormField control={form.control} name="defaultLocale" label={t("appSettings.language")} description={t("appSettings.languageHint")}>
         {(field) => <Language id={field.id} value={field.value} onChange={field.onChange} title={languageName(field.value)} />}

@@ -9,7 +9,7 @@ import { buttonVariants } from "@luminyra/console/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { FolderOpen, Plus } from "lucide-react";
+import { FolderOpen, LayoutGrid, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { NeedsRole } from "@/components/needs-role";
@@ -49,7 +49,7 @@ export function PurposesPage() {
       <PageHeader
         title={t("nav.pages.purposes")}
         description={t("purposes.description")}
-        actions={me.apps.length > 1 && !hosted && <SelectDropdown aria-label={t("common.app")} className="w-44" value={app ?? everyApp} items={[{ value: everyApp, label: t("overview.everyApp") }, ...me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))]} onChange={(v) => void navigate({ to: "/purposes", search: { app: v === everyApp ? undefined : v }, replace: true })} />}
+        actions={me.apps.length > 1 && !hosted && <SelectDropdown icon={<LayoutGrid />} aria-label={t("common.app")} className="w-44" value={app ?? everyApp} items={[{ value: everyApp, label: t("overview.everyApp") }, ...me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))]} onChange={(v) => void navigate({ to: "/purposes", search: { app: v === everyApp ? undefined : v }, replace: true })} />}
       />
       <div className="flex flex-col gap-5">
         {shown.length > 0 && <NeedsRole />}

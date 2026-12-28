@@ -8,7 +8,8 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { TextField } from "@/components/fields";
+import { AppReferenceInput, useRegistrationApps } from "@luminyra/console/app-lookup";
+import { FormField } from "@luminyra/console/form-field";
 import { useSession } from "@/context/session";
 import { adminPath, api } from "@/lib/api";
 import { scopePath } from "@/lib/scope";
@@ -16,17 +17,18 @@ import { scopePath } from "@/lib/scope";
 // AddApp has mast serve another app of ward, and goes on to its settings.
 export function AddApp({ trigger }: { trigger?: ReactElement }) {
   const { t } = useTranslation();
-  const { refresh } = useSession();
+  const { refresh, apps } = useSession();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const form = useForm({ resolver: zodResolver(z.object({ appId: z.string().trim().min(1) })), defaultValues: { appId: "" } });
+  const choices = useRegistrationApps(apps());
+  const form = useForm({ resolver: zodResolver(z.object({ appId: z.string().trim().min(1) })), defaultValues: { appId: choices.initial } });
   return (
     <FormDialog
       form={form}
       trigger={trigger ?? <Button><Plus data-icon="inline-start" />{t("apps.add")}</Button>}
       open={open}
       onOpenChange={(next) => {
-        if (next) form.reset();
+        if (next) form.reset({ appId: choices.initial });
         setOpen(next);
       }}
       title={t("apps.add")}
@@ -39,7 +41,7 @@ export function AddApp({ trigger }: { trigger?: ReactElement }) {
         void navigate({ to: scopePath({ app: appId, env: "prod" }, "settings") as "/" });
       }}
     >
-      <TextField control={form.control} name="appId" mono label={t("apps.id")} description={t("apps.idHint")} />
+      <FormField control={form.control} name="appId" label={t("apps.id")} description={choices.manual && !choices.items.length ? t("apps.idHint") : t("appLookup.search")}>{field => <AppReferenceInput {...field} choices={choices} />}</FormField>
     </FormDialog>
   );
 }

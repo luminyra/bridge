@@ -1,3 +1,4 @@
+import { CircleDashed, Crown, MessagesSquare, MicOff, UserRound } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { Filters, PickFilter, TextFilter } from "@luminyra/console/filters";
 import { columns } from "@luminyra/console/lib/table";
@@ -42,9 +43,9 @@ export function Groups() {
       <PageHeader title={t("nav.pages.groups")} description={t("groups.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear} search={<TextFilter search label={t("groups.search")} value={search.name} onChange={set("name")} />}>
-          <PickFilter label={t("groups.state")} value={search.state} items={(["open", "silenced"] as const).map((value) => ({ value, label: t(`groups.states.${value}`) }))} onChange={set("state")} />
-          <TextFilter label={t("groups.ownerId")} value={search.owner} onChange={set("owner")} className="sm:[&_input]:w-44" />
-          <TextFilter label={t("groups.memberId")} value={search.member} onChange={set("member")} className="sm:[&_input]:w-44" />
+          <PickFilter icon={<CircleDashed />} label={t("groups.state")} value={search.state} items={(["open", "silenced"] as const).map((value) => ({ value, icon: value === "open" ? <MessagesSquare /> : <MicOff />, label: t(`groups.states.${value}`) }))} onChange={set("state")} />
+          <TextFilter icon={<Crown />} label={t("groups.ownerId")} value={search.owner} onChange={set("owner")} className="sm:[&_input]:w-44" />
+          <TextFilter icon={<UserRound />} label={t("groups.memberId")} value={search.member} onChange={set("member")} className="sm:[&_input]:w-44" />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(g) => g.conversationId} loading={list.loading} empty={active ? t("common.noMatches") : t("groups.empty")} pageSize={pageSize} cursor={list.cursor} />
       </Card>

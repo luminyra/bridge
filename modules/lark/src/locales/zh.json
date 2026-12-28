@@ -86,6 +86,13 @@
     "until": "至 {{time}}"
   },
   "overview": {
+    "groupBy": "消息统计方式",
+    "byDate": "按日期",
+    "byWeekday": "按星期",
+    "weekdayHint": "按完整 UTC 日计算各星期几的平均消息数。右侧显示纳入计算的天数。",
+    "daySamples_one": "{{count}} 天",
+    "daySamples_other": "{{count}} 天",
+    "noCompleteDays": "尚无统计完整的 UTC 日期。",
     "description": "等你处理的举报，以及聊天有多活跃。",
     "noApps": "lark 还没有接入任何应用。",
     "waiting": "待处理的举报",

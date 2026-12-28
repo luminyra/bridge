@@ -1,4 +1,6 @@
 import { DataTable } from "@luminyra/console/data-table/data-table";
+import { StateBar } from "@luminyra/console/charts/state-bar";
+import { ErrorAlert } from "@luminyra/console/error-alert";
 import { columns } from "@luminyra/console/lib/table";
 import { moreLink, Todo, Todos } from "@luminyra/console/overview";
 import { PageHeader } from "@luminyra/console/page-header";
@@ -13,13 +15,13 @@ import { useTranslation } from "react-i18next";
 
 import { Id, narrowHidden, pinned, TitleCell } from "@/components/cells";
 import { Machine } from "@/components/person";
-import { notice } from "@/features/credentials/state";
+import { notice, stateOf } from "@/features/credentials/state";
 import { useTarget } from "@/features/invocations/target";
 import { actionIcon } from "@/lib/icons";
 import { useLabel } from "@/hooks/use-label";
 import type { Invocation } from "@/lib/api";
 import { soon } from "@/lib/days";
-import { allCredentialsQuery, allGrantsQuery, approvalsQuery, most, pageSize, unreviewedQuery, usePages } from "@/lib/queries";
+import { allCredentialsQuery, allGrantsQuery, approvalsQuery, credentialSampleQuery, most, pageSize, unreviewedQuery, usePages } from "@/lib/queries";
 
 // Approvals is the home page: what machines wait to have decided. A decision
 // is made on the page of the invocation, where all of it is shown.
@@ -70,12 +72,27 @@ export function Approvals() {
       <Standing />
       <div className="flex flex-col gap-5">
         <Attention />
+        <CredentialHealth />
         <Section flush title={t("approval.queue")} description={t("approval.queueHint")}>
           <DataTable error={list.error} columns={cols} rowId={(v) => v.id} loading={list.loading} empty={t("approval.empty")} pageSize={pageSize} cursor={list.cursor} />
         </Section>
       </div>
     </>
   );
+}
+
+function CredentialHealth() {
+  const { t } = useTranslation();
+  const { data, error } = useQuery(credentialSampleQuery);
+  if (error) return <ErrorAlert error={error} />;
+  if (!data?.items?.length) return null;
+  const states = { expired: "bad", expiring: "warn", active: "ok", disabled: "off" } as const;
+  const counts = { expired: 0, expiring: 0, active: 0, disabled: 0 };
+  for (const credential of data.items) counts[stateOf(credential)]++;
+  const title = t("credentials.health");
+  return <Section title={title} description={t(data.next ? "credentials.partialHealth" : "credentials.allHealth", { n: data.items.length, days: notice })} action={<Link to="/credentials" className={moreLink}>{t("nav.pages.credentials")}</Link>}>
+    <StateBar label={title} parts={(Object.keys(states) as (keyof typeof states)[]).map(key => ({ key, label: t(`credentials.states.${key}`), count: counts[key], tone: states[key] }))} />
+  </Section>;
 }
 
 // atMost writes a count of a list that was read up to so many, and may go on.

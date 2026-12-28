@@ -1,3 +1,4 @@
+import { Clock, Gauge, InfinityIcon } from "lucide-react";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
@@ -75,7 +76,7 @@ export function LimitField({ value, onChange, mistake, ...named }: Named & { val
     <Labelled {...named} wrong={wording(mistake)}>
       {(control) => (
         <div className="flex gap-2">
-          <SelectDropdown id={value.none ? control.id : undefined} aria-label={value.none ? undefined : t("settings.limitOf", { label: named.label })} className="w-36" value={value.none ? "none" : "limit"} onChange={(v) => onChange({ ...value, none: v === "none" })} items={[{ value: "limit", label: t("settings.atMost") }, { value: "none", label: t("settings.noLimit") }]} />
+          <SelectDropdown id={value.none ? control.id : undefined} aria-label={value.none ? undefined : t("settings.limitOf", { label: named.label })} className="w-36" value={value.none ? "none" : "limit"} onChange={(v) => onChange({ ...value, none: v === "none" })} items={[{ value: "limit", icon: <Gauge />, label: t("settings.atMost") }, { value: "none", icon: <InfinityIcon />, label: t("settings.noLimit") }]} />
           {!value.none && <Input {...control} {...number} value={value.n} onChange={(e) => onChange({ ...value, n: e.target.value })} />}
         </div>
       )}
@@ -94,7 +95,7 @@ export function SpanField<S extends Span & { always?: boolean }>({ value, onChan
       {(control) => (
         <div className="flex gap-2">
           {!always && <Input {...control} {...number} value={value.n} onChange={(e) => onChange({ ...value, n: e.target.value })} />}
-          <SelectDropdown
+          <SelectDropdown icon={<Clock />}
             id={always ? control.id : undefined}
             aria-label={always ? undefined : t("settings.unitOf", { label: named.label })}
             className="w-36"

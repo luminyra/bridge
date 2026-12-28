@@ -195,6 +195,9 @@
     "since": "Since {{time}}",
     "rate": "Success rate",
     "trend": "Over time",
+    "incompleteTrend": "Some intervals could not be read. The delivery trend is unavailable.",
+    "retryTrend": "Retry unread intervals",
+    "noDeliveriesInRange": "No deliveries in this period.",
     "trendHint": {
       "24": "Deliveries by when they were made, three hours to a bar, counted back from now.",
       "168": "Deliveries by when they were made, 24 hours to a bar, counted back from now.",

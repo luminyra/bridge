@@ -1,3 +1,4 @@
+import { Bot, KeyRound } from "lucide-react";
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { columns } from "@luminyra/console/lib/table";
@@ -146,8 +147,8 @@ export function Grants() {
         </Note>
       )}
       <Card className="gap-0 py-0">
-        <Filters active={active} onClear={clear} search={<TextFilter label={t("invocations.machineId")} value={search.subject} onChange={set("subject")} />}>
-          <PickFilter label={t("invocations.credential")} value={search.credential} items={credentials.map((c) => ({ value: c.id, label: c.name }))} onChange={set("credential")} />
+        <Filters active={active} onClear={clear} search={<TextFilter icon={<Bot />} label={t("invocations.machineId")} value={search.subject} onChange={set("subject")} />}>
+          <PickFilter icon={<KeyRound />} label={t("invocations.credential")} value={search.credential} items={credentials.map((c) => ({ value: c.id, label: c.name }))} onChange={set("credential")} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(g) => g.id} loading={list.loading} empty={active ? t("common.noMatches") : t("grants.empty")} pageSize={pageSize} cursor={list.cursor} />
       </Card>

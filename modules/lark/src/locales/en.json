@@ -86,6 +86,13 @@
     "until": "Until {{time}}"
   },
   "overview": {
+    "groupBy": "Group messages by",
+    "byDate": "Date",
+    "byWeekday": "Weekday",
+    "weekdayHint": "Average messages per complete UTC day, grouped by weekday. Each row shows the number of days included.",
+    "daySamples_one": "{{count}} day",
+    "daySamples_other": "{{count}} days",
+    "noCompleteDays": "No complete UTC days have been counted yet.",
     "description": "What waits for you, and how much people talk.",
     "noApps": "lark serves no app yet.",
     "waiting": "Reports that wait",

@@ -1,3 +1,4 @@
+import { AppWindow } from "lucide-react";
 import { useHost } from "@luminyra/console/embed";
 import { PickFilter } from "@luminyra/console/filters";
 import { useTranslation } from "react-i18next";
@@ -12,5 +13,5 @@ export function AppFilter({ value, onChange }: { value: string | undefined; onCh
   const { me } = useSession();
   const known = useApps();
   if (useHost() || me.apps.length < 2) return null;
-  return <PickFilter label={t("common.app")} value={value} items={me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))} onChange={onChange} />;
+  return <PickFilter icon={<AppWindow />} label={t("common.app")} value={value} items={me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))} onChange={onChange} />;
 }

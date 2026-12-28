@@ -801,7 +801,8 @@ describe("by the keyboard", { concurrency: 3 }, () => {
     const { page, close } = await open(`${at}/groups`);
     await page.getByRole("button", { name: /^App: 山隅书店/ }).focus();
     await page.keyboard.press("Enter");
-    await page.getByRole("menuitem", { name: "Fieldnotes" }).click();
+    await page.getByRole("combobox", { name: "Search by app name or ID" }).fill("ieldnote");
+    await page.getByRole("option", { name: /Fieldnotes/ }).click();
     await page.waitForURL(new RegExp(`apps/${notes}/groups$`));
     await page.getByRole("link", { name: "Field recordings" }).waitFor();
     await close();

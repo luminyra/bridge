@@ -1,3 +1,4 @@
+import { Ruler } from "lucide-react";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Input } from "@luminyra/console/ui/input";
 import { useTranslation } from "react-i18next";
@@ -18,7 +19,7 @@ export function AmountInput({ id, kind, label, value, onChange, "aria-invalid": 
   return (
     <div className="flex min-w-0 gap-2">
       <Input id={id} aria-label={label} aria-invalid={invalid} aria-describedby={describedBy} inputMode="decimal" autoComplete="off" className="w-24 min-w-0 flex-1 tabular-nums sm:flex-none" value={value.n} onChange={(e) => onChange({ ...value, n: e.target.value })} />
-      <SelectDropdown aria-label={t("units.of", { name: label })} className="w-28 shrink-0" value={value.unit} items={units.map((u) => ({ value: u, label: t(`units.${u}`) }))} onChange={(unit) => onChange({ ...value, unit })} />
+      <SelectDropdown icon={<Ruler />} aria-label={t("units.of", { name: label })} className="w-28 shrink-0" value={value.unit} items={units.map((u) => ({ value: u, label: t(`units.${u}`) }))} onChange={(unit) => onChange({ ...value, unit })} />
     </div>
   );
 }

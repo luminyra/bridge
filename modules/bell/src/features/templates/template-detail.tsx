@@ -9,7 +9,7 @@ import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useBlocker } from "@tanstack/react-router";
-import { FileText, FlaskConical, Pencil, Rocket, Save } from "lucide-react";
+import { FilePenLine, FileText, FlaskConical, History, Pencil, Rocket, Save } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -179,7 +179,7 @@ function Own({ app, template, configured }: { app: App; template: Template; conf
         label={t("templates.view")}
         value={tab ?? "edit"}
         onChange={(v) => void navigate({ to: "/apps/$app/templates/$name", params: { app: app.appId, name }, search: v === "versions" ? { tab: "versions" } : {}, replace: true })}
-        items={[{ value: "edit", label: t(me.admin ? "templates.edit" : "templates.look") }, { value: "versions", label: t("templates.versions") }]}
+        items={[{ value: "edit", icon: <FilePenLine />, label: t(me.admin ? "templates.edit" : "templates.look") }, { value: "versions", icon: <History />, label: t("templates.versions") }]}
       />
       {save.error && (
         <div className="mb-6 flex flex-col items-start gap-3">

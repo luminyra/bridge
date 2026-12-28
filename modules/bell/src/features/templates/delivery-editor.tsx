@@ -4,7 +4,7 @@ import { TagInput } from "@luminyra/console/tag-input";
 import { Button } from "@luminyra/console/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, CircleStop, Tags, X } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -36,7 +36,7 @@ export function DeliveryEditor({ app, content, onChange }: { app: App; content: 
             id={`${id}-category`}
             value={content.category ?? ""}
             onChange={(category) => onChange({ ...content, category })}
-            items={[...categories.map((c) => ({ value: c.name, label: c.name, detail: c.required ? t("templates.required") : undefined })), ...(content.category && !categories.some((c) => c.name === content.category) ? [{ value: content.category, label: content.category }] : [])]}
+            items={[...categories.map((c) => ({ value: c.name, icon: <Tags />, label: c.name, detail: c.required ? t("templates.required") : undefined })), ...(content.category && !categories.some((c) => c.name === content.category) ? [{ value: content.category, label: content.category }] : [])]}
           />
         ) : (
           <span className="text-sm">{content.category || "—"}</span>
@@ -58,7 +58,7 @@ export function DeliveryEditor({ app, content, onChange }: { app: App; content: 
                   {onChange ? (
                     <>
                       <span className="text-xs whitespace-nowrap text-muted-foreground">{t("templates.otherwise")}</span>
-                      <SelectDropdown size="sm" className="w-36" aria-label={t("templates.fallbackOf", { channel: name(c) })} value={fallback ?? none} onChange={(v) => onChange(setChannels(setFallback(content, c, v === none ? "" : (v as Channel)), first))} items={[{ value: none, label: t("templates.noFallback") }, ...choices.map((x) => ({ value: x, label: name(x) }))]} />
+                      <SelectDropdown size="sm" className="w-36" aria-label={t("templates.fallbackOf", { channel: name(c) })} value={fallback ?? none} onChange={(v) => onChange(setChannels(setFallback(content, c, v === none ? "" : (v as Channel)), first))} items={[{ value: none, icon: <CircleStop />, label: t("templates.noFallback") }, ...choices.map((x) => ({ value: x, icon: <ChannelIcon channel={x} />, label: name(x) }))]} />
                       <Button size="icon-sm" variant="ghost" className={first.includes(c) ? undefined : "invisible"} aria-label={t("templates.removeChannel", { channel: name(c) })} onClick={() => onChange(setChannels(content, first.filter((x) => x !== c)))}>
                         <X />
                       </Button>

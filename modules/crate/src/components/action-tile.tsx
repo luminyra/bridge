@@ -20,3 +20,5 @@ export function ActionTile({ action }: { action: string }) {
   const Icon = icons[action as Action] ?? History;
   return <EntityIcon kind="event" mark={<Icon />} className={/\.(delete|revoke)$/.test(action) ? "bg-destructive/10 text-destructive" : undefined} />;
 }
+
+export { icons as actionIcons };

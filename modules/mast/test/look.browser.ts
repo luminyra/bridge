@@ -185,7 +185,8 @@ describe("the app and the environment", { concurrency: 3 }, () => {
     await page.keyboard.press("Escape");
     await page.locator("[data-slot=record]").waitFor({ state: "detached" });
     await page.getByRole("button", { name: /switch app or environment/ }).click();
-    await page.getByRole("menuitem", { name: "Fieldnotes" }).click();
+    await page.getByRole("combobox", { name: "Search by app name or ID" }).fill("ieldnote");
+    await page.getByRole("option", { name: /Fieldnotes/ }).click();
     await page.waitForURL((u) => u.hash === `#/${notes}/flags`);
     await page.getByRole("heading", { name: "Flags", level: 1 }).waitFor();
     assert.deepEqual(problems, []);

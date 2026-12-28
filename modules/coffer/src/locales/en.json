@@ -131,6 +131,9 @@
     "you": "You"
   },
   "credentials": {
+    "health": "Credential health",
+    "allHealth": "All {{n}} visible credentials. Expiring means within {{days}} days.",
+    "partialHealth": "First {{n}} visible credentials only. More records are available. Expiring means within {{days}} days.",
     "accepted": "{{provider}} accepts it.",
     "activate": "Activate",
     "activateHint": "Machines use it from now on instead of version {{version}}. Calls that wait or were approved have to be asked again.",
@@ -250,6 +253,10 @@
     "noCredential": "There is no active credential. Register one first.",
     "none": "Not needed",
     "pickAction": "Pick an action",
+    "searchChoices": "Search loaded credentials by name or ID",
+    "loadChoices": "Load more credentials",
+    "retryChoices": "Retry credential lookup",
+    "noLoadedMatch": "No matches in the loaded credentials. More are available.",
     "pickCredential": "Pick a credential",
     "revoke": "Revoke",
     "revokeHint": "The machine can no longer do this from now on, not even what was approved but not sent.",

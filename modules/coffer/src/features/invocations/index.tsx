@@ -1,3 +1,5 @@
+import { stateIcon } from "@luminyra/console/option-icons";
+import { Bot, CircleDashed, KeyRound, Zap } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { columns } from "@luminyra/console/lib/table";
 import { PageHeader } from "@luminyra/console/page-header";
@@ -65,10 +67,10 @@ export function Invocations() {
     <>
       <PageHeader title={t("nav.pages.invocations")} description={t("invocations.description")} />
       <Card className="gap-0 py-0">
-        <Filters active={active} onClear={clear} search={<TextFilter label={t("invocations.machineId")} value={search.actor} onChange={set("actor")} />}>
-          <PickFilter label={t("invocations.action")} value={search.action} items={actions.map((a) => ({ value: a.name, label: label("actions", a.name) }))} onChange={set("action")} />
-          <PickFilter label={t("common.state")} value={search.state} items={states.map((s) => ({ value: s, label: label("invocations.states", s) }))} onChange={set("state")} />
-          <PickFilter label={t("invocations.credential")} value={credential} items={credentials.map((c) => ({ value: c.id, label: c.name }))} onChange={set("credential")} />
+        <Filters active={active} onClear={clear} search={<TextFilter icon={<Bot />} label={t("invocations.machineId")} value={search.actor} onChange={set("actor")} />}>
+          <PickFilter icon={<Zap />} label={t("invocations.action")} value={search.action} items={actions.map((a) => ({ value: a.name, label: label("actions", a.name) }))} onChange={set("action")} />
+          <PickFilter icon={<CircleDashed />} label={t("common.state")} value={search.state} items={states.map((s) => ({ value: s, icon: stateIcon(s), label: label("invocations.states", s) }))} onChange={set("state")} />
+          <PickFilter icon={<KeyRound />} label={t("invocations.credential")} value={credential} items={credentials.map((c) => ({ value: c.id, label: c.name }))} onChange={set("credential")} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(v) => v.id} loading={list.loading} empty={active ? t("common.noMatches") : t("invocations.empty")} pageSize={pageSize} cursor={list.cursor} />
       </Card>

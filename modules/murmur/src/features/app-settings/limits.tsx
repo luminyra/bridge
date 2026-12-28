@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { FieldError } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
@@ -56,7 +57,7 @@ function Limit({ name, note, value: l, readOnly, onChange }: { name: string; not
           <Labelled text={t("limitRules.within")}>
             <Input aria-label={`${name}: ${t("limitRules.within")}`} {...field("every")} value={l.every} onChange={(e) => onChange({ every: e.target.value })} />
           </Labelled>
-          <SelectDropdown aria-label={`${name}: ${t("limitRules.unit")}`} value={l.unit} onChange={(unit) => onChange({ unit: unit as Unit })} items={(["second", "minute", "hour", "day"] as const).map((u) => ({ value: u, label: t(`limitRules.units.${u}`) }))} />
+          <SelectDropdown icon={<Clock />} aria-label={`${name}: ${t("limitRules.unit")}`} value={l.unit} onChange={(unit) => onChange({ unit: unit as Unit })} items={(["second", "minute", "hour", "day"] as const).map((u) => ({ value: u, label: t(`limitRules.units.${u}`) }))} />
         </div>
       )}
       {bad && <FieldError id={id}>{t(`limitRules.bad.${bad}`)}</FieldError>}

@@ -1,3 +1,5 @@
+import { optionIcon } from "@luminyra/console/option-icons";
+import { AppWindow, Boxes, History, UserRound } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { useHost } from "@luminyra/console/embed";
 import { Filters, PickFilter, RangeFilter, TextFilter } from "@luminyra/console/filters";
@@ -9,7 +11,7 @@ import { Hint, When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { actionKey, actions, ActionTile } from "@/components/action-tile";
+import { actionIcons, actionKey, actions, ActionTile } from "@/components/action-tile";
 import { AppName } from "@/components/app-name";
 import { Operator } from "@/components/operator";
 import { Person } from "@/components/person";
@@ -65,10 +67,10 @@ export function Audit() {
       <PageHeader title={t("nav.pages.audit")} description={t("audit.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
-          <PickFilter label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, label: t(actionKey(a)) }))} onChange={set("action")} />
-          {!hosted && apps.length > 1 && <PickFilter label={t("common.app")} value={search.app} items={apps.map((a) => ({ value: a.appId, label: a.name }))} onChange={set("app")} />}
-          <TextFilter label={t("audit.operatorId")} value={search.operator} onChange={set("operator")} />
-          <TextFilter label={t("audit.resource")} value={search.resource} onChange={set("resource")} className="sm:[&_input]:w-52" />
+          <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, icon: optionIcon(actionIcons[a]), label: t(actionKey(a)) }))} onChange={set("action")} />
+          {!hosted && apps.length > 1 && <PickFilter icon={<AppWindow />} label={t("common.app")} value={search.app} items={apps.map((a) => ({ value: a.appId, label: a.name }))} onChange={set("app")} />}
+          <TextFilter icon={<UserRound />} label={t("audit.operatorId")} value={search.operator} onChange={set("operator")} />
+          <TextFilter icon={<Boxes />} label={t("audit.resource")} value={search.resource} onChange={set("resource")} className="sm:[&_input]:w-52" />
           <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(e) => e.id} loading={list.loading} empty={active ? t("common.noMatches") : t("audit.empty")} pageSize={pageSize} cursor={list.cursor} />

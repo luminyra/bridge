@@ -12,7 +12,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { When } from "@luminyra/console/when";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, RefreshCw } from "lucide-react";
+import { KeyRound, Layers, ListChecks, RefreshCw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -204,7 +204,7 @@ function Events({ value, onChange, problem }: { value: string | null; onChange: 
   return (
     <Field data-invalid={!!problem}>
       <span className="text-sm font-medium">{label}</span>
-      <Segmented label={label} className="w-fit!" value={value === null ? "all" : "some"} onChange={(v) => onChange(v === "all" ? null : eventTypes.join(", "))} items={[{ value: "all", label: t("webhook.all") }, { value: "some", label: t("webhook.some") }]} />
+      <Segmented label={label} className="w-fit!" value={value === null ? "all" : "some"} onChange={(v) => onChange(v === "all" ? null : eventTypes.join(", "))} items={[{ value: "all", icon: <Layers />, label: t("webhook.all") }, { value: "some", icon: <ListChecks />, label: t("webhook.some") }]} />
       {value === null ? <FieldDescription>{t("webhook.allHint")}</FieldDescription> : <CheckList value={on} onChange={(v) => onChange(withEvents(value, v))} items={eventTypes.map((e) => ({ value: e, label: t(`webhook.types.${e.replace(".", "_") as "post_created"}`), hint: e }))} />}
       {value !== null && other.length > 0 && <FieldDescription>{t("webhook.others", { names: other.join(t("common.comma")) })}</FieldDescription>}
       {problem && <FieldError>{problem}</FieldError>}

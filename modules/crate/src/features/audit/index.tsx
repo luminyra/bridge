@@ -1,3 +1,5 @@
+import { optionIcon } from "@luminyra/console/option-icons";
+import { FileKey, History, UserRound } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { Filters, PickFilter, RangeFilter, TextFilter } from "@luminyra/console/filters";
 import { columns } from "@luminyra/console/lib/table";
@@ -8,7 +10,7 @@ import { Hint, When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { ActionTile } from "@/components/action-tile";
+import { actionIcons, ActionTile } from "@/components/action-tile";
 import { AppFilter } from "@/components/app-filter";
 import { AppName } from "@/components/app-name";
 import { paramsOf } from "@/components/file-link";
@@ -66,10 +68,10 @@ export function AuditPage() {
       <PageHeader title={t("nav.pages.audit")} description={t("audit.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
-          <PickFilter label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, label: t(actionKey(a)) }))} onChange={set("action")} />
+          <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, icon: optionIcon(actionIcons[a]), label: t(actionKey(a)) }))} onChange={set("action")} />
           <AppFilter value={search.app} onChange={set("app")} />
-          <TextFilter label={t("audit.operatorId")} value={search.operator} onChange={set("operator")} />
-          <TextFilter label={t("files.key")} value={search.file} onChange={set("file")} className="sm:[&_input]:w-52" />
+          <TextFilter icon={<UserRound />} label={t("audit.operatorId")} value={search.operator} onChange={set("operator")} />
+          <TextFilter icon={<FileKey />} label={t("files.key")} value={search.file} onChange={set("file")} className="sm:[&_input]:w-52" />
           <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(e) => e.id} loading={list.loading} empty={active ? t("common.noMatches") : t("audit.empty")} pageSize={pageSize} cursor={list.cursor} />

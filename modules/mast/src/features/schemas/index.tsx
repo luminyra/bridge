@@ -11,7 +11,7 @@ import { Card } from "@luminyra/console/ui/card";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Trash2, X } from "lucide-react";
+import { Braces, Plus, Trash2, X } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -169,7 +169,7 @@ function Editor({ schema: s, trigger }: { schema?: Schema; trigger: ReactElement
         {list.fields.map((f, i) => (
           <div key={f.id} className="grid grid-cols-[minmax(0,1fr)_7.5rem_2.5rem] items-start gap-x-2 gap-y-3 rounded-xl border p-4">
             <TextField control={form.control} name={`fields.${i}.name`} ariaLabel={t("common.name")} mono placeholder={t("common.name")} />
-            <SelectField control={form.control} name={`fields.${i}.type`} ariaLabel={t("flags.type")} items={Object.entries(types).map(([value, label]) => ({ value, label }))} />
+            <SelectField control={form.control} name={`fields.${i}.type`} ariaLabel={t("flags.type")} items={Object.entries(types).map(([value, label]) => ({ value, icon: <Braces />, label }))} />
             {editor && (
               <Button type="button" variant="quietDanger" size="icon" aria-label={t("common.removeItem", { name: fields[i]?.name ?? "" })} onClick={() => list.remove(i)}>
                 <X />

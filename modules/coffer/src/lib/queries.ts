@@ -14,11 +14,11 @@ const often = 15_000;
 
 // coffer's lists come in pages, each with the cursor of the next. The audit
 // calls its entries events.
-function pages<T>(key: readonly unknown[], path: string, query?: Query, refetchInterval?: number) {
+function pages<T>(key: readonly unknown[], path: string, query?: Query, refetchInterval?: number, limit = pageSize) {
   return infiniteQueryOptions({
     queryKey: key,
     queryFn: async ({ pageParam }) => {
-      const r = await api.get<{ items?: T[]; events?: T[]; next?: string }>(path, { ...query, limit: pageSize, cursor: pageParam });
+      const r = await api.get<{ items?: T[]; events?: T[]; next?: string }>(path, { ...query, limit, cursor: pageParam });
       return { items: r.items ?? r.events ?? [], next: r.next ?? "" };
     },
     initialPageParam: "",
@@ -61,7 +61,9 @@ export const invocationQuery = (id: string) =>
   });
 
 export const credentialsQuery = pages<Credential>(qk.credentials(), "/v1/credentials");
-export const allCredentialsQuery = queryOptions({ queryKey: qk.allCredentials(), queryFn: () => api.get<Page<Credential>>("/v1/credentials", { limit: most }).then((p) => p.items) });
+export const credentialChoicesQuery = pages<Credential>([...qk.credentials(), "choices"], "/v1/credentials", undefined, undefined, most);
+export const credentialSampleQuery = queryOptions({ queryKey: qk.allCredentials(), queryFn: () => api.get<Page<Credential>>("/v1/credentials", { limit: most }) });
+export const allCredentialsQuery = { ...credentialSampleQuery, select: (page: Page<Credential>) => page.items };
 export const credentialQuery = (id: string) => queryOptions({ queryKey: qk.credential(id), queryFn: () => api.get<Credential>(`/v1/credentials/${enc(id)}`) });
 
 export const grantsQuery = (filter: Record<string, string | undefined>) => pages<Grant>(qk.grants(filter), "/v1/grants", filter);

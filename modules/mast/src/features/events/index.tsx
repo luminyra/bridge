@@ -13,7 +13,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@luminyra/console/
 import { When } from "@luminyra/console/when";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Layers, Search, Zap } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -107,7 +107,7 @@ export function Events() {
             empty={name || subject ? t("events.noMatches") : t("events.empty")}
             toolbar={
               <div className="flex w-full flex-wrap items-center gap-2">
-                <SelectDropdown size="sm" className="w-56 max-sm:w-full" aria-label={t("events.event")} value={name || every} onChange={(v) => filter({ name: v === every ? "" : v, subject })} items={[{ value: every, label: t("events.all") }, ...names.map((n) => ({ value: n, label: n }))]} />
+                <SelectDropdown size="sm" className="w-56 max-sm:w-full" aria-label={t("events.event")} value={name || every} onChange={(v) => filter({ name: v === every ? "" : v, subject })} items={[{ value: every, icon: <Layers />, label: t("events.all") }, ...names.map((n) => ({ value: n, icon: <Zap />, label: n }))]} />
                 <Subject key={subject} value={subject} onChange={(v) => filter({ name, subject: v })} />
                 {(name || subject) && (
                   <Button variant="ghost" size="sm" onClick={() => filter({})}>

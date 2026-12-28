@@ -208,7 +208,8 @@ describe("the lists", { concurrency: 3 }, () => {
   test("another app keeps the list, and says when its users cannot report", async () => {
     const { page, close } = await open(`${app}/reports`);
     await page.getByRole("button", { name: "App: 山隅书店. Switch" }).click();
-    await page.getByRole("menuitem", { name: "Fieldnotes" }).click();
+    await page.getByRole("combobox", { name: "Search by app name or ID" }).fill("ieldnote");
+    await page.getByRole("option", { name: /Fieldnotes/ }).click();
     await page.waitForURL(new RegExp(`${notes}/reports$`));
     await page.getByText("Users of this app cannot report anything.").waitFor();
     await close();
@@ -389,7 +390,8 @@ describe("the settings of an app", { concurrency: 3 }, () => {
     await limits.getByLabel("Posts: At most").fill("0");
     await limits.getByRole("button", { name: "Save", exact: true }).click();
     await limits.getByText("Give a whole number from 1 on, or turn the limit off.").waitFor();
-    assert.equal(await limits.getByLabel("Posts: At most").evaluate((e) => e === document.activeElement), true);
+    // Validation moves focus on the next animation frame.
+    await limits.getByLabel("Posts: At most").and(page.locator(":focus")).waitFor();
     await limits.getByLabel("Posts: At most").fill("12");
     await limits.getByRole("combobox", { name: "Posts: unit of time" }).click();
     await page.getByRole("option", { name: "days" }).click();
@@ -494,7 +496,7 @@ describe("the settings of an app", { concurrency: 3 }, () => {
   test("an app is added by its ID, and deleted by typing it", async () => {
     const { page, problems, close } = await open(app, {}, "adding");
     await page.getByRole("button", { name: "App: 山隅书店. Switch" }).click();
-    await page.getByRole("menuitem", { name: "Set up app" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Set up app", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("App ID").fill("nothing");
     await dialog.getByRole("button", { name: "Set up app" }).click();

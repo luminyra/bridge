@@ -2,7 +2,7 @@ import { Row, Settings } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { FieldGroup } from "@luminyra/console/ui/field";
 import type { TFunction } from "i18next";
-import { Plus, X } from "lucide-react";
+import { Boxes, Globe, Plus, Route, ShieldCheck, Split, TextCursorInput, X } from "lucide-react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -126,7 +126,7 @@ function RouteFields({ control, others, creating }: FormProps<RouteValues>) {
         <FieldGroup className="gap-5">
           {creating && <TextField control={control} name="name" label={t("common.name")} description={t("form.nameNote")} mono placeholder="orders" />}
           <div className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-start">
-            <ChoiceField control={control} name="matchMode" label={t("routes.matchBy")} items={[{ value: "prefix", label: t("routes.prefix") }, { value: "path", label: t("routes.path") }]} />
+            <ChoiceField control={control} name="matchMode" label={t("routes.matchBy")} items={[{ value: "prefix", icon: <TextCursorInput />, label: t("routes.prefix") }, { value: "path", icon: <Route />, label: t("routes.path") }]} />
             <TextField control={control} name="matchValue" label={t("routes.matchValue")} mono placeholder="/v1/orders" />
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -138,14 +138,14 @@ function RouteFields({ control, others, creating }: FormProps<RouteValues>) {
 
       <Row title={t("routes.target")} description={t("routes.targetNote")}>
         <FieldGroup className="gap-5">
-          <ChoiceField control={control} name="targetMode" label={t("routes.sendTo")} items={[{ value: "cluster", label: t("routes.oneCluster") }, { value: "split", label: t("routes.split") }]} />
+          <ChoiceField control={control} name="targetMode" label={t("routes.sendTo")} items={[{ value: "cluster", icon: <Boxes />, label: t("routes.oneCluster") }, { value: "split", icon: <Split />, label: t("routes.split") }]} />
           {targetMode === "cluster" ? (
-            <SelectField control={control} name="cluster" label={t("routes.cluster")} items={clusterItems(cluster)} placeholder={t("routes.pickCluster")} className="sm:max-w-sm" />
+            <SelectField control={control} name="cluster" label={t("routes.cluster")} items={clusterItems(cluster)} icon={<Boxes />} placeholder={t("routes.pickCluster")} className="sm:max-w-sm" />
           ) : (
             <div className="flex flex-col gap-3">
               {split.fields.map((f, i) => (
                 <div key={f.id} className="grid grid-cols-[1fr_6rem_auto] items-start gap-2">
-                  <SelectField control={control} name={`split.${i}.cluster`} label={i === 0 ? t("routes.cluster") : undefined} ariaLabel={i === 0 ? undefined : t("routes.cluster")} items={clusterItems("")} placeholder={t("routes.pickCluster")} />
+                  <SelectField control={control} name={`split.${i}.cluster`} label={i === 0 ? t("routes.cluster") : undefined} ariaLabel={i === 0 ? undefined : t("routes.cluster")} items={clusterItems("")} icon={<Boxes />} placeholder={t("routes.pickCluster")} />
                   <TextField control={control} name={`split.${i}.weight`} label={i === 0 ? t("routes.weight") : undefined} ariaLabel={i === 0 ? undefined : t("routes.weight")} mono placeholder="50" />
                   <Button type="button" variant="ghost" size="icon" className={i === 0 ? "mt-7" : ""} aria-label={t("common.remove")} onClick={() => split.remove(i)}>
                     <X />
@@ -164,7 +164,7 @@ function RouteFields({ control, others, creating }: FormProps<RouteValues>) {
 
       <Row title={t("routes.auth")} description={t("routes.authNote")}>
         <FieldGroup className="gap-5">
-          <ChoiceField control={control} name="authMode" label={t("routes.callers")} items={[{ value: "providers", label: t("routes.authenticated") }, { value: "public", label: t("routes.public") }]} />
+          <ChoiceField control={control} name="authMode" label={t("routes.callers")} items={[{ value: "providers", icon: <ShieldCheck />, label: t("routes.authenticated") }, { value: "public", icon: <Globe />, label: t("routes.public") }]} />
           {authMode === "providers" && (
             <>
               <PickField control={control} name="providers" label={t("routes.providers")} description={t("routes.providersNote")} items={providers} empty={t("routes.noProviders")} />

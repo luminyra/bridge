@@ -1,3 +1,4 @@
+import { Ban, EyeOff, PowerOff } from "lucide-react";
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { useAction } from "@luminyra/console/lib/use-action";
@@ -137,7 +138,7 @@ function Editor({ app, list, save }: { app: string; list: WordList; save: (mode:
     <Section title={t("settings.words.list")} description={t("settings.words.when")}>
       <form noValidate className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Labelled label={t("settings.words.mode")} hint={t(`settings.words.modeHint.${mode}`)}>
-          {(control) => !maySet ? <Input {...control} className="sm:w-80!" readOnly value={t(`settings.words.modes.${mode}`)} /> : <SelectDropdown {...control} className="sm:w-80" value={mode} onChange={(v) => { setPicked(v as WordListMode); if (saving.error) saving.reset(); }} items={modes.map((value) => ({ value, label: t(`settings.words.modes.${value}`) }))} />}
+          {(control) => !maySet ? <Input {...control} className="sm:w-80!" readOnly value={t(`settings.words.modes.${mode}`)} /> : <SelectDropdown {...control} className="sm:w-80" value={mode} onChange={(v) => { setPicked(v as WordListMode); if (saving.error) saving.reset(); }} items={modes.map((value) => ({ value, icon: value === "WORD_LIST_MODE_OFF" ? <PowerOff /> : value === "WORD_LIST_MODE_MASK" ? <EyeOff /> : <Ban />, label: t(`settings.words.modes.${value}`) }))} />}
         </Labelled>
         <Labelled label={t("settings.words.words")} hint={t("settings.words.format")} wrong={said}>
           {(control) => (

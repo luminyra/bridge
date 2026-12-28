@@ -7,7 +7,7 @@ import { FieldGroup } from "@luminyra/console/ui/field";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Braces, CircleDot, Hash, GitBranch, ListFilter, Plus, Ratio, Split as SplitIcon, Tags, ToggleLeft, ToggleRight, Trash2, Type, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { type Control, useFieldArray, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -112,12 +112,15 @@ export function FlagForm({ doc, name, flag, create, onSave, onDirty }: { doc: Do
   );
 }
 
+const typeIcons = { bool: <ToggleLeft />, string: <Type />, int: <Hash />, float: <Ratio />, json: <Braces /> };
+
 function Types({ value, onChange, disabled }: { value: FlagType; onChange: (t: FlagType) => void; disabled?: boolean }) {
   const { t } = useTranslation();
   return (
     <div role="radiogroup" aria-label={t("flags.type")} className="flex flex-wrap gap-2">
       {flagTypes.map((x) => (
         <Button key={x} type="button" role="radio" aria-checked={x === value} variant="outline" size="sm" disabled={disabled} onClick={() => onChange(x)} className="aria-checked:border-primary aria-checked:bg-brand-wash aria-checked:text-brand-ink">
+          {typeIcons[x]}
           {t(`flags.types.${x}`)}
         </Button>
       ))}
@@ -131,7 +134,7 @@ function useVariantNames(control: C): string[] {
   return [...new Set((variants ?? []).map((v) => v.name.trim()).filter(Boolean))];
 }
 
-const options = (names: string[], picked?: string) => [...new Set([...names, ...(picked ? [picked] : [])])].map((n) => ({ value: n, label: n }));
+const options = (names: string[], picked?: string) => [...new Set([...names, ...(picked ? [picked] : [])])].map((n) => ({ value: n, icon: <GitBranch />, label: n }));
 
 function Variants({ form: { control, formState }, type }: { form: Form; type: FlagType }) {
   const { t } = useTranslation();
@@ -147,7 +150,7 @@ function Variants({ form: { control, formState }, type }: { form: Form; type: Fl
             <li key={f.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2.5rem] items-start gap-2">
               <TextField control={control} name={`variants.${i}.name`} ariaLabel={t("common.name")} mono placeholder={t("common.name")} />
               {type === "bool" ? (
-                <SelectField control={control} name={`variants.${i}.value`} ariaLabel={t("flags.value")} items={["true", "false"].map((v) => ({ value: v, label: v }))} />
+                <SelectField control={control} name={`variants.${i}.value`} ariaLabel={t("flags.value")} items={["true", "false"].map((v) => ({ value: v, icon: v === "true" ? <ToggleRight /> : <ToggleLeft />, label: v }))} />
               ) : type === "json" ? (
                 <FormField control={control} name={`variants.${i}.value`}>
                   {(field) => <Textarea {...field} spellCheck={false} aria-label={t("flags.value")} className="min-h-10 font-mono" />}
@@ -230,7 +233,7 @@ function RuleCard({ control, at, count, names, onMove, onRemove }: { control: C;
   const editor = can("editor");
   const conditions = useFieldArray({ control, name: `rules.${at}.conditions` });
   const rule = useWatch({ control, name: `rules.${at}` });
-  const attributes = [...listConditions.map((c) => ({ value: c as string, label: t(`flags.conditions.${c}`) })), { value: "attribute", label: t("flags.conditions.attribute") }];
+  const attributes = [...listConditions.map((c) => ({ value: c as string, icon: <ListFilter />, label: t(`flags.conditions.${c}`) })), { value: "attribute", icon: <Tags />, label: t("flags.conditions.attribute") }];
   return (
     <li className="rounded-xl border bg-card">
       <div className="flex items-start gap-2 border-b px-4 py-3">
@@ -285,7 +288,7 @@ function RuleCard({ control, at, count, names, onMove, onRemove }: { control: C;
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:border-l lg:pl-10">
-          <ChoiceField control={control} name={`rules.${at}.mode`} label={t("flags.serve")} items={[{ value: "serve", label: t("flags.oneVariant") }, { value: "split", label: t("flags.split") }]} />
+          <ChoiceField control={control} name={`rules.${at}.mode`} label={t("flags.serve")} items={[{ value: "serve", icon: <CircleDot />, label: t("flags.oneVariant") }, { value: "split", icon: <SplitIcon />, label: t("flags.split") }]} />
           {rule?.mode === "split" ? <Split control={control} at={at} names={names} /> : <SelectField control={control} name={`rules.${at}.serve`} ariaLabel={t("flags.serve")} items={options(names, rule?.serve)} placeholder={t("flags.pickVariant")} />}
         </div>
       </div>

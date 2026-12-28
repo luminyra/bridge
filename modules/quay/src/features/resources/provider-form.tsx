@@ -1,9 +1,10 @@
+import { optionIcon } from "@luminyra/console/option-icons";
 import { Row, Settings } from "@luminyra/console/section";
 import { Alert, AlertDescription, AlertTitle } from "@luminyra/console/ui/alert";
 import { Button } from "@luminyra/console/ui/button";
 import { FieldGroup } from "@luminyra/console/ui/field";
 import type { TFunction } from "i18next";
-import { KeySquare, Plus, X } from "lucide-react";
+import { BadgeCheck, FileKey, Fingerprint, KeyRound, KeySquare, Link2, Plus, ShieldCheck, Ticket, X } from "lucide-react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -113,7 +114,7 @@ function ProviderFields({ control, creating, spec }: FormProps<ProviderValues>) 
       <Row title={t("providers.kind")} description={t("providers.kindNote")}>
         <FieldGroup className="gap-5">
           {creating && <TextField control={control} name="name" label={t("common.name")} description={t("form.nameNote")} mono placeholder="users" />}
-          <ChoiceField control={control} name="kind" label={t("providers.kind")} description={t(`providers.kinds.${kind}`)} items={providerKinds.map((k) => ({ value: k, label: t(`providers.kindNames.${k}`) }))} />
+          <ChoiceField control={control} name="kind" label={t("providers.kind")} description={t(`providers.kinds.${kind}`)} items={providerKinds.map((k) => ({ value: k, icon: optionIcon({ jwt: Ticket, ward: ShieldCheck, api_key: KeyRound, hmac: FileKey, mtls: BadgeCheck }[k]), label: t(`providers.kindNames.${k}`) }))} />
         </FieldGroup>
       </Row>
 
@@ -140,8 +141,8 @@ function ProviderFields({ control, creating, spec }: FormProps<ProviderValues>) 
                 name="jwksSource"
                 label={t("providers.keys")}
                 items={[
-                  { value: "jwks_url", label: t("providers.jwksURL") },
-                  { value: "oidc", label: t("providers.oidc") },
+                  { value: "jwks_url", icon: <Link2 />, label: t("providers.jwksURL") },
+                  { value: "oidc", icon: <Fingerprint />, label: t("providers.oidc") },
                 ]}
               />
               {jwksSource === "jwks_url" && <TextField control={control} name="jwksURL" label={t("providers.jwksURL")} mono placeholder="https://auth.example.com/.well-known/jwks.json" />}

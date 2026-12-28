@@ -15,7 +15,7 @@ import { Badge } from "@luminyra/console/ui/badge";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { CloudOff, CloudUpload, Files, HardDrive } from "lucide-react";
+import { CloudOff, CloudUpload, Files, HardDrive, LayoutGrid } from "lucide-react";
 import { type CSSProperties, lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -64,7 +64,7 @@ export function OverviewPage() {
         description={t("overview.description")}
         actions={
           <>
-            {me.apps.length > 1 && !hosted && <SelectDropdown aria-label={t("common.app")} className="w-44" value={app ?? everyApp} items={[{ value: everyApp, label: t("overview.everyApp") }, ...me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))]} onChange={(v) => go(v === everyApp ? undefined : v)} />}
+            {me.apps.length > 1 && !hosted && <SelectDropdown icon={<LayoutGrid />} aria-label={t("common.app")} className="w-44" value={app ?? everyApp} items={[{ value: everyApp, label: t("overview.everyApp") }, ...me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))]} onChange={(v) => go(v === everyApp ? undefined : v)} />}
             {me.apps.length > 0 && !app && <AddAppButton />}
           </>
         }

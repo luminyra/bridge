@@ -49,7 +49,7 @@ export function Home() {
       {picked
         ? cases.slice(0, most).map((c) => <WaitingCase key={c.id} app={picked} of={c} />)
         : busy.slice(0, most).map((x) => (
-            <Todo key={x.app.appId} icon={<Flag />} title={t("embedded.waitsIn", { app: x.app.name, count: x.open })} action={<Link to="/apps/$app/reports" params={{ app: x.app.appId }} aria-label={t("embedded.toQueue", { app: x.app.name })} className={moreLink}>{t("cases.look")}</Link>}>
+            <Todo key={x.app.appId} appName={x.app.name} icon={<Flag />} title={t("embedded.waitsIn", { app: x.app.name, count: x.open })} action={<Link to="/apps/$app/reports" params={{ app: x.app.appId }} aria-label={t("embedded.toQueue", { app: x.app.name })} className={moreLink}>{t("cases.look")}</Link>}>
               {t("overview.openNote", { count: x.reports })}
             </Todo>
           ))}

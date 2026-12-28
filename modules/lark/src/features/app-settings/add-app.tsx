@@ -1,7 +1,8 @@
+import { useSession } from "@/context/session";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormField } from "@luminyra/console/form-field";
 import { Button } from "@luminyra/console/ui/button";
-import { Input } from "@luminyra/console/ui/input";
+import { AppReferenceInput, useRegistrationApps } from "@luminyra/console/app-lookup";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
@@ -27,7 +28,8 @@ export function AddApp({ appId = "", primary, className, onOpenChange }: { appId
   const queries = useQueryClient();
   const [open, setOpen] = useState(false);
   const added = useRef(false);
-  const form = useForm({ resolver: zodResolver(z.object({ appId: required })), defaultValues: { appId } });
+  const choices = useRegistrationApps(useSession().me.apps.map(app => app.appId), appId);
+  const form = useForm({ resolver: zodResolver(z.object({ appId: required })), defaultValues: { appId: choices.initial } });
   const refuse = useRefuse(form, { app_id: "appId" });
   if (!maySet) return null;
   return (
@@ -35,7 +37,7 @@ export function AddApp({ appId = "", primary, className, onOpenChange }: { appId
       form={form}
       trigger={<Button size={primary ? "default" : "sm"} variant={primary ? "default" : "outline"} className={className}><Plus />{t("settings.add.title")}</Button>}
       open={open}
-      onOpenChange={(next) => { if (next) { added.current = false; form.reset({ appId }); } setOpen(next); if (!added.current) onOpenChange?.(next); }}
+      onOpenChange={(next) => { if (next) { added.current = false; form.reset({ appId: choices.initial }); } setOpen(next); if (!added.current) onOpenChange?.(next); }}
       title={t("settings.add.title")}
       description={t("settings.add.hint")}
       submitLabel={t("settings.add.title")}
@@ -49,8 +51,8 @@ export function AddApp({ appId = "", primary, className, onOpenChange }: { appId
         void navigate({ to: "/apps/$app/settings", params: { app: made.app.appId } });
       }}
     >
-      <FormField control={form.control} name="appId" label={t("settings.id")} description={t("settings.add.idHint")}>
-        {(field) => <Input {...field} autoComplete="off" spellCheck={false} className="font-mono" />}
+      <FormField control={form.control} name="appId" label={t("settings.id")} description={choices.manual && !choices.items.length ? t("settings.add.idHint") : t("appLookup.search")}>
+        {(field) => <AppReferenceInput {...field} choices={choices} />}
       </FormField>
     </FormDialog>
   );

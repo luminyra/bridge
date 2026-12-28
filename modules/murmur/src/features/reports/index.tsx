@@ -1,3 +1,4 @@
+import { Inbox, CircleCheck } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { Filters, TextFilter } from "@luminyra/console/filters";
 import { columns } from "@luminyra/console/lib/table";
@@ -61,7 +62,7 @@ export function Reports() {
         <Filters
           active={active}
           onClear={clear}
-          quick={<Segmented size="sm" label={t("cases.show")} value={settled ? "settled" : "open"} onChange={(v) => put({ state: v === "settled" ? v : undefined })} items={[{ value: "open", label: t("cases.open") }, { value: "settled", label: t("cases.settled") }]} />}
+          quick={<Segmented size="sm" label={t("cases.show")} value={settled ? "settled" : "open"} onChange={(v) => put({ state: v === "settled" ? v : undefined })} items={[{ value: "open", icon: <Inbox />, label: t("cases.open") }, { value: "settled", icon: <CircleCheck />, label: t("cases.settled") }]} />}
           search={<TextFilter search label={t("common.authorId")} value={search.author} onChange={set("author")} />}
         />
         <DataTable error={list.error} key={key} columns={cols} rowId={(c) => c.id} loading={list.loading} empty={search.author ? t("common.noMatches") : t(settled ? "cases.noneSettled" : "cases.allDone")} pageSize={pageSize} cursor={list.cursor} />

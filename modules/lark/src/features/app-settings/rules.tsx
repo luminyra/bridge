@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { TagInput } from "@luminyra/console/tag-input";
 import { useTranslation } from "react-i18next";
@@ -147,7 +148,7 @@ export function Rules({ settings: s, save }: { settings: AppSettings; save: (cha
 }
 
 function LabelledPick({ label, hint, ...pick }: { label: string; hint: string; value: string; onChange: (v: string) => void; items: { value: string; label: string }[] }) {
-  return <Labelled label={label} hint={hint}>{(control) => <SelectDropdown {...control} {...pick} />}</Labelled>;
+  return <Labelled label={label} hint={hint}>{(control) => <SelectDropdown icon={<Users />} {...control} {...pick} />}</Labelled>;
 }
 
 // Kinds are what someone who reports a message picks from. The app knows each

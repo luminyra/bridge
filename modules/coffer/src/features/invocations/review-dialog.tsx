@@ -4,7 +4,7 @@ import { FormField } from "@luminyra/console/form-field";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
-import { SearchCheck } from "lucide-react";
+import { Eye, EyeOff, SearchCheck } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -41,7 +41,7 @@ export function ReviewDialog({ invocation: v }: { invocation: Invocation }) {
       done={t("review.done")}
     >
       <FormField control={form.control} name="finding" label={t("review.finding")}>
-        {({ id, value, onChange, "aria-invalid": invalid }) => <SelectDropdown id={id} value={value} onChange={onChange} aria-invalid={invalid} placeholder={t("review.pick")} items={(["observed", "absent"] as const).map((f) => ({ value: f, label: t(`review.findings.${f}`) }))} />}
+        {({ id, value, onChange, "aria-invalid": invalid }) => <SelectDropdown id={id} value={value} onChange={onChange} aria-invalid={invalid} placeholder={t("review.pick")} items={(["observed", "absent"] as const).map((f) => ({ value: f, icon: f === "observed" ? <Eye /> : <EyeOff />, label: t(`review.findings.${f}`) }))} />}
       </FormField>
       <FormField control={form.control} name="evidence_ref" label={t("review.evidence")} description={t("review.evidenceHint")}>
         {(field) => <Input {...field} autoComplete="off" spellCheck={false} />}

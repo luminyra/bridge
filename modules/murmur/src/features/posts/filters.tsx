@@ -1,3 +1,4 @@
+import { EyeOff, Radio, Trash2, Users } from "lucide-react";
 import { Filters, RangeFilter, TextFilter } from "@luminyra/console/filters";
 import { useFilters } from "@luminyra/console/lib/use-filters";
 import { moreLink } from "@luminyra/console/overview";
@@ -39,12 +40,12 @@ export function WrittenFilters({ app, search }: { app: string; search: Search })
             label={t("common.state")}
             value={search.state ?? "live"}
             onChange={(v) => put({ state: v === "live" ? undefined : v })}
-            items={[{ value: "live", label: t("states.STATE_LIVE") }, { value: "deleted", label: t("states.STATE_DELETED") }, { value: "down", label: t("states.STATE_TAKEN_DOWN") }]}
+            items={[{ value: "live", icon: <Radio />, label: t("states.STATE_LIVE") }, { value: "deleted", icon: <Trash2 />, label: t("states.STATE_DELETED") }, { value: "down", icon: <EyeOff />, label: t("states.STATE_TAKEN_DOWN") }]}
           />
         }
         search={<TextFilter search label={t("common.authorId")} value={search.author} onChange={set("author")} />}
       >
-        <TextFilter label={t("common.audienceName")} value={search.audience} onChange={set("audience")} className="sm:[&_input]:w-44" />
+        <TextFilter icon={<Users />} label={t("common.audienceName")} value={search.audience} onChange={set("audience")} className="sm:[&_input]:w-44" />
         <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
       </Filters>
       {search.author && kindOfId(search.author) === "user" && (

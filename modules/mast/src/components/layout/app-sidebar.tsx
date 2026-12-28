@@ -1,14 +1,13 @@
-import { AppMark } from "@luminyra/console/app-mark";
+import { Layers } from "lucide-react";
+import { AppLookup } from "@luminyra/console/app-lookup";
 import { useHost } from "@luminyra/console/embed";
 import { Segmented } from "@luminyra/console/segmented";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Sidebar, switcherTrigger } from "@luminyra/console/sidebar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@luminyra/console/ui/dropdown-menu";
 import { useSidebar } from "@luminyra/console/ui/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Check, ChevronsUpDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { nav, pageOf, within } from "@/components/layout/nav";
@@ -73,7 +72,7 @@ function HostedSwitcher() {
   const envs = useEnvs();
   const go = useGo();
   if (envs.length < 2) return null;
-  return <div className="px-3">{envs.length <= 4 ? <EnvSwitcher /> : <SelectDropdown aria-label={t("nav.environment")} items={envs.map((e) => ({ value: e, label: e }))} value={env} onChange={(e) => go(app, e)} />}</div>;
+  return <div className="px-3">{envs.length <= 4 ? <EnvSwitcher /> : <SelectDropdown icon={<Layers />} aria-label={t("nav.environment")} items={envs.map((e) => ({ value: e, label: e }))} value={env} onChange={(e) => go(app, e)} />}</div>;
 }
 
 // ScopeSwitcher picks the app and the environment every page is about.
@@ -87,35 +86,9 @@ function ScopeSwitcher() {
   const go = useGo();
   return (
     <div className="mb-3 flex flex-col gap-2 px-4 group-data-[collapsible=icon]:px-0">
-      <DropdownMenu>
-        <DropdownMenuTrigger aria-label={t("nav.switchApp", { app: describe(app).name, env })} className={switcherTrigger}>
-          <AppMark {...describe(app)} size="sm" beside />
-          <span className="min-w-0 flex-1 truncate font-medium group-data-[collapsible=icon]:hidden">{describe(app).name}</span>
-          <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted group-data-[collapsible=icon]:hidden" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="max-h-96 min-w-56">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>{t("nav.apps")}</DropdownMenuLabel>
-            {me.apps.map((a) => (
-              <DropdownMenuItem key={a} onClick={() => go(a, env)}>
-                <AppMark {...describe(a)} size="xs" beside />
-                <span className="truncate">{describe(a).name}</span>
-                {a === app && <Check className="ml-auto" />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>{t("nav.environment")}</DropdownMenuLabel>
-            {envs.map((e) => (
-              <DropdownMenuItem key={e} onClick={() => go(app, e)}>
-                <span className="truncate font-mono text-[13px]">{e}</span>
-                {e === env && <Check className="ml-auto" />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <AppLookup items={me.apps.map(appId => ({ appId, name: describe(appId).name, iconUrl: describe(appId).icon }))}
+        value={app} aria-label={t("nav.switchApp", { app: describe(app).name, env })} triggerClassName={switcherTrigger}
+        onChange={id => go(id, env)} actions={envs.map(value => ({ label: t("nav.environment") + " · " + value, run: () => go(app, value) }))} />
       {envs.length > 1 && envs.length <= 4 && <EnvSwitcher className="group-data-[collapsible=icon]:hidden" />}
     </div>
   );

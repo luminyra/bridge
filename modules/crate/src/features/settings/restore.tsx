@@ -1,8 +1,8 @@
 import { FormDialog } from "@luminyra/console/form-dialog";
-import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { type Option, SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Field, FieldError, FieldLabel } from "@luminyra/console/ui/field";
-import { FolderSync } from "lucide-react";
+import { Archive, FolderSync, LayoutGrid, Server, Trash2 } from "lucide-react";
 import { useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -57,13 +57,13 @@ function RestoreDialog({ base, held, onClose }: { base: AppSettings; held: Held[
             control={form.control}
             name={`kept.${i}.downloads`}
             rules={{ validate: (v) => !!v || t("mistake.downloads") }}
-            render={({ field, fieldState }) => <Choice label={t("rules.whoDownloads")} value={field.value} onChange={(v) => field.onChange(v as Downloads)} error={fieldState.error?.message} items={[{ value: "DOWNLOADS_BACKEND", label: t("purpose.downloads.backend") }, { value: "DOWNLOADS_APP", label: t("purpose.downloads.app") }]} />}
+            render={({ field, fieldState }) => <Choice label={t("rules.whoDownloads")} value={field.value} onChange={(v) => field.onChange(v as Downloads)} error={fieldState.error?.message} items={[{ value: "DOWNLOADS_BACKEND", icon: <Server />, label: t("purpose.downloads.backend") }, { value: "DOWNLOADS_APP", icon: <LayoutGrid />, label: t("purpose.downloads.app") }]} />}
           />
           <Controller
             control={form.control}
             name={`kept.${i}.keepDeleted`}
             rules={{ validate: (v) => !!v || t("mistake.downloads") }}
-            render={({ field, fieldState }) => <Choice label={t("rules.afterwards")} value={field.value} onChange={field.onChange} error={fieldState.error?.message} items={[{ value: "yes", label: t("rules.keeps") }, { value: "no", label: t("rules.deletes") }]} />}
+            render={({ field, fieldState }) => <Choice label={t("rules.afterwards")} value={field.value} onChange={field.onChange} error={fieldState.error?.message} items={[{ value: "yes", icon: <Archive />, label: t("rules.keeps") }, { value: "no", icon: <Trash2 />, label: t("rules.deletes") }]} />}
           />
         </section>
       ))}
@@ -71,7 +71,7 @@ function RestoreDialog({ base, held, onClose }: { base: AppSettings; held: Held[
   );
 }
 
-function Choice({ label, value, onChange, error, items }: { label: string; value: string; onChange: (v: string) => void; error?: string; items: { value: string; label: string }[] }) {
+function Choice({ label, value, onChange, error, items }: { label: string; value: string; onChange: (v: string) => void; error?: string; items: Option[] }) {
   const { t } = useTranslation();
   const id = useId();
   return (

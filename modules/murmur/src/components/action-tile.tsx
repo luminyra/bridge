@@ -12,3 +12,5 @@ export function ActionTile({ action }: { action: string }) {
   const Icon = Object.hasOwn(icons, action) ? icons[action as Action] : History;
   return <EntityIcon kind="event" mark={<Icon />} className={action.endsWith(".delete") ? "bg-destructive/10 text-destructive" : undefined} />;
 }
+
+export { icons as actionIcons };

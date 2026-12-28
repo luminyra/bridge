@@ -1,3 +1,4 @@
+import { LayoutGrid } from "lucide-react";
 import { StatusPill } from "@luminyra/console/cells";
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { CopyButton } from "@luminyra/console/copy-button";
@@ -56,7 +57,7 @@ function One({ app }: { app: string }) {
       <PageHeader
         title={t("nav.pages.settings")}
         description={t("appSettings.description")}
-        actions={me.apps.length > 1 && !hosted && <SelectDropdown aria-label={t("common.app")} className="w-44" value={app} items={me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))} onChange={(app) => void navigate({ to: "/settings", search: { app }, replace: true })} />}
+        actions={me.apps.length > 1 && !hosted && <SelectDropdown icon={<LayoutGrid />} aria-label={t("common.app")} className="w-44" value={app} items={me.apps.map((a) => ({ value: a.appId, label: known(a.appId).name }))} onChange={(app) => void navigate({ to: "/settings", search: { app }, replace: true })} />}
       />
       <ErrorAlert error={q.error} className="mb-5" />
       {q.isPending && <Skeleton className="h-96 rounded-xl" role="status" aria-label={t("common.loading")} />}

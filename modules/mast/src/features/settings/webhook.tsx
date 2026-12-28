@@ -1,3 +1,4 @@
+import { Timer } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckList } from "@luminyra/console/check-list";
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
@@ -126,7 +127,7 @@ function Rotate({ app, onMade }: { app: string; onMade: (secret: string) => void
     >
       <Field>
         <FieldLabel htmlFor={id}>{t("webhook.overlap")}</FieldLabel>
-        <SelectDropdown id={id} value={overlap} onChange={setOverlap} items={overlaps.map((h) => ({ value: String(h), label: h === 0 ? t("webhook.overlapNone") : h < 48 ? t("webhook.overlapHours", { count: h }) : t("webhook.overlapDays", { count: h / 24 }) }))} />
+        <SelectDropdown icon={<Timer />} id={id} value={overlap} onChange={setOverlap} items={overlaps.map((h) => ({ value: String(h), label: h === 0 ? t("webhook.overlapNone") : h < 48 ? t("webhook.overlapHours", { count: h }) : t("webhook.overlapDays", { count: h / 24 }) }))} />
       </Field>
     </ConfirmDialog>
   );

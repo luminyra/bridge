@@ -1,3 +1,5 @@
+import { optionIcon } from "@luminyra/console/option-icons";
+import { History } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { columns } from "@luminyra/console/lib/table";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
@@ -11,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Actor } from "@/components/actor";
-import { ActionIcon } from "@/components/icons";
+import { actionIcons, ActionIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { api, appPath, type AuditEntry } from "@/lib/api";
 import { scopePath, useScope } from "@/lib/scope";
@@ -138,7 +140,7 @@ function Log({ app }: { app: string }) {
           error={log.error}
           empty={action ? t("common.noMatches") : t("audit.empty")}
           pageSize={50}
-          toolbar={<SelectDropdown size="sm" className="w-52" aria-label={t("audit.action")} value={action || "*"} onChange={(v) => setAction(v === "*" ? "" : v)} items={[{ value: "*", label: t("audit.all") }, ...Object.keys(actions).map((a) => ({ value: a, label: t(`audit.actions.${a.replaceAll(".", "_") as "flag_killed"}`) }))]} />}
+          toolbar={<SelectDropdown size="sm" className="w-52" aria-label={t("audit.action")} value={action || "*"} onChange={(v) => setAction(v === "*" ? "" : v)} items={[{ value: "*", icon: <History />, label: t("audit.all") }, ...Object.keys(actions).map((a) => ({ value: a, icon: optionIcon(actionIcons[a]), label: t(`audit.actions.${a.replaceAll(".", "_") as "flag_killed"}`) }))]} />}
           cursor={{ pages: log.data?.pages.map((p) => p.entries ?? []) ?? [], hasMore: log.hasNextPage, loading: log.isFetchingNextPage, load: log.fetchNextPage }}
         />
       </Card>

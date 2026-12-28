@@ -7,7 +7,7 @@ import { Button } from "@luminyra/console/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@luminyra/console/ui/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Flag as FlagIcon, FlaskConical, TestTubeDiagonal, Undo2 } from "lucide-react";
+import { FilePenLine, Flag as FlagIcon, FlaskConical, Radio, TestTubeDiagonal, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -278,8 +278,8 @@ function Answers({ name, w }: { name: string; w: Workspace }) {
             value={picked}
             onChange={setPicked}
             items={[
-              { value: "live", label: t("evaluate.live", { version: w.active.version }) },
-              { value: "draft", label: t("nav.pages.draft") },
+              { value: "live", icon: <Radio />, label: t("evaluate.live", { version: w.active.version }) },
+              { value: "draft", icon: <FilePenLine />, label: t("nav.pages.draft") },
             ]}
           />
         ) : (

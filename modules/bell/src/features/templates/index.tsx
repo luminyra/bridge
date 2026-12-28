@@ -15,7 +15,7 @@ import { When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CircleCheck, FilePen, FileText, Plus, TriangleAlert } from "lucide-react";
+import { CircleCheck, FilePen, FileText, Plus, Tags, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -151,7 +151,7 @@ function Create({ app }: { app: App }) {
         {(field) => <Input {...field} autoComplete="off" spellCheck={false} placeholder="order.shipped" />}
       </FormField>
       <FormField control={form.control} name="category" label={t("fields.category")} description={t("templates.categoryHint")}>
-        {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} aria-invalid={field["aria-invalid"]} items={(app.categories ?? []).map((c) => ({ value: c.name, label: c.name, detail: c.required ? t("templates.required") : undefined }))} />}
+        {(field) => <SelectDropdown icon={<Tags />} id={field.id} value={field.value} onChange={field.onChange} aria-invalid={field["aria-invalid"]} items={(app.categories ?? []).map((c) => ({ value: c.name, label: c.name, detail: c.required ? t("templates.required") : undefined }))} />}
       </FormField>
       <FormField control={form.control} name="channel" label={t("fields.channel")} description={t("templates.channelHint")}>
         {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={channels.map((c) => ({ value: c, label: channelName(c), icon: <ChannelIcon channel={c} /> }))} />}

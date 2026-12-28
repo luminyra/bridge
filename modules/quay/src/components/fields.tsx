@@ -5,6 +5,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { Switch } from "@luminyra/console/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@luminyra/console/ui/toggle-group";
 import { cn } from "cn";
+import { ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 
@@ -45,10 +46,10 @@ export function SwitchField<T extends FieldValues>({ control, name, label, descr
   );
 }
 
-export function SelectField<T extends FieldValues>({ control, name, label, description, className, items, placeholder, ariaLabel }: Common<T> & { items: Option[]; placeholder?: string; ariaLabel?: string }) {
+export function SelectField<T extends FieldValues>({ control, name, label, description, className, items, icon, placeholder, ariaLabel }: Common<T> & { items: Option[]; icon?: Option["icon"]; placeholder?: string; ariaLabel?: string }) {
   return (
     <FormField control={control} name={name} label={label} description={description} className={className}>
-      {(field) => <SelectDropdown id={field.id} aria-label={ariaLabel} items={items} value={field.value ?? ""} onChange={field.onChange} placeholder={placeholder} disabled={field.disabled} aria-invalid={field["aria-invalid"]} />}
+      {(field) => <SelectDropdown id={field.id} aria-label={ariaLabel} items={items} icon={icon} value={field.value ?? ""} onChange={field.onChange} placeholder={placeholder} disabled={field.disabled} aria-invalid={field["aria-invalid"]} />}
     </FormField>
   );
 }
@@ -61,6 +62,7 @@ export function ChoiceField<T extends FieldValues>({ control, name, label, descr
         <ToggleGroup variant="outline" spacing={0} aria-label={typeof label === "string" ? label : undefined} value={[field.value]} disabled={field.disabled} onValueChange={(v) => v[0] && field.onChange(v[0])} className="w-fit! flex-wrap">
           {items.map((o) => (
             <ToggleGroupItem key={o.value} value={o.value} className="h-10 px-3.5 data-pressed:bg-brand-wash data-pressed:text-brand-ink">
+              {o.icon}
               {o.label}
             </ToggleGroupItem>
           ))}
@@ -83,6 +85,7 @@ export function PickField<T extends FieldValues>({ control, name, label, descrip
           <ToggleGroup multiple variant="outline" size="sm" spacing={2} value={picked} disabled={field.disabled} onValueChange={field.onChange} className="w-fit! flex-wrap" aria-label={typeof label === "string" ? label : undefined}>
             {all.map((n) => (
               <ToggleGroupItem key={n} value={n} className="px-3 font-mono text-[12.5px] data-pressed:border-primary data-pressed:bg-brand-wash data-pressed:text-brand-ink">
+                <ShieldCheck />
                 {n}
               </ToggleGroupItem>
             ))}

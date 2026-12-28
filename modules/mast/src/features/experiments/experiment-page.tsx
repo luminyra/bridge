@@ -12,7 +12,7 @@ import { Textarea } from "@luminyra/console/ui/textarea";
 import { Hint, When } from "@luminyra/console/when";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Flag as FlagIcon, FlaskConical, Pause, Play } from "lucide-react";
+import { Flag as FlagIcon, FlaskConical, Minus, Pause, Play, Trophy } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -226,7 +226,7 @@ function Conclude({ e, path }: { e: Experiment; path: string }) {
         await api.post(`${path}:conclude`, { winningVariant: v.winner === none ? "" : v.winner, conclusion: v.conclusion });
       }}
     >
-      <SelectField control={form.control} name="winner" label={t("experiments.winner")} items={[{ value: none, label: t("experiments.noWinner") }, ...e.expectedWeights.map((w) => ({ value: w.variant, label: w.variant }))]} />
+      <SelectField control={form.control} name="winner" label={t("experiments.winner")} items={[{ value: none, icon: <Minus />, label: t("experiments.noWinner") }, ...e.expectedWeights.map((w) => ({ value: w.variant, icon: <Trophy />, label: w.variant }))]} />
       <FormField control={form.control} name="conclusion" label={t("experiments.conclusion")} description={t("experiments.conclusionNote")}>
         {(field) => <Textarea {...field} placeholder={t("experiments.conclusionPlaceholder")} />}
       </FormField>

@@ -1,3 +1,4 @@
+import { FileMark } from "@/components/file-mark";
 import { CheckList } from "@luminyra/console/check-list";
 import { ComboboxDropdown } from "@luminyra/console/combobox-dropdown";
 import { Row, Settings } from "@luminyra/console/section";
@@ -5,7 +6,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
-import { Plus, Trash2 } from "lucide-react";
+import { AppWindow, Archive, Database, ImageIcon, InfinityIcon, Maximize, Minimize, Plus, Server, Timer, Trash2 } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -58,7 +59,7 @@ export function PurposeFields({ draft: d, set, wrong, was, holds, known }: { dra
           </div>
         ) : (
           <Checked id={`${id}-downloads`} wrong={wrong.downloads} hint={d.downloads ? t(d.downloads === "DOWNLOADS_APP" ? "purpose.downloads.appHint" : "purpose.downloads.backendHint") : undefined}>
-            {(a) => <SelectDropdown {...a} aria-label={t("rules.whoDownloads")} placeholder={t("restore.choose")} value={d.downloads} onChange={(v) => set({ downloads: v as Downloads })} items={[{ value: "DOWNLOADS_APP", label: t("purpose.downloads.app") }, { value: "DOWNLOADS_BACKEND", label: t("purpose.downloads.backend") }]} />}
+            {(a) => <SelectDropdown {...a} aria-label={t("rules.whoDownloads")} placeholder={t("restore.choose")} value={d.downloads} onChange={(v) => set({ downloads: v as Downloads })} items={[{ value: "DOWNLOADS_APP", icon: <AppWindow />, label: t("purpose.downloads.app") }, { value: "DOWNLOADS_BACKEND", icon: <Server />, label: t("purpose.downloads.backend") }]} />}
           </Checked>
         )}
       </Row>
@@ -67,7 +68,7 @@ export function PurposeFields({ draft: d, set, wrong, was, holds, known }: { dra
       </Row>
       <Row title={t("purpose.retention")} description={t("purpose.retentionHint")}>
         <div className="flex flex-col gap-3">
-          <SelectDropdown aria-label={t("purpose.retention")} value={d.expires ? "for" : "good"} onChange={(v) => set({ expires: v === "for" })} items={[{ value: "good", label: t("purpose.never") }, { value: "for", label: t("purpose.after") }]} />
+          <SelectDropdown aria-label={t("purpose.retention")} value={d.expires ? "for" : "good"} onChange={(v) => set({ expires: v === "for" })} items={[{ value: "good", icon: <InfinityIcon />, label: t("purpose.never") }, { value: "for", icon: <Timer />, label: t("purpose.after") }]} />
           {d.expires && (
             <Checked id={`${id}-time`} wrong={wrong.time}>
               {(a) => <AmountInput {...a} kind="span" label={t("purpose.time")} value={d.time} onChange={(time) => set({ time })} />}
@@ -76,7 +77,7 @@ export function PurposeFields({ draft: d, set, wrong, was, holds, known }: { dra
         </div>
       </Row>
       <Row title={t("rules.afterwards")} description={t("purpose.afterwardsHint")}>
-        <SelectDropdown aria-label={t("rules.afterwards")} value={d.keepDeleted ? "keep" : "delete"} onChange={(v) => set({ keepDeleted: v === "keep" })} items={[{ value: "delete", label: t("rules.deletes") }, { value: "keep", label: t("rules.keeps") }]} />
+        <SelectDropdown aria-label={t("rules.afterwards")} value={d.keepDeleted ? "keep" : "delete"} onChange={(v) => set({ keepDeleted: v === "keep" })} items={[{ value: "delete", icon: <Trash2 />, label: t("rules.deletes") }, { value: "keep", icon: <Archive />, label: t("rules.keeps") }]} />
       </Row>
       {(me.variantsAvailable || d.variants.length > 0) && (
         <Row title={t("files.variants")} description={t("purpose.variantsHint")}>
@@ -86,7 +87,7 @@ export function PurposeFields({ draft: d, set, wrong, was, holds, known }: { dra
       {(buckets.length > 1 || d.bucket) && (
         <Row title={t("purpose.bucket")} description={t("purpose.bucketHint")}>
           <Checked id={`${id}-bucket`} wrong={wrong.bucket}>
-            {(a) => <SelectDropdown {...a} aria-label={t("purpose.bucket")} value={d.bucket || me.buckets[0]} onChange={(v) => set({ bucket: v === me.buckets[0] ? "" : v })} items={buckets.map((b) => ({ value: b, label: b, detail: b === me.buckets[0] ? t("purpose.bucketUsual") : undefined }))} />}
+            {(a) => <SelectDropdown {...a} aria-label={t("purpose.bucket")} value={d.bucket || me.buckets[0]} onChange={(v) => set({ bucket: v === me.buckets[0] ? "" : v })} items={buckets.map((b) => ({ value: b, icon: <Database />, label: b, detail: b === me.buckets[0] ? t("purpose.bucketUsual") : undefined }))} />}
           </Checked>
         </Row>
       )}
@@ -165,7 +166,7 @@ function Types({ draft: d, set, wrong }: { draft: Draft; set: Set; wrong: Record
             else if (v) add(v);
             if (v) setTurn(turn + 1);
           }}
-          items={[...left.map((type) => ({ value: type, label: words.type(type), detail: extensions[type] })), { value: other, label: t("purpose.otherType") }]}
+          items={[...left.map((type) => ({ value: type, icon: <FileMark type={type} className="size-5" />, label: words.type(type), detail: extensions[type] })), { value: other, label: t("purpose.otherType") }]}
         />
         {wrong.types && <FieldError id={`${id}-types`}>{t(`mistake.${wrong.types}`)}</FieldError>}
       </Field>
@@ -233,13 +234,13 @@ function Variant({ n, variant: v, wrong, onChange, onRemove }: { n: number; vari
         <Button type="button" size="icon" variant="quietDanger" aria-label={t("purpose.removeVariant", { name: title })} onClick={onRemove}><Trash2 /></Button>
       </div>
       <Labelled id={`${id}-resize`} label={t("purpose.resize")}>
-        <SelectDropdown id={`${id}-resize`} value={v.resize} onChange={(resize) => onChange({ resize })} items={[{ value: "fit", label: t("purpose.fit") }, { value: "fill", label: t("purpose.fill") }]} />
+        <SelectDropdown id={`${id}-resize`} value={v.resize} onChange={(resize) => onChange({ resize })} items={[{ value: "fit", icon: <Minimize />, label: t("purpose.fit") }, { value: "fill", icon: <Maximize />, label: t("purpose.fill") }]} />
       </Labelled>
       <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
         {input("width", t("purpose.width"), { inputMode: "numeric" })}
         {input("height", t("purpose.height"), { inputMode: "numeric" })}
         <Labelled id={`${id}-format`} label={t("purpose.format")}>
-          <SelectDropdown id={`${id}-format`} value={v.format} onChange={(format) => onChange({ format })} items={formats.map((f) => ({ value: f, label: f === "webp" ? "WebP" : f.toUpperCase() }))} />
+          <SelectDropdown icon={<ImageIcon />} id={`${id}-format`} value={v.format} onChange={(format) => onChange({ format })} items={formats.map((f) => ({ value: f, label: f === "webp" ? "WebP" : f.toUpperCase() }))} />
         </Labelled>
         {input("quality", t("purpose.quality"), { inputMode: "numeric", placeholder: t("purpose.qualityUsual") })}
       </div>

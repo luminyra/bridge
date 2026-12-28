@@ -12,7 +12,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { Switch } from "@luminyra/console/ui/switch";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { ChevronRight, KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ChevronRight, KeyRound, Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -226,7 +226,7 @@ function SettingField({ channel, field: f, draft, set, hint, mistake, stale, rea
     if (f.secret) return <Secret field={f} draft={draft} set={set} hint={hint} stale={stale} label={label} text={text} readOnly={readOnly} />;
     switch (f.kind) {
       case "choice":
-        return <SelectDropdown {...common} value={value || (f.name === "security" ? f.choices![0] : "automatic")} onChange={(v) => change(v === "automatic" ? "" : v)} items={[...(f.name === "security" ? [] : [{ value: "automatic", label: t("channelForm.automatic") }]), ...f.choices!.map((c) => ({ value: c, label: t(`choice.${c}` as "choice.tls") }))]} />;
+        return <SelectDropdown icon={<Settings2 />} {...common} value={value || (f.name === "security" ? f.choices![0] : "automatic")} onChange={(v) => change(v === "automatic" ? "" : v)} items={[...(f.name === "security" ? [] : [{ value: "automatic", label: t("channelForm.automatic") }]), ...f.choices!.map((c) => ({ value: c, label: t(`choice.${c}` as "choice.tls") }))]} />;
       case "list":
         return <TagInput {...common} value={value} onChange={change} mono placeholder={f.example} suggestions={readOnly ? [] : ["+86", "+852", "+65", "+1"].map((v) => ({ value: v }))} />;
       case "events":

@@ -81,8 +81,8 @@ export function Versions({ app, template, live, configured }: { app: App; templa
       </Section>
       <Section title={t("versions.differences")} description={t("versions.differencesHint")}>
         <div className="grid grid-cols-2 gap-2">
-          <SelectDropdown aria-label={t("versions.from")} value={from} onChange={(v) => setPair([v, to])} items={options} />
-          <SelectDropdown aria-label={t("versions.to")} value={to} onChange={(v) => setPair([from, v])} items={options} />
+          <SelectDropdown icon={<History />} aria-label={t("versions.from")} value={from} onChange={(v) => setPair([v, to])} items={options} />
+          <SelectDropdown icon={<History />} aria-label={t("versions.to")} value={to} onChange={(v) => setPair([from, v])} items={options} />
         </div>
         <ErrorAlert error={a.error ?? b.error} />
         {a.lines && b.lines ? <DiffView before={a.lines} after={b.lines} /> : !a.error && !b.error && <Skeleton className="h-40" />}

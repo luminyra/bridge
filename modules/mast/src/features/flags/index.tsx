@@ -10,7 +10,7 @@ import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { FileDiff, OctagonX, PencilLine, Plus } from "lucide-react";
+import { FileDiff, FilePenLine, OctagonX, PencilLine, Plus, Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -124,8 +124,8 @@ export function Flags() {
               value={version}
               onChange={setVersion}
               items={[
-                { value: "live", label: t("evaluate.live", { version: w.data!.active.version }) },
-                { value: "draft", label: t("nav.pages.draft") },
+                { value: "live", icon: <Radio />, label: t("evaluate.live", { version: w.data!.active.version }) },
+                { value: "draft", icon: <FilePenLine />, label: t("nav.pages.draft") },
               ]}
             />
           )

@@ -1,8 +1,9 @@
+import { optionIcon } from "@luminyra/console/option-icons";
 import { Row, Settings } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { FieldGroup } from "@luminyra/console/ui/field";
 import type { TFunction } from "i18next";
-import { Plus, X } from "lucide-react";
+import { Activity, Gauge, Globe, Hash, Layers, LockOpen, Network, Plus, Radar, Repeat, Server, Shuffle, X } from "lucide-react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -103,9 +104,9 @@ function ClusterFields({ control, creating }: FormProps<ClusterValues>) {
             label={t("clusters.protocol")}
             description={t(`clusters.protocols.${protocol}`)}
             items={[
-              { value: "http1", label: "HTTP/1.1" },
-              { value: "h2", label: "h2" },
-              { value: "h2c", label: "h2c" },
+              { value: "http1", icon: <Globe />, label: "HTTP/1.1" },
+              { value: "h2", icon: <Layers />, label: "h2" },
+              { value: "h2c", icon: <LockOpen />, label: "h2c" },
             ]}
           />
           {protocol === "http1" && <SwitchField control={control} name="tls" label={t("clusters.tls")} />}
@@ -120,8 +121,8 @@ function ClusterFields({ control, creating }: FormProps<ClusterValues>) {
             name="source"
             label={t("clusters.source")}
             items={[
-              { value: "endpoints", label: t("clusters.static") },
-              { value: "discovery", label: t("clusters.discovery") },
+              { value: "endpoints", icon: <Server />, label: t("clusters.static") },
+              { value: "discovery", icon: <Radar />, label: t("clusters.discovery") },
             ]}
           />
           {source === "endpoints" ? (
@@ -161,8 +162,8 @@ function ClusterFields({ control, creating }: FormProps<ClusterValues>) {
                   name="healthType"
                   label={t("clusters.healthType")}
                   items={[
-                    { value: "http", label: "HTTP" },
-                    { value: "grpc", label: "gRPC" },
+                    { value: "http", icon: <Globe />, label: "HTTP" },
+                    { value: "grpc", icon: <Network />, label: "gRPC" },
                   ]}
                 />
                 {healthType === "http" ? <TextField control={control} name="healthPath" label={t("clusters.healthPath")} mono placeholder="/healthz" /> : <TextField control={control} name="healthService" label={t("clusters.healthService")} description={t("clusters.healthServiceNote")} mono />}
@@ -178,7 +179,7 @@ function ClusterFields({ control, creating }: FormProps<ClusterValues>) {
 
       <Row title={t("clusters.balancing")} description={t("clusters.balancingNote")}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField control={control} name="policy" label={t("clusters.policy")} items={policies.map((p) => ({ value: p, label: t(`clusters.policies.${p}`) }))} placeholder={t("clusters.policies.round_robin")} />
+          <SelectField control={control} name="policy" label={t("clusters.policy")} items={policies.map((p) => ({ value: p, icon: optionIcon({ round_robin: Repeat, random: Shuffle, least_request: Gauge, peak_ewma: Activity, ring_hash: Hash }[p]), label: t(`clusters.policies.${p}`) }))} icon={<Repeat />} placeholder={t("clusters.policies.round_robin")} />
           {policy === "ring_hash" && <TextField control={control} name="hashHeader" label={t("clusters.hashHeader")} mono placeholder="X-User-Id" />}
           <TextField control={control} name="maxRequests" label={t("clusters.maxRequests")} description={t("clusters.maxRequestsNote")} mono />
         </div>

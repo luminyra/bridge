@@ -11,5 +11,5 @@ const colors = { sent: "var(--success)", pending: "var(--warning)", failed: "var
 // does not wait for.
 export function Trend({ slots, label }: { slots: Slot[]; label: (since: string) => string }) {
   const { t } = useTranslation();
-  return <TimeChart kind="bar" data={slots.map(({ since, ...n }): Row => ({ x: label(since), ...n }))} series={ends.map((key) => ({ key, label: t(`counts.${key}`), color: colors[key] }))} format={count} height={240} legend />;
+  return <TimeChart kind="bar" data={slots.map(({ since, ...n }): Row => ({ x: label(since), ...n }))} series={ends.map((key) => ({ key, label: t(`counts.${key}`), color: colors[key] }))} format={count} height={240} empty={t("overview.noDeliveriesInRange")} legend />;
 }

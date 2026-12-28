@@ -127,6 +127,9 @@
     "you": "你"
   },
   "credentials": {
+    "health": "凭据有效性",
+    "allHealth": "覆盖当前可见的全部 {{n}} 个凭据，临近过期指未来 {{days}} 天内到期。",
+    "partialHealth": "仅统计当前读取的前 {{n}} 个凭据，还有更多记录。临近过期指未来 {{days}} 天内到期。",
     "accepted": "{{provider}} 接受这份密钥。",
     "activate": "启用",
     "activateHint": "机器从现在起改用它，不再使用版本 {{version}}。等待审批和已批准的调用需要重新发起。",
@@ -243,6 +246,10 @@
     "noCredential": "没有可用的凭据，请先登记。",
     "none": "不需要",
     "pickAction": "选择操作",
+    "searchChoices": "搜索已加载凭据的名称或 ID",
+    "loadChoices": "加载更多凭据",
+    "retryChoices": "重试读取凭据",
+    "noLoadedMatch": "当前已加载的凭据没有匹配项，可继续加载。",
     "pickCredential": "选择凭据",
     "revoke": "撤销",
     "revokeHint": "机器从现在起不能再这样做，已批准但还没发送的也不行。",

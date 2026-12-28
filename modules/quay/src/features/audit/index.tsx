@@ -1,3 +1,6 @@
+import { EntityIcon } from "@luminyra/console/entity-icon";
+import { actionIcon } from "@luminyra/console/option-icons";
+import { History, Shapes, Tag, UserRound } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { Filters, PickFilter, RangeFilter, TextFilter } from "@luminyra/console/filters";
 import { columns } from "@luminyra/console/lib/table";
@@ -87,10 +90,10 @@ export function Audit() {
       <PageHeader title={t("nav.pages.audit")} description={t("audit.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
-          <TextFilter label={t("audit.actor")} value={search.actor} onChange={set("actor")} />
-          <PickFilter label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, label: t(`audit.actions.${a}`) }))} onChange={set("action")} />
-          <PickFilter label={t("audit.kind")} value={search.kind} items={auditKinds.map((k) => ({ value: k, label: t(`kinds.${k}`) }))} onChange={set("kind")} />
-          <TextFilter label={t("audit.name")} value={search.name} onChange={set("name")} />
+          <TextFilter icon={<UserRound />} label={t("audit.actor")} value={search.actor} onChange={set("actor")} />
+          <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, icon: actionIcon(a), label: t(`audit.actions.${a}`) }))} onChange={set("action")} />
+          <PickFilter icon={<Shapes />} label={t("audit.kind")} value={search.kind} items={auditKinds.map((k) => ({ value: k, icon: <EntityIcon kind={k === "client_policy" ? "policy" : k} className="size-5" />, label: t(`kinds.${k}`) }))} onChange={set("kind")} />
+          <TextFilter icon={<Tag />} label={t("audit.name")} value={search.name} onChange={set("name")} />
           <RangeFilter label={t("filters.dates")} from={from} to={to} onChange={(from, to) => put({ from, to })} />
         </Filters>
         <DataTable

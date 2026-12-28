@@ -1,3 +1,4 @@
+import { stateIcon } from "@luminyra/console/option-icons";
 import { ComboboxDropdown } from "@luminyra/console/combobox-dropdown";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { FilterField, Filters, PickFilter, RangeFilter } from "@luminyra/console/filters";
@@ -10,11 +11,11 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@luminyra/console/
 import { Clip, When } from "@luminyra/console/when";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { RefreshCw, Search } from "lucide-react";
+import { CircleDashed, FileText, RefreshCw, Search, Send, Truck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { TemplateTile, useChannelName, useEvent, useRecipient } from "@/components/labels";
+import { ChannelIcon, TemplateTile, useChannelName, useEvent, useRecipient } from "@/components/labels";
 import { channels, deliveryStates, type NotificationView, notificationStates } from "@/lib/api";
 import { active, type NotificationFilter } from "@/lib/filters";
 import { toDay } from "@/lib/format";
@@ -105,7 +106,7 @@ function List({ app }: { app: string }) {
       />
       <Card className="gap-0 py-0">
         <Filters
-          quick={<Segmented size="sm" label={t("notifications.quick.label")} value={quick} onChange={(v) => set({ delivery: v === "all" ? undefined : v })} items={(["all", "FAILED", "PENDING"] as const).map((value) => ({ value, label: t(`notifications.quick.${value}`) }))} />}
+          quick={<Segmented size="sm" label={t("notifications.quick.label")} value={quick} onChange={(v) => set({ delivery: v === "all" ? undefined : v })} items={(["all", "FAILED", "PENDING"] as const).map((value) => ({ value, icon: stateIcon(value), label: t(`notifications.quick.${value}`) }))} />}
           active={active(filter)}
           onClear={() => {
             find("");
@@ -114,11 +115,11 @@ function List({ app }: { app: string }) {
           search={<FindRecipient key={recipient} value={recipient} onFind={find} />}
         >
           <FilterField id="template" label={t("fields.template")}>
-            <ComboboxDropdown id="template" className="h-8 sm:w-44" placeholder={t("fields.template")} items={templates.map((value) => ({ value, label: value }))} value={search.template ?? ""} onChange={(v) => set({ template: v || undefined })} />
+            <ComboboxDropdown id="template" icon={<FileText />} className="h-8 sm:w-44" placeholder={t("fields.template")} items={templates.map((value) => ({ value, icon: <FileText />, label: value }))} value={search.template ?? ""} onChange={(v) => set({ template: v || undefined })} />
           </FilterField>
-          <PickFilter label={t("fields.channel")} items={channels.map((value) => ({ value, label: channelName(value) }))} value={search.channel} onChange={(v) => set({ channel: channels.find((c) => c === v) })} />
-          <PickFilter label={t("notifications.deliveryState")} items={deliveryStates.map((value) => ({ value, label: t(`delivery.DELIVERY_STATE_${value}`) }))} value={search.delivery} onChange={(v) => set({ delivery: deliveryStates.find((s) => s === v) })} />
-          <PickFilter label={t("notifications.state")} items={notificationStates.map((value) => ({ value, label: t(`notification.NOTIFICATION_STATE_${value}`) }))} value={search.state} onChange={(v) => set({ state: notificationStates.find((s) => s === v) })} />
+          <PickFilter icon={<Send />} label={t("fields.channel")} items={channels.map((value) => ({ value, icon: <ChannelIcon channel={value} />, label: channelName(value) }))} value={search.channel} onChange={(v) => set({ channel: channels.find((c) => c === v) })} />
+          <PickFilter icon={<Truck />} label={t("notifications.deliveryState")} items={deliveryStates.map((value) => ({ value, icon: stateIcon(value), label: t(`delivery.DELIVERY_STATE_${value}`) }))} value={search.delivery} onChange={(v) => set({ delivery: deliveryStates.find((s) => s === v) })} />
+          <PickFilter icon={<CircleDashed />} label={t("notifications.state")} items={notificationStates.map((value) => ({ value, icon: stateIcon(value), label: t(`notification.NOTIFICATION_STATE_${value}`) }))} value={search.state} onChange={(v) => set({ state: notificationStates.find((s) => s === v) })} />
           <RangeFilter label={t("filters.dates")} max={toDay(new Date())} from={search.from} to={search.to} onChange={(from, to) => set({ from, to })} />
         </Filters>
         <DataTable error={list.error} key={JSON.stringify(filter)} columns={cols} rowId={(n) => n.notification.id} cursor={list.cursor} loading={list.loading} empty={active(filter) ? t("common.noMatches") : t("notifications.none")} />

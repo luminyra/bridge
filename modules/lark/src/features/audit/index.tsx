@@ -1,3 +1,5 @@
+import { optionIcon } from "@luminyra/console/option-icons";
+import { AppWindow, Flag, History, UserRound, Users } from "lucide-react";
 import { AppMark } from "@luminyra/console/app-mark";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { useHost } from "@luminyra/console/embed";
@@ -10,7 +12,7 @@ import { Hint, When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { actions, ActionTile, Did, useAction } from "@/components/event";
+import { actionIcons, actions, ActionTile, Did, useAction } from "@/components/event";
 import { OperatorName } from "@/components/operator-name";
 import { markOf, useApps } from "@/hooks/use-apps";
 import type { AuditEvent } from "@/lib/api";
@@ -66,11 +68,11 @@ export function Audit() {
       <PageHeader title={t("nav.pages.audit")} description={t("audit.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
-          <PickFilter label={t("audit.action")} value={search.action} items={actions.map((value) => ({ value, label: action(value) }))} onChange={set("action")} />
-          {!hosted && apps.length > 1 && <PickFilter label={t("audit.app")} value={app} items={apps.map((a) => ({ value: a.appId, label: a.name }))} onChange={set("app")} />}
-          <TextFilter label={t("audit.operatorId")} value={operator} onChange={set("operator")} />
-          <TextFilter label={t("audit.reportId")} value={report} onChange={(v) => put({ report: v, group: undefined })} />
-          <TextFilter label={t("audit.groupId")} value={group} onChange={(v) => put({ group: v, report: undefined })} />
+          <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((value) => ({ value, icon: optionIcon(actionIcons[value]), label: action(value) }))} onChange={set("action")} />
+          {!hosted && apps.length > 1 && <PickFilter icon={<AppWindow />} label={t("audit.app")} value={app} items={apps.map((a) => ({ value: a.appId, label: a.name }))} onChange={set("app")} />}
+          <TextFilter icon={<UserRound />} label={t("audit.operatorId")} value={operator} onChange={set("operator")} />
+          <TextFilter icon={<Flag />} label={t("audit.reportId")} value={report} onChange={(v) => put({ report: v, group: undefined })} />
+          <TextFilter icon={<Users />} label={t("audit.groupId")} value={group} onChange={(v) => put({ group: v, report: undefined })} />
           <RangeFilter label={t("filters.dates")} from={from} to={to} max={toDay(new Date())} onChange={(from, to) => put({ from, to })} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(e) => e.id} loading={list.loading} empty={active ? t("common.noMatches") : t("audit.empty")} pageSize={pageSize} cursor={list.cursor} />

@@ -1,3 +1,5 @@
+import { actionIcon, stateIcon } from "@luminyra/console/option-icons";
+import { Hash, History, ListChecks, UserRound } from "lucide-react";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { columns } from "@luminyra/console/lib/table";
 import { PageHeader } from "@luminyra/console/page-header";
@@ -90,10 +92,10 @@ export function Audit() {
       <PageHeader title={t("nav.pages.audit")} description={t("audit.description")} />
       <Card className="gap-0 py-0">
         <Filters active={active} onClear={clear}>
-          <PickFilter label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, label: label("audit.actions", a) }))} onChange={set("action")} />
-          <PickFilter label={t("audit.outcome")} value={search.outcome} items={outcomes.map((o) => ({ value: o, label: o === "pending" ? t("audit.pendingOrUnknown") : label("audit.outcomes", o) }))} onChange={set("outcome")} />
-          <TextFilter label={t("audit.actorId")} value={search.actor} onChange={set("actor")} />
-          <TextFilter label={t("audit.resourceId")} value={search.resource} onChange={set("resource")} />
+          <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, icon: actionIcon(a), label: label("audit.actions", a) }))} onChange={set("action")} />
+          <PickFilter icon={<ListChecks />} label={t("audit.outcome")} value={search.outcome} items={outcomes.map((o) => ({ value: o, icon: stateIcon(o), label: o === "pending" ? t("audit.pendingOrUnknown") : label("audit.outcomes", o) }))} onChange={set("outcome")} />
+          <TextFilter icon={<UserRound />} label={t("audit.actorId")} value={search.actor} onChange={set("actor")} />
+          <TextFilter icon={<Hash />} label={t("audit.resourceId")} value={search.resource} onChange={set("resource")} />
           <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(e) => e.id} loading={list.loading} empty={active ? t("common.noMatches") : t("audit.empty")} pageSize={pageSize} cursor={list.cursor} />

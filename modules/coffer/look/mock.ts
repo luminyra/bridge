@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { Connect, Plugin } from "vite";
+import { cofferConsole as client } from "../../../look/app-ids.ts";
 
 // mock answers as coffer and ward do, with made-up data, for looking at the
 // console without them. Changes are accepted and forgotten. The cookie
@@ -12,7 +13,6 @@ import type { Connect, Plugin } from "vite";
 const day = 86_400_000;
 const at = (days: number, hours = 0) => new Date(Date.now() - days * day - hours * 3_600_000).toISOString();
 const uid = (n: number) => `01a2a202-8db2-72e1-b280-${(0x2527dc3780 + n * 7919).toString(16).padStart(12, "0")}`;
-const client = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
 const me = uid(99);
 const colleague = uid(98);
 

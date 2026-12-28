@@ -8,13 +8,14 @@ import { TagInput } from "@luminyra/console/tag-input";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { Switch } from "@luminyra/console/ui/switch";
-import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { Plus, Zap } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { CredentialPicker } from "./credential-picker";
 import { Note } from "@/components/note";
 import { Name } from "@/components/plain-text";
 import { scopeText } from "@/features/invocations/target";
@@ -22,7 +23,7 @@ import { useLabel } from "@/hooks/use-label";
 import { useOnce } from "@/hooks/use-once";
 import { api, type Grant } from "@/lib/api";
 import { ahead, endOf } from "@/lib/days";
-import { allCredentialsQuery, allGrantsQuery, providersQuery } from "@/lib/queries";
+import { credentialChoicesQuery, allGrantsQuery, providersQuery } from "@/lib/queries";
 
 // A grant lasts this many days at most, names this many values to a
 // parameter, and is offered for a month.
@@ -39,7 +40,8 @@ export function CreateGrant() {
   const label = useLabel();
   const once = useOnce();
   const [open, setOpen] = useState(false);
-  const credentials = useQuery({ ...allCredentialsQuery, enabled: open });
+  const credentials = useInfiniteQuery({ ...credentialChoicesQuery, enabled: open });
+  const active = credentials.data?.pages.flatMap((p) => p.items.filter((c) => c.active)) ?? [];
   const providers = useQuery({ ...providersQuery, enabled: open });
   // What was granted before is offered again.
   const earlier = useQuery({ ...allGrantsQuery, enabled: open }).data ?? [];
@@ -64,7 +66,7 @@ export function CreateGrant() {
     });
   const blank = { subject: "", credential: "", action: "", scope: {} as Record<string, string>, approval: true, expires: ahead(usual) };
   const form = useForm({ resolver: zodResolver(schema), defaultValues: blank });
-  const credential = credentials.data?.find((c) => c.id === form.watch("credential"));
+  const credential = active.find((c) => c.id === form.watch("credential"));
   const action = actions.find((a) => a.name === form.watch("action"));
   const unattended = action?.effect === "write" && !form.watch("approval");
   const subject = form.watch("subject").trim();
@@ -84,6 +86,7 @@ export function CreateGrant() {
         setOpen(next);
       }}
       onSubmit={(v) => {
+        if (!active.some((c) => c.id === v.credential)) throw new Error(t("grants.pickCredential"));
         const scope = actions.find((a) => a.name === v.action)?.scope ?? [];
         const body = { subject: v.subject, credential_id: v.credential, action: v.action, constraints: Object.fromEntries(scope.map((name) => [name, split(v.scope[name] ?? "")])), approval: v.approval, expires_at: endOf(v.expires, longest) };
         return once.run((key) => api.post<Grant>("/v1/grants", body, key));
@@ -113,20 +116,15 @@ export function CreateGrant() {
           </>
         )}
       </FormField>
-      <FormField control={form.control} name="credential" label={t("invocations.credential")} description={credentials.data && !credentials.data.some((c) => c.active) && t("grants.noCredential")}>
-        {({ id, value, onChange, "aria-invalid": invalid }) => (
-          <SelectDropdown
-            id={id}
-            value={value}
-            aria-invalid={invalid}
-            placeholder={t("grants.pickCredential")}
-            items={(credentials.data ?? []).filter((c) => c.active).map((c) => ({ value: c.id, label: c.name, detail: c.provider }))}
+      <FormField control={form.control} name="credential" label={t("invocations.credential")} description={credentials.isSuccess && !credentials.hasNextPage && !active.length && t("grants.noCredential")}>
+        {({ id, value, onChange, "aria-invalid": invalid, "aria-describedby": description }) => (
+          <CredentialPicker id={id} value={value} invalid={invalid} description={description} active={active}
+            pending={credentials.isFetching} error={credentials.error} more={credentials.hasNextPage}
+            load={() => { if (credentials.hasNextPage) void credentials.fetchNextPage({ cancelRefetch: false }); else void credentials.refetch(); }}
             onChange={(picked) => {
-              onChange(picked);
-              // An action is one of the credential's provider.
-              if (action && credentials.data?.find((c) => c.id === picked)?.provider !== action.provider) form.setValue("action", "");
-            }}
-          />
+              onChange(picked.id);
+              if (action && picked.provider !== action.provider) form.setValue("action", "");
+            }} />
         )}
       </FormField>
       <FormField control={form.control} name="action" label={t("invocations.action")}>
@@ -135,6 +133,7 @@ export function CreateGrant() {
             id={id}
             value={value}
             aria-invalid={invalid}
+            icon={<Zap />}
             placeholder={t("grants.pickAction")}
             disabled={!credential}
             items={actions.filter((a) => a.provider === credential?.provider).map((a) => ({ value: a.name, label: label("actions", a.name), detail: label("effects", a.effect) }))}

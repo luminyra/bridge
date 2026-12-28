@@ -12,7 +12,7 @@ import { Spinner } from "@luminyra/console/ui/spinner";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { Play, TestTubeDiagonal } from "lucide-react";
+import { FilePenLine, Flag, Layers, Play, Radio, TestTubeDiagonal } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -89,7 +89,7 @@ export function Evaluate() {
             <FieldGroup className="gap-5">
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">{t("evaluate.flag")}</span>
-                <SelectDropdown aria-label={t("evaluate.flag")} items={[{ value: everything, label: t("evaluate.all") }, ...[...new Set([...keys, ...(flag ? [flag] : [])])].map((k) => ({ value: k, label: k }))]} value={picked} onChange={pick} />
+                <SelectDropdown aria-label={t("evaluate.flag")} items={[{ value: everything, icon: <Layers />, label: t("evaluate.all") }, ...[...new Set([...keys, ...(flag ? [flag] : [])])].map((k) => ({ value: k, icon: <Flag />, label: k }))]} value={picked} onChange={pick} />
               </div>
               {!all && (
                 <Segmented
@@ -100,8 +100,8 @@ export function Evaluate() {
                     run.reset();
                   }}
                   items={[
-                    { value: "live", label: w.data?.active.version ? t("evaluate.live", { version: w.data.active.version }) : t("evaluate.liveNone") },
-                    { value: "draft", label: t("nav.pages.draft") },
+                    { value: "live", icon: <Radio />, label: w.data?.active.version ? t("evaluate.live", { version: w.data.active.version }) : t("evaluate.liveNone") },
+                    { value: "draft", icon: <FilePenLine />, label: t("nav.pages.draft") },
                   ]}
                 />
               )}
