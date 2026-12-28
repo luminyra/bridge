@@ -5,10 +5,34 @@ import {
   getDefaultClassNames,
   useDayPicker,
   type DayButton,
+  type DropdownProps,
 } from "react-day-picker"
 
+import { SelectDropdown } from "../select-dropdown"
 import { Button, buttonVariants } from "./button"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
+
+// DayPicker supplies native change handlers that already account for disabled
+// months and the position of each month in a range. Forward real change
+// events from a hidden select while the shared menu handles interaction.
+function CalendarDropdown({ options = [], value, disabled, onChange, "aria-label": label }: DropdownProps) {
+  const native = React.useRef<HTMLSelectElement>(null)
+  return (
+    <>
+      <select hidden aria-hidden tabIndex={-1} ref={native} value={value} disabled={disabled} onChange={onChange}>
+        {options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+      </select>
+      <SelectDropdown size="sm" aria-label={label} disabled={disabled} value={String(value ?? "")}
+        className="relative w-auto border-transparent bg-transparent px-2 shadow-none"
+        items={options.map((o) => ({ ...o, value: String(o.value) }))}
+        onChange={(next) => {
+          if (!native.current) return
+          native.current.value = next
+          native.current.dispatchEvent(new Event("change", { bubbles: true }))
+        }} />
+    </>
+  )
+}
 
 // The parts stay the same from one render to the next, or a day would lose the
 // focus whenever the calendar is drawn again.
@@ -40,6 +64,7 @@ const parts: React.ComponentProps<typeof DayPicker>["components"] = {
       <ChevronDownIcon className={cn("size-4", className)} {...props} />
     )
   },
+  Dropdown: CalendarDropdown,
   DayButton: CalendarDayButton,
   WeekNumber: ({ children, ...props }) => {
     return (
@@ -111,14 +136,6 @@ function Calendar({
         dropdowns: cn(
           "flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-medium",
           defaultClassNames.dropdowns
-        ),
-        dropdown_root: cn(
-          "relative rounded-(--cell-radius)",
-          defaultClassNames.dropdown_root
-        ),
-        dropdown: cn(
-          "absolute inset-0 bg-popover opacity-0",
-          defaultClassNames.dropdown
         ),
         caption_label: cn(
           "font-medium select-none",

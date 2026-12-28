@@ -159,34 +159,53 @@ export function DateRangePicker({ from, to, onChange, min, max, placeholder, cle
 
 // DateTimePicker picks a day and a time of it, as YYYY-MM-DDTHH:MM in the
 // browser's zone, or none. A day starts at midnight until a time is typed.
-export function DateTimePicker({ value, onChange, className, ...props }: Omit<ComponentProps<typeof DatePicker>, "value" | "onChange"> & { value: string; onChange: (moment: string) => void }) {
+export function DateTimePicker({ value, onChange, className, seconds = false, name, required = false, ...props }: Omit<ComponentProps<typeof DatePicker>, "value" | "onChange"> & { value: string; onChange: (moment: string) => void; seconds?: boolean; name?: string; required?: boolean }) {
   const { t } = useTranslation();
   const [day = "", time = ""] = value.split("T");
   const [typed, setTyped] = useState<string>();
+  const [missing, setMissing] = useState(false);
+  const trigger = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const validTime = typed === undefined || !!readTime(typed, seconds);
+  const error = missing && !value ? t("forms.required") : !validTime ? t("dates.invalidTime") : "";
+  const describedBy = [props["aria-describedby"], error && id].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cn("flex gap-2", className)}>
-      <DatePicker {...props} className="min-w-0 flex-1" value={day} onChange={(next) => onChange(next && `${next}T${time || "00:00"}`)} />
-      <Input
-        aria-label={[props["aria-label"], t("dates.time")].filter(Boolean).join(", ")}
-        aria-invalid={props["aria-invalid"]}
-        aria-describedby={props["aria-describedby"]}
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="00:00"
-        maxLength={5}
-        disabled={props.disabled || !day}
-        className="w-20 shrink-0 text-center tabular-nums"
-        value={typed ?? time}
-        onChange={(e) => {
-          setTyped(e.target.value);
-          const read = readTime(e.target.value);
-          if (read) onChange(`${day}T${read}`);
-        }}
-        onBlur={() => {
+    <div ref={trigger} className={cn("grid min-w-0 gap-1", className)}>
+      {(name || required) && <input className="sr-only" aria-hidden="true" tabIndex={-1} name={name} value={value} required={required} disabled={props.disabled} onChange={() => {}} onInvalid={(e) => {
+        e.preventDefault();
+        setMissing(true);
+        trigger.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      }} />}
+      <div className="flex min-w-0 gap-2">
+        <DatePicker {...props} aria-invalid={props["aria-invalid"] || (missing && !value)} aria-describedby={describedBy} className="min-w-0 flex-1" value={day} onChange={(next) => {
+          setMissing(false);
           setTyped(undefined);
-          props.onBlur?.();
-        }}
-      />
+          onChange(next && [next, time || (seconds ? "00:00:00" : "00:00")].join("T"));
+        }} />
+        <Input
+          aria-label={[props["aria-label"], t("dates.time")].filter(Boolean).join(", ")}
+          aria-invalid={props["aria-invalid"] || !validTime}
+          aria-describedby={describedBy}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder={seconds ? "00:00:00" : "00:00"}
+          maxLength={seconds ? 8 : 5}
+          disabled={props.disabled || !day}
+          className={cn("shrink-0 text-center tabular-nums", seconds ? "w-24" : "w-20")}
+          value={typed ?? time}
+          ref={(el) => { el?.setCustomValidity(validTime ? "" : t("dates.invalidTime")); }}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            const read = readTime(e.target.value, seconds);
+            if (read) onChange([day, read].join("T"));
+          }}
+          onBlur={() => {
+            if (validTime) setTyped(undefined);
+            props.onBlur?.();
+          }}
+        />
+      </div>
+      {error && <p id={id} className="text-sm text-destructive">{error}</p>}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { type AppOption, findAppOptions, serviceAppOptions } from "./lib/app-opt
 import { useHost } from "./lib/host";
 import { Button } from "./ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "./ui/command";
+import { Input } from "./ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 type Field = { id?: string; value: string; onChange: (id: string) => void; disabled?: boolean;
@@ -50,4 +51,38 @@ export function AppLookup({ items, allowClear, actions, triggerClassName, trigge
 export function ServiceAppLookup({ ids, ...field }: Field & { ids: readonly string[] }) {
   const directory = useHost()?.appDirectory;
   return <AppLookup {...field} items={serviceAppOptions(ids, directory?.apps)} />;
+}
+
+// Standalone consoles and foreign issuers cannot enumerate Deck's Ward apps.
+// The original ID input remains available when the visible directory is partial.
+function useAppCandidates(mode: "setup" | "link", excluded: readonly string[], preferred?: string, issuer?: string) {
+  const host = useHost();
+  const directory = host?.appDirectory;
+  const sameIssuer = !issuer || issuer === directory?.issuer;
+  // A Weir identity link grants no access to the linked app in Ward.
+  const eligible = (id: string) => !excluded.includes(id) && (mode === "link" || !directory?.isConsoleClient?.(id));
+  const items = sameIssuer ? directory?.apps?.filter(a => eligible(a.appId)) ?? [] : [];
+  const manual = !sameIssuer || !directory?.complete;
+  const candidate = preferred || host?.app || "";
+  const initial = sameIssuer && eligible(candidate) && (manual || items.some(a => a.appId === candidate)) ? candidate : "";
+  return { items, manual, initial };
+}
+
+export function useRegistrationApps(served: readonly string[], preferred?: string) {
+  return useAppCandidates("setup", served, preferred);
+}
+
+export function useWardLinkApps(issuer: string | undefined, preferred?: string) {
+  return useAppCandidates("link", [], preferred, issuer);
+}
+
+export function AppReferenceInput({ choices, ...field }: Field & { choices: ReturnType<typeof useAppCandidates> }) {
+  const { t } = useTranslation();
+  const [manual, setManual] = useState(false);
+  const canSwitch = choices.manual && choices.items.length > 0;
+  const plain = choices.manual && (!choices.items.length || manual);
+  return <div className="grid min-w-0 gap-1">
+    {plain ? <Input {...field} ref={field.ref as Ref<HTMLInputElement>} onChange={event => field.onChange(event.target.value)} autoComplete="off" spellCheck={false} className="font-mono" /> : <AppLookup {...field} items={choices.items} allowClear />}
+    {canSwitch && <Button type="button" className="justify-self-start" size="xs" variant="link" onClick={() => setManual(!manual)}>{t(manual ? "appLookup.choose" : "appLookup.enterId")}</Button>}
+  </div>;
 }

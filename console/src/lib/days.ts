@@ -27,7 +27,11 @@ export function writeDays(from: string, to: string, lng?: string, today = toDay(
 
 // readTime reads a time of day as it is typed, such as 9:30 or 0930, and
 // writes it as HH:MM; undefined when it is none.
-export function readTime(text: string): string | undefined {
+export function readTime(text: string, seconds = false): string | undefined {
+  if (seconds) {
+    const [, h, m, s = "00"] = /^(\d{1,2})[:：.]?(\d{2})(?:[:：.]?(\d{2}))?$/.exec(text.trim()) ?? [];
+    return h && Number(h) < 24 && Number(m) < 60 && Number(s) < 60 ? [h.padStart(2, "0"), m, s].join(":") : undefined;
+  }
   const [, h, m] = /^(\d{1,2})[:：.]?(\d{2})$/.exec(text.trim()) ?? [];
   return h && Number(h) < 24 && Number(m) < 60 ? `${h.padStart(2, "0")}:${m}` : undefined;
 }

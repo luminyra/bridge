@@ -1,3 +1,4 @@
+import { InputGroupAddon } from "./ui/input-group";
 import { useTranslation } from "react-i18next";
 
 import type { Option } from "./select-dropdown";
@@ -12,6 +13,7 @@ export function ComboboxDropdown({
   value,
   onChange,
   placeholder,
+  icon,
   disabled,
   className,
   "aria-label": label,
@@ -23,6 +25,7 @@ export function ComboboxDropdown({
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  icon?: Option["icon"];
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
@@ -31,15 +34,18 @@ export function ComboboxDropdown({
 }) {
   const { t } = useTranslation();
   const selected = items.find((o) => o.value === value) ?? null;
+  const mark = selected?.icon ?? icon;
   return (
     <Combobox items={items} value={selected} onValueChange={(o: Option | null) => onChange(o?.value ?? "")} disabled={disabled} autoHighlight>
-      <ComboboxInput id={id} aria-label={label} aria-invalid={invalid} aria-describedby={describedBy} placeholder={placeholder} showClear={!!selected} className={cn("w-full", className)} />
+      <ComboboxInput id={id} aria-label={label} aria-invalid={invalid} aria-describedby={describedBy} placeholder={placeholder} showClear={!!selected} className={cn("w-full", className)}>
+        {mark && <InputGroupAddon aria-hidden="true">{mark}</InputGroupAddon>}
+      </ComboboxInput>
       <ComboboxContent>
         <ComboboxEmpty>{t("common.noMatches")}</ComboboxEmpty>
         <ComboboxList>
           {(o: Option) => (
             <ComboboxItem key={o.value} value={o}>
-              {o.icon}
+              {o.icon ?? icon}
               <span className="truncate">{o.label}</span>
               {o.detail && <span className="ml-auto shrink-0 pr-5 text-xs text-muted-foreground">{o.detail}</span>}
             </ComboboxItem>

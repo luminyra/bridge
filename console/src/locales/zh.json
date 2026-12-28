@@ -1,9 +1,4 @@
 {
-  "appLookup": {
-    "choose": "选择应用",
-    "search": "按应用名称或 ID 搜索",
-    "enterId": "手动输入应用 ID"
-  },
   "accent": {
     "label": "主题色",
     "names": {
@@ -22,6 +17,18 @@
       "plum": "梅紫"
     },
     "use": "使用「{{name}}」主题色"
+  },
+  "appLookup": {
+    "choose": "选择应用",
+    "search": "按应用名称或 ID 搜索",
+    "enterId": "手动输入应用 ID"
+  },
+  "appAudience": {
+    "label": "应用分类",
+    "external": "外部应用",
+    "internal": "内部应用",
+    "noExternal": "目录中没有外部应用。",
+    "noInternal": "目录中没有内部应用。"
   },
   "charts": {
     "up": "上升 {{value}}",
@@ -64,6 +71,7 @@
     "time": "时间"
   },
   "dates": {
+    "invalidTime": "请输入有效的时间。",
     "pick": "选择日期",
     "time": "时间",
     "since": "{{day}}起",
@@ -178,5 +186,32 @@
     "title": "不保存就离开？",
     "description": "这里的修改还没有保存，离开后会丢失。",
     "confirm": "离开"
+  },
+  "appCreation": {
+    "allGroups": "包含其他应用分类的账号组",
+    "noGroups": "当前分类没有可选账号组。",
+    "accounts": "登录账号",
+    "own": "使用独立账号",
+    "shared": "与已有应用共用账号",
+    "independentHint": "此应用拥有自己的用户，创建后不能更换账号组。",
+    "choose": "选择账号组",
+    "members_one": "{{count}} 个应用",
+    "members_other": "{{count}} 个应用",
+    "impact": "组内应用使用同一批账号。停用或删除账号会影响整组，重置密码会结束该账号在整组的会话。创建后不能更换账号组。",
+    "icon": "应用图标（可选）",
+    "pickIcon": "选择图片",
+    "clearIcon": "清除选择",
+    "iconHint": "PNG、JPEG 或 WebP，宽高均为 128–2048 像素，最大 2 MB。未选图片时显示名称首字。",
+    "fixIcon": "请等待图片读取完成，或重新选择有效图片。",
+    "iconFailed": "应用已创建，但图标未保存。可在应用设置中重新上传。",
+    "signUpHint": "仅控制能否在此应用注册新账号。关闭注册后，已有账号仍可按应用的登录规则登录。",
+    "problem": {
+      "type": "请选择 PNG、JPEG 或 WebP 图片。",
+      "bytes": "文件超过 2 MB。",
+      "small": "图片的宽和高都不能小于 128 像素。",
+      "large": "图片的宽和高都不能超过 2048 像素。",
+      "unreadable": "无法读取这张图片。"
+    },
+    "separator": "、"
   }
 }

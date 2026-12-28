@@ -1,5 +1,5 @@
 import { CircleCheck, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { cn } from "cn";
 
 import { useProduct } from "./console";
@@ -52,7 +52,22 @@ export function Todos({ title, count, done, loading, error, action, children }: 
 
 // Todo is something that needs doing: what it is about, what is wrong as
 // children, and in action the link to where it is put right.
-export function Todo({ icon, title, tone = "warn", action, children }: { icon?: ReactNode; title: ReactNode; tone?: "warn" | "bad"; action?: ReactNode; children: ReactNode }) {
+export interface TodoProps {
+  icon?: ReactNode;
+  title: ReactNode;
+  tone?: "warn" | "bad";
+  action?: ReactNode;
+  children?: ReactNode;
+  appName?: string;
+}
+
+// The workspace can draw items together while each action keeps its own router.
+export const TodoPresentation = createContext<((item: TodoProps) => ReactNode) | null>(null);
+
+export function Todo(props: TodoProps) {
+  const present = useContext(TodoPresentation);
+  if (present) return present(props);
+  const { icon, title, tone = "warn", action, children } = props;
   return (
     <ListItem className="min-h-15 gap-y-1 @max-md/todos:flex-wrap">
       <span aria-hidden="true" className={cn("grid size-8 shrink-0 place-items-center rounded-lg [&_svg]:size-4", tone === "bad" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning")}>

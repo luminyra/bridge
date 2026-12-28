@@ -3,6 +3,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./app-audience": "./src/app-audience.tsx",
     "./styles.css": "./styles.css",
     "./lib/format": {
       "types": "./src/lib/format.d.ts",

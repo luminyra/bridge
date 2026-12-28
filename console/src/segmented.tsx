@@ -7,6 +7,7 @@ import { type ReactNode, useId } from "react";
 export interface SegmentedItem<T extends string> {
   value: T;
   label: ReactNode;
+  icon?: ReactNode;
   // ariaLabel names an item whose label is short, such as "7d".
   ariaLabel?: string;
 }
@@ -32,7 +33,10 @@ export function Segmented<T extends string>({ items, value, onChange, label, siz
             )}
           >
             {on && <motion.span layoutId={pill} className="absolute inset-0 rounded-md bg-card shadow-xs ring-1 ring-border/60 dark:bg-white/10 dark:ring-0" aria-hidden="true" />}
-            <span className="relative">{item.label}</span>
+            <span className={cn("relative", item.icon && "inline-flex items-center gap-1.5")}>
+              {item.icon && <span aria-hidden="true" className="hidden sm:inline-flex [&_svg]:size-3.5">{item.icon}</span>}
+              {item.label}
+            </span>
           </Toggle>
         );
       })}

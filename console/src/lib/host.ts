@@ -1,7 +1,9 @@
-import type { AppOption } from "./app-options";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { createContext, useContext, useEffect, useRef } from "react";
+
+import type { AppOption } from "./app-options";
+import type { AppAudience } from "./app-audience";
 
 // What the page of a unified console offers the console embedded in it. The
 // parts of this package look here: with a host, the Shell draws no frame, and
@@ -31,14 +33,26 @@ export interface Host {
   base: string;
   // app is the app picked in the host, empty for every app.
   app: string;
-  appDirectory?: { apps?: readonly AppOption[] };
   pickApp: (app: string) => void;
+  // Classifies application directories. Direct routes and authorization stay independent.
+  appDirectory?: {
+    apps?: readonly AppOption[];
+    issuer?: string;
+    complete?: boolean;
+    isConsoleClient?: (id: string) => boolean;
+    audience?: AppAudience;
+    setAudience?: (value: AppAudience) => void;
+    isInternal?: (appId: string) => boolean;
+  };
+  // Refresh names and icons shown by the host after a change in Ward.
+  refreshApps?: () => Promise<void>;
   // A console may reuse the access check once, for that exact read only.
   probe?: <T>(path: string) => Promise<T> | undefined;
   // Only offer links to another service after its own access check succeeds.
   canOpen?: (service: string) => boolean;
   // panel is where the embedded console's pages are listed, when there is one.
   panel: HTMLElement | null;
+  pageNavigation?: "horizontal";
   // rows are the host's own in the command menu, for what is typed.
   rows: (typed: string) => HostRows[];
   // Changes when the operator, organization or selected app changes.

@@ -1,9 +1,10 @@
+import { fixtureBrandArt } from "./brand-art.ts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, type TestContext } from "node:test";
 import { type Browser, chromium, type Page } from "playwright";
-import { build, preview, type PreviewServer } from "vite";
+import { build, preview, type InlineConfig, type PreviewServer } from "vite";
 
 let browser: Browser;
 let server: PreviewServer;
@@ -13,9 +14,10 @@ before(async () => {
   dist = await mkdtemp(path.join(tmpdir(), "deck-integration-"));
   const options = {
     configFile: path.join(import.meta.dirname, "../look/vite.config.ts"),
+    plugins: [fixtureBrandArt()],
     logLevel: "error",
     build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false },
-  } as const;
+  } satisfies InlineConfig;
   await build(options);
   server = await preview({ ...options, preview: { port: 0, host: "127.0.0.1" } });
   browser = await chromium.launch();

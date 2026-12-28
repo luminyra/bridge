@@ -22,3 +22,7 @@ test("a range names its year only when it is not this one", () => {
 test("a time is read as it is typed", () => {
   for (const [typed, time] of [["9:30", "09:30"], ["0930", "09:30"], ["23：59", "23:59"], [" 0:00 ", "00:00"], ["24:00"], ["12:60"], ["9:3"], [""]]) assert.equal(readTime(typed), time, typed);
 });
+
+test("second-precision inputs preserve seconds and accept a minute without seconds", () => {
+  for (const [input, result] of [["23:59:58", "23:59:58"], ["07:00", "07:00:00"], ["093015", "09:30:15"], ["24:00:00"], ["12:00:60"]]) assert.equal(readTime(input, true), result, input);
+});

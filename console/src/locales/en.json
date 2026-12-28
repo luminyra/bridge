@@ -1,9 +1,4 @@
 {
-  "appLookup": {
-    "choose": "Choose an app",
-    "search": "Search by app name or ID",
-    "enterId": "Enter an app ID"
-  },
   "accent": {
     "label": "Theme color",
     "names": {
@@ -22,6 +17,18 @@
       "plum": "Plum"
     },
     "use": "Use the {{name}} theme color"
+  },
+  "appLookup": {
+    "choose": "Choose an app",
+    "search": "Search by app name or ID",
+    "enterId": "Enter an app ID"
+  },
+  "appAudience": {
+    "label": "App category",
+    "external": "External apps",
+    "internal": "Internal apps",
+    "noExternal": "No external apps in this directory.",
+    "noInternal": "No internal apps in this directory."
   },
   "charts": {
     "up": "up {{value}}",
@@ -64,6 +71,7 @@
     "time": "Time"
   },
   "dates": {
+    "invalidTime": "Enter a valid time.",
     "pick": "Pick a date",
     "time": "Time",
     "since": "From {{day}}",
@@ -178,5 +186,32 @@
     "title": "Leave without saving?",
     "description": "What you changed here is not saved, and will be lost.",
     "confirm": "Leave"
+  },
+  "appCreation": {
+    "allGroups": "Include groups from other app categories",
+    "noGroups": "There are no account groups in this category.",
+    "accounts": "Sign-in accounts",
+    "own": "Use separate accounts",
+    "shared": "Share accounts with existing apps",
+    "independentHint": "This app has its own users. Its account group cannot be changed after creation.",
+    "choose": "Choose an account group",
+    "members_one": "{{count}} app",
+    "members_other": "{{count}} apps",
+    "impact": "Apps in this group use the same accounts. Disabling or deleting an account affects every app in the group. Resetting its password ends its sessions in all of them. This group cannot be changed after creation.",
+    "icon": "App icon (optional)",
+    "pickIcon": "Choose image",
+    "clearIcon": "Clear selection",
+    "iconHint": "PNG, JPEG or WebP, 128–2048 pixels on each side, up to 2 MB. Without an image, the app uses its initials.",
+    "fixIcon": "Wait for the image to finish loading, or choose a valid image.",
+    "iconFailed": "The app was created, but its icon was not saved. Upload the icon again in app settings.",
+    "signUpHint": "Controls registration of new accounts in this app. Existing accounts can still sign in under its sign-in rules when registration is closed.",
+    "problem": {
+      "type": "Choose a PNG, JPEG or WebP image.",
+      "bytes": "The file is larger than 2 MB.",
+      "small": "The image must be at least 128 pixels wide and high.",
+      "large": "The image must be at most 2048 pixels wide and high.",
+      "unreadable": "The image cannot be read."
+    },
+    "separator": ", "
   }
 }

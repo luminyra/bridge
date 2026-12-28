@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { useProduct } from "./console";
 import { useHost } from "./lib/host";
@@ -66,6 +66,8 @@ export function Sidebar({ tagline, head, groups }: { tagline: string; head?: Rea
 // NavGroups lists the pages of a console by group.
 export function NavGroups({ head, groups }: { head?: ReactNode; groups: NavGroup[] }) {
   const { setOpenMobile } = useSidebar();
+  const host = useHost();
+  if (host?.pageNavigation === "horizontal") return <PageLinks head={head} groups={groups} />;
   return (
     <>
       {head && <div className="pt-3">{head}</div>}
@@ -98,6 +100,36 @@ export function NavGroups({ head, groups }: { head?: ReactNode; groups: NavGroup
           </SidebarMenu>
         </SidebarGroup>
       ))}
+    </>
+  );
+}
+
+// The host supplies the landmark and heading. Keep links inside the service's
+// router so that app selection, permissions and unsaved-change guards still apply.
+function PageLinks({ head, groups }: { head?: ReactNode; groups: NavGroup[] }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const selected = groups.flatMap((g) => g.items).find((item) => item.active)?.to;
+  useEffect(() => {
+    const el = strip.current;
+    const link = el?.querySelector<HTMLElement>('[data-selected="true"]');
+    if (!el || !link) return;
+    const bounds = el.getBoundingClientRect(), active = link.getBoundingClientRect();
+    if (active.left < bounds.left) el.scrollLeft += active.left - bounds.left;
+    else if (active.right > bounds.right) el.scrollLeft += active.right - bounds.right;
+  }, [selected]);
+  return (
+    <>
+      {head && <div className="deck-page-control">{head}</div>}
+      {groups.map((group, i) => group.head && <div className="deck-page-control" key={group.title ?? i}>{group.head}</div>)}
+      <div ref={strip} className="deck-page-links">
+        {groups.map((group, i) => <ul key={group.title ?? i} aria-label={group.title}>
+          {group.items.map((item) => <li key={item.to}>
+            <Link to={item.to as "/"} search={item.search as never} aria-label={item.label} aria-current={item.active ? "page" : undefined} data-selected={item.active}>
+              {item.label}{!!item.count && <span aria-label={item.countLabel}>{item.count}</span>}
+            </Link>
+          </li>)}
+        </ul>)}
+      </div>
     </>
   );
 }

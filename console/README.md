@@ -21,6 +21,8 @@ Each file of `src` is an import, such as `@luminyra/console/data-table/data-tabl
 | Signing in | `entry-page`, with the `look-menus` for the language and the scheme in its corner; `lib/ward` signs in at [ward](https://github.com/luminyra/ward), keeps the session in the tab and renews it; `lib/oidc` holds the protocol's checks alone |
 | Basic controls | `ui/*`, [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com) |
 
+Use `SelectDropdown` for a fixed set of values and `ComboboxDropdown` for a searchable list of choices. Use `SuggestionInput` when a value may be typed freely. Date fields use `DatePicker` or `DateTimePicker`, and destructive actions use `ConfirmDialog`. These shared controls handle the popup, focus and keyboard interactions across modules.
+
 A part belongs here when two consoles draw it alike, or differ only in what they pass to it. What a product alone has, such as its API client, its navigation, what it does when a sign-in fails, or a dialog with steps of its own, stays in that console: do not add a switch here for one of them.
 
 A console gives its texts to `startI18n`, with an instance of i18next that is its own, made in its `lib/text.ts`. They lie over the shared ones, so a console may also reword a shared text by using its key. Components read them with `useTranslation`; everything else imports `i18n` from `lib/text`, never `i18next` itself, whose instance nobody starts. `lib/format` is JavaScript with types beside it, because Node's test runner reads it from `node_modules`.
@@ -127,6 +129,8 @@ payments.addChildren([createRoute({ getParentRoute: () => payments, path: "$paym
 ## Embedding a console
 
 [Deck](https://github.com/luminyra/deck) loads each service from its own `modules/<name>/src/embed.tsx`. The service repositories supply APIs. The module's TypeScript project keeps its router and translation types isolated.
+
+The shared app lookup searches both the display name and any part of the Ward ID. Embedded setup forms use the directory already read by Deck, and submit only the selected ID. A service-scoped selector starts from the IDs returned by that service's operator endpoint. Ward names and icons decorate those IDs. With an incomplete directory, setup forms retain manual ID entry, and an editor linking a different issuer uses manual entry for that issuer.
 
 A console exports a `Module` (`embed`), which `defineModule` makes: `connect`, called once with where the service is and how to get a token; `View`, the console without its frame; `Home`, the body of a card on deck's first page; `Person`, what the service knows of one user, if it knows users; `apps`, those it serves, if it has any; and `refresh`, which has it read again what it knows, as after deck set an app up. deck draws them inside a `HostContext`. Each console keeps its own router, query client and texts, so its pages, `<Link to="/payments">` and `getRouteApi("/")` included, need no change.
 

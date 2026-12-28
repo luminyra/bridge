@@ -29,6 +29,7 @@ interface ShellProps {
   menu: ComponentType<CommandMenuProps>;
   user: ReactNode;
   children: ReactNode;
+  scope?: ReactNode;
   // notices are said above every page, and in a record that is open over one:
   // what somebody has to know before they act on what they see.
   notices?: ReactNode;
@@ -76,7 +77,7 @@ function Embedded({ host, sidebar, menu, children }: ShellProps & { host: Host }
   );
 }
 
-function Frame({ sidebar, menu, user, children, width, page }: ShellProps) {
+function Frame({ sidebar, menu, user, children, width, page, scope }: ShellProps) {
   const pathname = usePagePath();
   const [place, setPlace] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState<false | "host" | "embedded">(false);
@@ -108,9 +109,10 @@ function Frame({ sidebar, menu, user, children, width, page }: ShellProps) {
             <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar/95 px-3 backdrop-blur-sm sm:gap-3 sm:px-6 lg:px-8">
               <SidebarTrigger variant="ghost" className="-ml-2 size-9 rounded-lg text-muted-foreground" />
               {/* The narrowest phones have room for the mark alone. */}
-              <div className="md:hidden max-[22rem]:[&_a>span]:hidden">
+              <div className={scope ? "hidden" : "md:hidden max-[22rem]:[&_a>span]:hidden"}>
                 <Brand />
               </div>
+              {scope && <div className="min-w-0 max-w-56 shrink overflow-hidden">{scope}</div>}
               <div ref={setPlace} className="hidden min-w-0 flex-1 md:block" />
               <FinderButton />
               <div className="flex shrink-0 items-center gap-1 sm:gap-3">
@@ -118,7 +120,7 @@ function Frame({ sidebar, menu, user, children, width, page }: ShellProps) {
                 {user}
               </div>
             </header>
-            <main key={page ?? pathname} className="page-enter mx-auto w-full max-w-[82rem] flex-1 p-4 pb-16 sm:p-6 lg:px-8">
+            <main key={page ?? pathname} className="page-enter mx-auto w-full flex-1 p-4 pb-16 sm:p-6 lg:px-8">
               <CrumbsPlace value={place}>{children}</CrumbsPlace>
             </main>
           </div>

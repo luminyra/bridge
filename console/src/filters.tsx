@@ -56,18 +56,18 @@ export function FilterField({ id, label, className, children }: { id: string; la
 }
 
 // PickFilter narrows a list to one of a few values, or none.
-export function PickFilter({ label, value, items, onChange }: { label: string; value: string | undefined; items: Option[]; onChange: (value: string | undefined) => void }) {
+export function PickFilter({ label, value, items, onChange, icon }: { icon?: ReactNode; label: string; value: string | undefined; items: Option[]; onChange: (value: string | undefined) => void }) {
   const { t } = useTranslation();
   const id = useId();
   return (
     <FilterField id={id} label={label}>
-      <SelectDropdown id={id} size="sm" className="sm:w-auto sm:max-w-56" value={value ?? anyValue} items={[{ value: anyValue, label: t("filters.anyOf", { name: label }) }, ...items]} onChange={(v) => onChange(v === anyValue ? undefined : v)} />
+      <SelectDropdown id={id} size="sm" className="sm:w-auto sm:max-w-56" value={value ?? anyValue} icon={icon} items={[{ value: anyValue, label: t("filters.anyOf", { name: label }) }, ...items]} onChange={(v) => onChange(v === anyValue ? undefined : v)} />
     </FilterField>
   );
 }
 
 // TextFilter narrows a list to what is typed, once the typing pauses.
-export function TextFilter({ label, value, placeholder, onChange, search, className }: { label: string; value: string | undefined; placeholder?: string; onChange: (value: string | undefined) => void; search?: boolean; className?: string }) {
+export function TextFilter({ icon, label, value, placeholder, onChange, search, className }: { label: string; value: string | undefined; placeholder?: string; onChange: (value: string | undefined) => void; icon?: ReactNode; search?: boolean; className?: string }) {
   const id = useId();
   const [text, setText] = useState(value ?? "");
   const typed = useRef(value ?? "");
@@ -92,10 +92,10 @@ export function TextFilter({ label, value, placeholder, onChange, search, classN
   const props = { id, value: text, placeholder: placeholder ?? label, maxLength: 256, spellCheck: false, autoComplete: "off", onChange: (e: React.ChangeEvent<HTMLInputElement>) => setText(e.target.value), onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && commit(text) };
   return (
     <FilterField id={id} label={label} className={cn(search && "max-sm:min-w-full sm:w-64", className)}>
-      {search ? (
-        <InputGroup className="h-8">
+      {search || icon ? (
+        <InputGroup className={cn("h-8", !search && "sm:w-40")}>
           <InputGroupAddon>
-            <Search />
+            {icon ?? <Search />}
           </InputGroupAddon>
           <InputGroupInput {...props} />
         </InputGroup>

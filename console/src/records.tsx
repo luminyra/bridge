@@ -3,7 +3,7 @@ import { type AnyRouter, Outlet, type ParsedLocation, type RouteComponent, useCh
 import { type ComponentProps, createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 
-import { useHost } from "./lib/host";
+import { FinderContext, useHost } from "./lib/host";
 import { Dialog, DialogContent } from "./ui/dialog";
 
 // A record, such as one payment, opens in a dialog over the list it is in. It
@@ -120,6 +120,7 @@ export function record(Page: Loaded) {
 function RecordDialog({ children }: { children: ReactNode }) {
   const close = useCloseRecord();
   const body = useRef<HTMLDivElement>(null);
+  const searching = !!useContext(FinderContext)?.open;
   const notices = useContext(NoticesContext);
   const router = useRouter();
   // The dialog goes away with its route, so it gives the focus back itself: to
@@ -132,8 +133,11 @@ function RecordDialog({ children }: { children: ReactNode }) {
     [...document.querySelectorAll("a")].find((a) => a.getAttribute("href") === href)?.focus({ preventScroll: true });
   }), [href]);
   return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent initialFocus={body} className="flex max-h-[92svh] flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[min(64rem,calc(100%-3rem))]">
+    // A search opened by shortcut and a record are separate dialog roots.
+    // Only the topmost dialog owns keyboard focus and accessibility while
+    // searching. Keep the record mounted to preserve its form and scroll.
+    <Dialog open={!searching} onOpenChange={(open) => !open && !searching && close()}>
+      <DialogContent keepMounted initialFocus={body} className="flex max-h-[92svh] flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[min(64rem,calc(100%-3rem))]">
         {/* Room for the button that closes it, which nothing scrolls under. */}
         <div className="h-14 shrink-0" />
         <SpotContext value="record">

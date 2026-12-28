@@ -10,7 +10,7 @@ const ends = { text: /[,\s]+/, names: /[,\n]+/ };
 // what is typed, Backspace on an empty field takes the last chip back,
 // and suggestions under the field add a known name with one click. The
 // value is an array, or the list as comma-separated text. show writes a name that stands for something, such as * for all.
-export function TagInput<T extends string | string[]>({ id, value, onChange, placeholder, suggestions = [], mono, disabled, show, "aria-label": label, "aria-invalid": invalid, "aria-describedby": describedBy }: { id?: string; value: T; onChange: (value: T) => void; placeholder?: string; suggestions?: { value: string; label?: string }[]; mono?: boolean; disabled?: boolean; show?: (tag: string) => ReactNode; "aria-label"?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) {
+export function TagInput<T extends string | string[]>({ id, value, onChange, placeholder, suggestions = [], mono, disabled, show, "aria-label": label, "aria-invalid": invalid, "aria-describedby": describedBy }: { id?: string; value: T; onChange: (value: T) => void; placeholder?: string; suggestions?: { value: string; label?: ReactNode }[]; mono?: boolean; disabled?: boolean; show?: (tag: string) => ReactNode; "aria-label"?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) {
   const [draft, setDraft] = useState("");
   const listId = useId();
   const end = typeof value === "string" ? ends.text : ends.names;

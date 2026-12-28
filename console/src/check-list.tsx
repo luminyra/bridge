@@ -3,7 +3,7 @@ import { useId } from "react";
 import { Checkbox } from "./ui/checkbox";
 
 // CheckList picks any of a few options, each with a line of its own.
-export function CheckList({ items, value, onChange }: { items: { value: string; label: string; hint?: string }[]; value: string[]; onChange: (value: string[]) => void }) {
+export function CheckList({ items, value, onChange }: { items: { value: string; label: React.ReactNode; hint?: string }[]; value: string[]; onChange: (value: string[]) => void }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
