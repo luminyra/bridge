@@ -8,7 +8,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- The Parley workspace shows each delegated app’s open room quota and daily usage. Operators can search and filter room history and inspect microphone, camera and screen activity in open rooms. Operators can also link room identities to verified Ward users of the delegated app.
+- The Parley workspace shows each delegated app’s open room quota and daily usage. Operators can search and filter room history and inspect microphone, camera and screen activity in open rooms.
+- A lowercase JSON configuration file selects services in the demo, development proxy and nginx image. Existing environment-based deployments keep working.
+
+### Changed
+
+- The workspace brings alerts and pending items into one queue. App details have their own page with setup filters and per-service actions. The sidebar lists services directly under each group heading, with page links under the active service.
+
+- Deck uses the shared app setup endpoints for Till and can still provision apps on older Till servers.
 
 ## [0.3.0] - 2026-12-28
 
