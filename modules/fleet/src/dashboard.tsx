@@ -1,119 +1,74 @@
-import { stateName, destination, useText } from "./text";
-import { State } from "./state";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
-import { takeProbe } from "@/context/services";
 import { useGo } from "@/hooks/use-go";
+import { history } from "@/router";
 import { useLocation } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Bot, CircleAlert, Cpu, Database, MemoryStick, Plus, RefreshCw, Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { agentPath, type Action, type Agent, type Config, type Fleet, type Info } from "./api";
-import { Editor, type Dialog } from "./editor";
-import { Nodes } from "./nodes";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Bot, ChevronRight, CircleAlert, Database, Plus, RefreshCw, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { agentPath, FleetError, type Action, type Agent, type Config, type Fleet } from "./api";
+import { isAgentStatus, pageSize } from "./agent-page";
 import { Detail } from "./detail";
-import { MiB, stale } from "./resources";
+import { Editor, type Dialog } from "./editor";
+import { State } from "./state";
+import { destination, stateName, useText } from "./text";
+import { useFleetInfo } from "./use-fleet-info";
 
-function Summary({ agents }: { agents: Agent[] }) {
-  const t = useText();
-  const online = agents.filter((a) => a.pid > 0);
-  const samples = online.flatMap((a) => a.samples?.slice(-1) ?? []);
-  const partial = samples.length < online.length || samples.some((s) => stale(s.at, 12000));
-  const boxes = online.filter((a) => a.template);
-  const readings = boxes.flatMap((a) => a.samples?.at(-1)?.container ?? []).filter((s) => !stale(s.at));
-  const missing = readings.length < boxes.length;
-  const cpuPending = readings.some((s) => s.cpu == null);
-  const stats = [
-    { icon: Bot, title: t("在线 Agent", "Agents online"), value: online.length, unit: "/ " + agents.length },
-    { icon: Activity, title: t("执行任务中", "Busy agents"), value: online.filter((a) => a.status === "busy").length, unit: t("个", "") },
-    { icon: Cpu, title: t("进程树 CPU", "Process tree CPU"), value: partial ? "—" : samples.reduce((n, s) => n + s.cpu, 0).toFixed(1), unit: "%" },
-    {
-      icon: MemoryStick,
-      title: t("进程树 RSS", "Process tree RSS"),
-      value: partial ? "—" : (samples.reduce((n, s) => n + s.rss, 0) / MiB).toFixed(1),
-      unit: "MiB",
-    },
-  ];
-  if (boxes.length)
-    stats.push(
-      {
-        icon: Cpu,
-        title: t("容器 CPU", "Container CPU"),
-        value: missing || cpuPending ? "—" : readings.reduce((n, s) => n + (s.cpu ?? 0), 0).toFixed(1),
-        unit: "%",
-      },
-      {
-        icon: MemoryStick,
-        title: t("容器工作集", "Container working set"),
-        value: missing ? "—" : (readings.reduce((n, s) => n + s.memory, 0) / MiB).toFixed(1),
-        unit: "MiB",
-      },
-    );
-  return (
-    <section aria-label={t("概览", "Overview")} className="rounded-xl border bg-card py-4">
-      <div className={"grid grid-cols-2 gap-y-4 md:divide-x " + (boxes.length ? "md:grid-cols-6" : "md:grid-cols-4")}>
-        {stats.map(({ icon: Icon, title, value, unit }) => (
-          <div key={title} className="min-w-0 px-3 max-md:even:border-l xl:px-5">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Icon size={16} />
-              {title}
-            </div>
-            <div className="mt-1 text-xl font-semibold tabular-nums wrap-anywhere xl:text-2xl">
-              {value} <span className="text-sm font-normal text-muted-foreground">{unit}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-      {(missing || cpuPending) && (
-        <p role="status" className="mt-3 border-t px-4 pt-3 text-xs text-muted-foreground">
-          {missing ? t(`容器采样不完整（${readings.length}/${boxes.length}），暂不显示容器合计。`, `Container samples incomplete (${readings.length}/${boxes.length}). Totals unavailable.`) : t("正在等待下一次采样计算容器 CPU。", "Waiting for another sample to calculate container CPU usage.")}
-        </p>
-      )}
-    </section>
-  );
+type Directory = { q: string; status: string; page: number };
+function address({ q, status, page }: Directory, agent = "", tab = "") {
+  const params = new URLSearchParams();
+  if (agent) params.set("agent", agent);
+  if (agent && tab) params.set("tab", tab);
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  if (page > 0) params.set("page", String(page + 1));
+  return "/fleet/agents" + (params.size ? "?" + params : "");
 }
 
 export function Dashboard({ fleet }: { fleet: Fleet }) {
   const t = useText();
   const go = useGo();
-  const deck = useQueryClient();
-  const requested = useLocation({ select: (l) => new URLSearchParams(l.searchStr).get("agent") });
-  const [first, setFirst] = useState("");
-  const select = (id: string) => go(id ? "/fleet?agent=" + encodeURIComponent(id) : "/fleet");
-  const [search, setSearch] = useState("");
-  const [modal, setModal] = useState<Dialog>();
-  const info = useQuery(
-    { queryKey: ["info"], queryFn: ({ signal }) => takeProbe<Info>(deck, "fleet", "/api/info") ?? fleet.request<Info>("info", "GET", undefined, signal), refetchInterval: 5000 },
-    fleet.client,
-  );
-  const list = useQuery(fleet.agents(), fleet.client);
-  const agents = list.data ?? [];
-  const filtered = agents.filter((a) =>
-    [a.id, a.model, a.name, a.workspace, stateName(t, a.status), destination(t, a.node), a.assignedNode ?? "", a.template ?? "", a.sandboxId ?? ""].some(
-      (s) => s.toLowerCase().includes(search.trim().toLowerCase()),
-    ),
-  );
-  const selected = requested
-    ? agents.find((a) => a.id === requested)
-    : filtered.find((a) => a.id === first) ?? filtered[0];
-  // Keep the selection stable when another operator adds or renames an agent.
+  const searchStr = useLocation({ select: (l) => l.searchStr });
+  const params = new URLSearchParams(searchStr);
+  const requested = params.get("agent") || "";
+  const query = params.get("q") || "";
+  const status = params.get("status") || "";
+  const index = Number(params.get("page"));
+  const page = Number.isSafeInteger(index) && Number.isSafeInteger(index * pageSize) && index > 0 ? index - 1 : 0;
+  const directory = { q: query, status, page };
+  const tab = params.get("tab") || "";
+  const [draft, setDraft] = useState(query);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
-    if (!first && !requested && selected) setFirst(selected.id);
-  }, [first, requested, selected]);
+    setDraft(query);
+    return () => clearTimeout(timer.current);
+  }, [searchStr, query]);
+  function search(value: string) {
+    setDraft(value);
+    clearTimeout(timer.current);
+    if (value.trim() !== query) timer.current = setTimeout(() => history.replace(address({ ...directory, q: value.trim(), page: 0 })), 200);
+  }
+  const [modal, setModal] = useState<Dialog>();
+  const info = useFleetInfo(fleet);
+  const list = useQuery({ ...fleet.agents(query, page * pageSize, pageSize, 2500, status), enabled: !requested }, fleet.client);
+  const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
+  const reading = query !== draft.trim() || list.isPlaceholderData;
+  useEffect(() => {
+    if (!requested && list.isSuccess && !reading && page >= pages) history.replace(address({ q: query, status, page: pages - 1 }));
+  }, [requested, list.isSuccess, reading, page, pages, status, query]);
   const current = useQuery(
     {
-      queryKey: ["agent", selected?.id],
-      enabled: !!selected,
+      queryKey: ["agent", requested],
+      enabled: !!requested,
       refetchInterval: 2000,
-      queryFn: ({ signal }) => fleet.request<Agent>(agentPath(selected!.id), "GET", undefined, signal),
+      queryFn: ({ signal }) => fleet.request<Agent>(agentPath(requested), "GET", undefined, signal),
     },
     fleet.client,
   );
+  const missing = current.error instanceof FleetError && current.error.status === 404;
   const change = useMutation(
     {
-      mutationFn: async (run: () => Promise<unknown>) => {
-        await run();
-      },
+      mutationFn: async (run: () => Promise<void>) => run(),
       onSuccess: async () => {
         await fleet.refresh();
         setModal(undefined);
@@ -125,10 +80,10 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
     change.reset();
     setModal(dialog);
   }
-  function act(a: Agent, action: Action, text?: string, done?: () => void) {
-    if (action === "stop" || action === "restart" || action === "delete") return open({ action, agent: a });
+  function act(agent: Agent, action: Action, text?: string, done?: () => void) {
+    if (action === "stop" || action === "restart" || action === "delete") return open({ action, agent });
     change.mutate(async () => {
-      await fleet.request(agentPath(a.id) + "/" + action, "POST", text ? { text } : undefined);
+      await fleet.request(agentPath(agent.id) + "/" + action, "POST", text ? { text } : undefined);
       done?.();
     });
   }
@@ -138,43 +93,62 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
       const path = create ? "agents" : agentPath(dialog.agent.id);
       if (!body) {
         await fleet.request(path + (dialog.action === "delete" ? "" : "/" + dialog.action), dialog.action === "delete" ? "DELETE" : "POST");
-        if (dialog.action === "delete") select(agents.find((a) => a.id !== dialog.agent.id)?.id ?? "");
-        return;
+        if (dialog.action === "delete") go(address(directory));
+      } else {
+        const saved = await fleet.request<Agent>(path, create ? "POST" : "PUT", body);
+        if (create) go(address({ q: "", status: "", page: 0 }, saved.id));
       }
-      const saved = await fleet.request<Agent>(path, create ? "POST" : "PUT", body);
-      setSearch("");
-      select(saved.id);
     });
   }
-  const error = list.error ?? info.error ?? current.error ?? (!modal ? change.error : null);
-  const busy = change.isPending;
+  const error = info.error ?? (requested ? (missing ? null : current.error) : list.error) ?? (!modal ? change.error : null);
+  const noAgents = !requested && !query && !status && list.isSuccess && !list.data.summary.total;
+  const options = ["", "busy", "failed", "stopped", ...(isAgentStatus(status) && !["busy", "failed", "stopped"].includes(status) ? [status] : [])];
   return (
-    <div className="grid min-w-0 gap-5">
-      <div className="flex items-center gap-2">
-        <div className="mr-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-          <h1 className="text-xl font-semibold sm:text-2xl">{t("Agent 管理", "Manage agents")}</h1>
+    <div className="grid min-w-0 gap-4">
+      {requested && (
+        <a href={"#" + address(directory)} className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-brand-ink hover:underline">
+          <ArrowLeft className="size-4" />
+          {t("返回 Agent 目录", "Back to agent directory")}
+        </a>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            {requested ? (current.data?.name ?? t("Agent 详情", "Agent details")) : t("Agent 目录", "Agent directory")}
+          </h1>
+          {requested ? (
+            <span className="break-all font-mono text-xs text-muted-foreground">{requested}</span>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("选择 Agent，查看运行信息、最近事件和资源采样。", "Select an agent to inspect its runtime, recent events and resource samples.")}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           {info.data?.storage && (
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Database size={14} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Database size={14} />
               {t("调度存储", "Scheduler storage")} · {info.data.storage === "postgres" ? "PostgreSQL" : t("内存", "In memory")}
             </span>
           )}
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t("刷新数据", "Refresh data")}
+            onClick={() => {
+              if (!change.isPending) change.reset();
+              void fleet.refresh();
+            }}
+          >
+            <RefreshCw />
+          </Button>
+          {!requested && (
+            <Button disabled={change.isPending || !info.data || !!info.error} onClick={() => open({ action: "create" })}>
+              <Plus />
+              {t("新建 Agent", "New agent")}
+            </Button>
+          )}
         </div>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t("刷新数据", "Refresh data")}
-          onClick={() => {
-            if (!busy) change.reset();
-            void fleet.refresh();
-          }}
-        >
-          <RefreshCw />
-        </Button>
-        <Button disabled={busy || !info.data} onClick={() => open({ action: "create" })}>
-          <Plus />
-          {t("新建 Agent", "New agent")}
-        </Button>
       </div>
       {error && (
         <p role="alert" className="flex items-center gap-2 wrap-anywhere text-destructive">
@@ -182,77 +156,115 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
           {error.message}
         </p>
       )}
-      {list.data && <Summary agents={agents} />}
-      {!!info.data?.nodes?.length && <Nodes nodes={info.data.nodes} />}
-      {list.isPending && <p role="status">{t("正在读取 Agent…", "Loading agents…")}</p>}
-      {list.data && !agents.length && (
-        <section className="grid justify-items-center gap-3 rounded-xl border bg-card px-4 py-20 text-center">
-          <Bot className="size-10 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">{t("还没有 Agent", "No agents yet")}</h2>
-          <p className="text-muted-foreground">{t("新建 Agent，选择模型和工作目录。启动后即可发送任务并查看资源占用。", "Create an agent with a model and a workspace. Start it to send tasks and view resource usage.")}</p>
-        </section>
-      )}
-      {!!agents.length && (
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(260px,27%)_minmax(0,1fr)]">
-          <section aria-label={t("Agent 列表", "Agent list")} className="min-w-0 rounded-xl border bg-card">
-            <div className="relative border-b p-3">
-              <Search className="absolute top-6 left-6 size-4 text-muted-foreground" />
-              <Input
-                type="search"
-                className="pl-9"
-                aria-label={t("搜索 Agent", "Search agents")}
-                placeholder={t("搜索名称、模型、节点或模板…", "Search by name, model, worker or template…")}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="grid max-h-52 gap-1 overflow-y-auto p-2 lg:max-h-[65dvh]">
-              {filtered.map((a) => (
-                <button
-                  type="button"
-                  key={a.id}
-                  aria-pressed={a.id === selected?.id}
-                  className="min-w-0 rounded-lg border border-transparent p-3 text-left hover:bg-muted aria-pressed:border-primary/25 aria-pressed:bg-primary/5"
-                  onClick={() => {
-                    select(a.id);
-                    if (!busy) change.reset();
-                  }}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <strong className="truncate font-medium">{a.name}</strong>
-                    <State agent={a} />
-                  </span>
-                  <span className="mt-1 block truncate text-xs text-muted-foreground">
-                    {a.model} · {destination(t, a.assignedNode || a.node)}
-                    {a.template && " · " + a.template}
-                  </span>
-                </button>
-              ))}
-              {!filtered.length && <p className="p-4 text-muted-foreground">{t("没有匹配的 Agent", "No matching agents")}</p>}
-            </div>
-          </section>
-          {requested && !selected && (
-            <p role="status">{t("当前列表中找不到此 Agent，请重新选择。", "Agent not found in this list. Choose another agent.")}</p>
-          )}
-          {current.data && (
+      {requested ? (
+        <>
+          {missing && <p role="status">{t("未找到此 Agent，请返回目录重新选择。", "Agent not found. Return to the directory to choose another agent.")}</p>}
+          {current.isLoading && <p role="status">{t("正在读取详情…", "Loading details…")}</p>}
+          {current.data && !current.error && (
             <Detail
               key={current.data.id}
               fleet={fleet}
               agent={current.data}
-              pending={busy || !info.data}
+              tab={tab}
+              tabHref={(v) => "#" + address(directory, requested, v)}
+              pending={change.isPending || !info.data || !!info.error}
               act={act}
               edit={() => open({ action: "edit", agent: current.data! })}
             />
           )}
-          {current.isLoading && <p role="status">{t("正在读取详情…", "Loading details…")}</p>}
-        </div>
+        </>
+      ) : (
+        <section aria-label={t("Agent 列表", "Agent list")} className="min-w-0 rounded-xl border bg-card">
+          <div className="flex flex-wrap items-center gap-3 border-b p-3 sm:p-4">
+            <div className="relative min-w-0 basis-full sm:max-w-84">
+              <Search className="absolute start-3 top-2.5 size-4 text-muted-foreground" />
+              <Input
+                className="ps-9"
+                type="search"
+                aria-label={t("搜索 Agent", "Search agents")}
+                placeholder={t("搜索名称、模型、节点或模板…", "Search name, model, worker or template…")}
+                value={draft}
+                onChange={(ev) => search(ev.target.value)}
+              />
+            </div>
+            <div role="group" aria-label={t("运行状态", "Runtime state")} className="flex flex-wrap gap-1">
+              {options.map((v) => (
+                <a
+                  key={v}
+                  aria-current={v === status || undefined}
+                  className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted aria-[current=true]:bg-brand-wash aria-[current=true]:text-brand-ink"
+                  href={"#" + address({ q: draft.trim(), status: v, page: 0 })}
+                >
+                  {isAgentStatus(v) ? stateName(t, v) : t("全部", "All")}
+                </a>
+              ))}
+            </div>
+          </div>
+          {(list.isPending || reading) && !list.error && (
+            <p role="status" className="p-4 text-sm text-muted-foreground">
+              {t("正在读取 Agent…", "Loading agents…")}
+            </p>
+          )}
+          {noAgents && (
+            <div className="grid justify-items-center gap-2 p-12 text-center">
+              <Bot className="size-8 text-muted-foreground" />
+              <h2 className="font-semibold">{t("还没有 Agent", "No agents yet")}</h2>
+              <p className="text-sm text-muted-foreground">{t("新建 Agent，选择模型和工作目录。", "Create an agent with a model and workspace.")}</p>
+            </div>
+          )}
+          {list.data && !list.error && !reading && !noAgents && (
+            <>
+              {!list.data.items.length && <p className="p-4 text-muted-foreground">{t("没有匹配的 Agent", "No matching agents")}</p>}
+              <ul className="divide-y">
+                {list.data.items.map((a) => (
+                  <li key={a.id}>
+                    <a href={"#" + address(directory, a.id)} className="flex min-w-0 items-center gap-3 px-4 py-3 hover:bg-muted/60 focus-visible:outline-ring">
+                      <span className="min-w-0 flex-1">
+                        <strong className="block truncate text-sm font-medium">{a.name}</strong>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {a.id} · {a.model} · {destination(t, a.assignedNode || a.node)}
+                          {a.template && " · " + a.template}
+                        </span>
+                      </span>
+                      <State agent={a} />
+                      <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {list.data && !list.error && !noAgents && (
+            <nav aria-label={t("Agent 列表分页", "Agent list pagination")} className="flex flex-wrap items-center justify-between gap-1 border-t p-2 text-xs">
+              <Button variant="ghost" size="sm" disabled={!page || reading} onClick={() => go(address({ ...directory, page: page - 1 }))}>
+                {t("上一页", "Previous")}
+              </Button>
+              <span aria-live="polite" className="tabular-nums text-muted-foreground">
+                {reading
+                  ? "…"
+                  : t(
+                      "第 " + (page + 1) + "/" + pages + " 页 · " + list.data.total + " 项",
+                      "Page " + (page + 1) + "/" + pages + " · " + list.data.total + " items",
+                    )}
+              </span>
+              <Button variant="ghost" size="sm" disabled={page + 1 >= pages || reading} onClick={() => go(address({ ...directory, page: page + 1 }))}>
+                {t("下一页", "Next")}
+              </Button>
+            </nav>
+          )}
+          {list.data?.legacy && (
+            <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+              {t("当前 Fleet 版本使用本地分页。升级服务可启用服务端搜索。", "This Fleet version uses local pagination. Upgrade Fleet for server-side search.")}
+            </p>
+          )}
+        </section>
       )}
       {modal && info.data && (
         <Editor
           modal={modal}
           berth={!!fleet.berth}
           info={info.data}
-          waiting={busy}
+          waiting={change.isPending}
           error={change.error?.message}
           close={() => open()}
           submit={(body) => save(modal, body)}

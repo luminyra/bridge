@@ -1,3 +1,4 @@
+import { fixtureBrandArt } from "../../../test/brand-art.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright";
@@ -9,7 +10,7 @@ import { build, preview } from "vite";
 test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) => {
   const outDir = await mkdtemp(path.join(tmpdir(), "deck-fleet-"));
   const configFile = path.resolve(import.meta.dirname, "../../../look/vite.config.ts");
-  const options = { configFile, logLevel: "error", build: { outDir, emptyOutDir: true, reportCompressedSize: false } };
+  const options = { configFile, plugins: [fixtureBrandArt()], logLevel: "error", build: { outDir, emptyOutDir: true, reportCompressedSize: false } };
   let server;
   t.after(async () => {
     await server?.close();
@@ -80,12 +81,20 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     }
     return route.fulfill({ status: 204 });
   });
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/#/fleet`);
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/#/fleet/agents`);
+  const tab = (name) => page.getByRole("navigation", { name: "Agent 详情页面" }).getByRole("link", { name, exact: true }).click();
   const click = (name) => page.getByRole("button", { name, exact: true }).click();
+  const field = (label) => page.getByRole("combobox", { name: label, exact: true });
+  const option = (name) => page.getByRole("option", { name, exact: typeof name === "string" });
+  const choose = async (field, name) => {
+    await field.click();
+    await option(name).click();
+    await page.getByRole("listbox").waitFor({ state: "hidden" });
+  };
   await page.getByText("调度存储 · 内存").waitFor();
   await click("新建 Agent");
   await page.getByLabel("名称").fill("测试实例");
-  await page.locator("select[name=model]").selectOption("model-b");
+  await choose(field("模型"), "model-b");
   await click("保存");
   const machine = "machine_0190a1b2-0000-7000-8000-0000000000a1";
   await click("插件与工具");
@@ -100,6 +109,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
   await page.getByLabel("名称").fill("审阅");
   await click("保存");
   await click("启动");
+  await tab("最近事件");
   await page.getByLabel("任务内容").fill("test");
   await click("发送任务");
   await click("取消任务");
@@ -108,6 +118,8 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
   await page.getByText("审批通过 · 已返回工具结果", { exact: true }).waitFor();
   await click("全部事件");
   await page.getByText("Read", { exact: true }).waitFor();
+  await tab("资源采样");
+  await page.getByRole("region", { name: "Agent 进程树" }).getByRole("img").first().waitFor();
   assert.equal(await page.getByRole("region", { name: "Agent 进程树" }).getByRole("img").count(), 2);
   async function capture(path) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -117,6 +129,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
   await page.setViewportSize({ width: 375, height: 800 });
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true);
   await t.test("Berth switches and approvals affect only the selected machine ID", async () => {
+    await tab("运行信息");
     const writes = [];
     const install = {
       id: "one",
@@ -238,43 +251,50 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     ];
     info.templates = ["local-template"];
     await click("刷新数据");
-    await page.getByText("远程节点", { exact: false }).first().waitFor();
-    await page.getByText("离线", { exact: true }).waitFor();
+    await page.getByText("调度存储 · PostgreSQL").waitFor();
     await click("新建 Agent");
-    const node = page.locator("select[name=node]");
-    const model = page.locator("select[name=model]");
-    const template = page.locator("select[name=template]");
+    const node = field("执行节点");
+    const model = field("模型");
+    const template = field("执行环境");
     const workspace = page.locator("input[name=workspace]");
-    assert.equal(await template.locator('option[value="local-template"]').count(), 1);
-    assert(await node.locator('option[value="worker-c"]').isDisabled());
+    await template.click();
+    await option("Atoll 沙箱 · local-template").waitFor();
+    await page.keyboard.press("Escape");
+    await node.click();
+    assert(await option(/^worker-c/).isDisabled());
+    await page.keyboard.press("Escape");
     await workspace.fill("/work/project-A");
-    await template.selectOption("local-template");
-    await template.selectOption("");
+    await choose(template, "Atoll 沙箱 · local-template");
+    await choose(template, "只读工作目录");
     assert.equal(await workspace.inputValue(), "/work/project-A");
-    await node.selectOption("worker-a");
-    assert.equal(await model.inputValue(), "model-b");
+    await choose(node, /^worker-a/);
+    assert.match(await model.innerText(), /model-b/);
     assert.equal(await workspace.inputValue(), ".");
     await workspace.fill("example");
-    await template.selectOption("python");
-    await template.selectOption("");
-    await node.selectOption("");
+    await choose(template, "Atoll 沙箱 · python");
+    await choose(template, "只读工作目录");
+    await choose(node, "本机");
     assert.equal(await workspace.inputValue(), "/work/project-A");
-    await node.selectOption("worker-a");
+    await choose(node, /^worker-a/);
     assert.equal(await workspace.inputValue(), "example");
     await page.getByLabel("名称").fill("远程测试");
     await click("保存");
     await click("编辑");
     assert.deepEqual(JSON.parse(actions.at(-1)[2]), { name: "远程测试", workspace: "example", model: "model-b", node: "worker-a" });
-    assert.equal(await node.inputValue(), "worker-a");
+    assert.match(await node.innerText(), /worker-a/);
     assert.equal(await workspace.inputValue(), "example");
-    await node.selectOption("auto");
-    assert.equal(await template.locator('option[value="go"]').count(), 0);
-    await template.selectOption("python");
+    await choose(node, /^自动调度/);
+    await template.click();
+    await option("Atoll 沙箱 · python").waitFor();
+    assert.equal(await option("Atoll 沙箱 · go").count(), 0);
+    await option("Atoll 沙箱 · python").click();
+    await page.getByRole("listbox").waitFor({ state: "hidden" });
     assert.equal(await workspace.count(), 0);
-    await model.selectOption("model-a");
+    await choose(model, "model-a");
     assert(await page.getByRole("button", { name: "保存" }).isDisabled());
-    await model.selectOption("model-b");
+    await choose(model, "model-b");
     await click("保存");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
     await page.getByText("Atoll 沙箱 · python", { exact: true }).waitFor();
     assert.deepEqual(JSON.parse(actions.at(-1)[2]), {
       name: "远程测试",
@@ -284,22 +304,28 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
       template: "python",
     });
     await click("启动");
+    await tab("最近事件");
     await click("全部事件");
     await page.getByText("已创建沙箱").waitFor();
-    await page.getByText("sandbox-123", { exact: true }).waitFor();
     await page.getByText("节点 · worker-a", { exact: true }).waitFor();
+    await tab("资源采样");
     await page.getByText("调度存储 · PostgreSQL").waitFor();
     const box = page.getByRole("region", { name: "Atoll 工作容器" });
-    const summary = page.getByRole("region", { name: "概览" });
+    const summary = page.getByRole("region", { name: "资源汇总" });
+    const assertTotals = async (...texts) => {
+      const href = page.url();
+      await page.goto(href.split("#")[0] + "#/fleet");
+      for (const text of texts) await summary.getByText(text).first().waitFor();
+      await page.goto(href);
+      await box.waitFor();
+    };
     await box.getByText("上限 2 核").waitFor();
     await box.getByText("上限 512.0 MiB").waitFor();
     await box.getByText("1.5 KiB").waitFor();
     await box.getByText("5.0 MiB").waitFor();
     assert.equal(await box.getByRole("img").count(), 2);
     assert.equal(await page.getByRole("region", { name: "Agent 进程树" }).getByRole("img").count(), 2);
-    await summary.getByText("34.5 %").waitFor();
-    await summary.getByText("124.0 MiB").waitFor();
-    await summary.getByText("12.0 MiB").waitFor();
+    await assertTotals("34.5%", "124.0 MiB", "12.0 MiB");
     assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true);
     if (process.env.FLEET_REMOTE_SCREENSHOT) {
       await page.setViewportSize({ width: 1380, height: 960 });
@@ -309,21 +335,22 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     last.container.cpu = null;
     await click("刷新数据");
     await box.getByText(/CPU 待计算/).waitFor();
-    await summary.getByText("— %").waitFor();
-    await summary.getByText("124.0 MiB").waitFor();
+    await assertTotals("—", "124.0 MiB");
     for (const s of agent.samples) s.container.at = new Date(Date.parse(s.container.at) - 30000).toISOString();
     await click("刷新数据");
     await box.getByText(/采样已过期/).waitFor();
-    await summary.getByText("— MiB").waitFor();
+    await assertTotals("—");
     delete last.container;
     await click("刷新数据");
     await box.getByText(/暂无容器采样/).waitFor();
-    await summary.getByText(/容器采样不完整/).waitFor();
+    await assertTotals(/容器采样不完整/);
     for (const s of agent.samples) delete s.container;
     await click("刷新数据");
     await box.getByText(/等待 Atoll 返回容器指标/).waitFor();
     assert.equal(await box.getByRole("img").count(), 0);
-    await summary.getByText("12.0 MiB").waitFor();
+    await assertTotals("12.0 MiB");
+    await tab("运行信息");
+    assert.equal(await page.getByRole("link", { name: "查看所在节点" }).getAttribute("href"), "#/fleet/nodes?node=worker-a");
     assert.equal(await page.getByRole("link", { name: "查看执行器" }).getAttribute("href"), "#/crew?node=worker-a");
     assert.equal(await page.getByRole("link", { name: "查看沙箱租约" }).getAttribute("href"), "#/atoll?lease=sandbox-123");
     await page.getByRole("link", { name: "查看容器指标" }).click();
@@ -349,14 +376,17 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
       const base = new URL(page.url()).origin;
       en.setDefaultTimeout(15_000);
       await en.goto(base + "/#/fleet?agent=missing");
-      await en.getByRole("heading", { name: "Manage agents" }).waitFor();
-      await en.getByText(/Agent not found in this list/).waitFor();
+      await en.getByRole("heading", { name: "Agent details" }).waitFor();
+      await en.getByText(/Agent not found/).waitFor();
       assert.equal(await en.locator("article").count(), 0);
-      await en.getByRole("region", { name: "Agent list" }).getByRole("button").first().click();
-      await en.waitForURL((url) => url.hash.startsWith("#/fleet?agent=") && !url.hash.endsWith("missing"));
+      await en.getByRole("link", { name: "Back to agent directory" }).click();
+      await en.getByRole("region", { name: "Agent list" }).getByRole("link", { name: /代码审阅/ }).click();
+      await en.waitForURL((url) => url.hash.startsWith("#/fleet/agents?agent=") && !url.hash.endsWith("missing"));
       await en.reload();
       await en.getByRole("button", { name: "Plugins and tools" }).waitFor();
+      await en.getByRole("link", {name:"Resource samples", exact:true}).click();
       await en.getByRole("region", { name: "Agent process tree" }).waitFor();
+      await en.getByRole("link", {name:"Runtime",exact:true}).click();
       await en.getByRole("link", { name: "View lease" }).click();
       await en.waitForURL((url) => url.hash.startsWith("#/atoll?lease="));
       const lease = en.url().split("?lease=")[1];
@@ -366,6 +396,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
       await en.getByRole("heading", { name: "Resource usage" }).waitFor();
       assert.equal(await en.getByRole("link", { name: "View lease" }).getAttribute("href"), "#/atoll?lease=" + lease);
       await en.goto(base + "/#/fleet?agent=review");
+      await en.getByRole("link", { name:"Back to agent directory" }).click();
       await en.getByRole("button", { name: "New agent" }).click();
       await en.getByLabel("Name", { exact: true }).waitFor();
       assert.equal(await en.evaluate(() => document.body.scrollWidth <= innerWidth), true);

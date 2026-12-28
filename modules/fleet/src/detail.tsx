@@ -62,9 +62,15 @@ function Events({ events }: { events: Entry[] }) {
             </time>
           </div>
           {e.type === "node.assigned" && e.assignedNode && e.assignedNode !== e.text && (
-            <span className="wrap-anywhere">{t("节点", "Worker")} · {e.assignedNode}</span>
+            <span className="wrap-anywhere">
+              {t("节点", "Worker")} · {e.assignedNode}
+            </span>
           )}
-          {e.sandboxId && e.sandboxId !== e.text && <span className="wrap-anywhere">{t("沙箱", "Sandbox")} · {e.sandboxId}</span>}
+          {e.sandboxId && e.sandboxId !== e.text && (
+            <span className="wrap-anywhere">
+              {t("沙箱", "Sandbox")} · {e.sandboxId}
+            </span>
+          )}
           {e.text && <p className="whitespace-pre-wrap wrap-anywhere">{e.text}</p>}
         </li>
       ))}
@@ -77,11 +83,13 @@ type Props = {
   fleet: Fleet;
   agent: Agent;
   pending: boolean;
+  tab: string;
+  tabHref: (value: string) => string;
   edit: () => void;
   act: (a: Agent, action: Action, text?: string, done?: () => void) => void;
 };
 
-export function Detail({ fleet, agent: a, pending, edit, act }: Props) {
+export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Props) {
   const t = useText();
   const [text, setText] = useState("");
   const [all, setAll] = useState(false);
@@ -92,13 +100,14 @@ export function Detail({ fleet, agent: a, pending, edit, act }: Props) {
   const services = useServices();
   const visible = (name: string) => services.some((s) => s.name === name && (s.standing === "open" || s.standing === "apart"));
   const worker = a.assignedNode || (a.node !== "auto" && a.node !== "local" ? a.node : undefined);
+  const selected = tab === "events" || tab === "resources" ? tab : "";
   const link = "text-sm font-medium text-brand-ink underline-offset-4 hover:underline";
   return (
     <article className="grid min-w-0 gap-4">
-      <section className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:p-5">
+      <div className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <h2 className="text-lg font-semibold wrap-anywhere">{a.name}</h2>
+            <span className="text-sm text-muted-foreground">{t("当前状态", "Current state")}</span>
             <State agent={a} />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -123,12 +132,7 @@ export function Detail({ fleet, agent: a, pending, edit, act }: Props) {
                   <RotateCw />
                   {t("重启", "Restart")}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={pending || a.status === "stopping" || !a.pid}
-                  onClick={() => act(a, "stop")}
-                >
+                <Button size="sm" variant="destructive" disabled={pending || a.status === "stopping" || !a.pid} onClick={() => act(a, "stop")}>
                   <Square />
                   {t("停止", "Stop")}
                 </Button>
@@ -136,104 +140,158 @@ export function Detail({ fleet, agent: a, pending, edit, act }: Props) {
             )}
           </div>
         </div>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 wrap-anywhere [&_dt]:text-muted-foreground">
-          <dt>Agent ID</dt>
-          <dd className="select-all font-mono text-xs">{a.id}</dd>
-          <dt>{t("模型", "Model")}</dt>
-          <dd>{a.model}</dd>
-          <dt>{t("调度目标", "Placement")}</dt>
-          <dd>{destination(t, a.node)}</dd>
-          {a.node && a.assignedNode && (
-            <>
-              <dt>{offline ? t("上次执行节点", "Last worker") : t("执行节点", "Worker")}</dt>
-              <dd>{a.assignedNode}</dd>
-            </>
-          )}
-          <dt>{t("执行环境", "Environment")}</dt>
-          <dd>{a.template ? t("Atoll 沙箱 · ", "Atoll sandbox · ") + a.template : t("只读工作目录", "Read-only workspace")}</dd>
-          {a.sandboxId && (
-            <>
-              <dt>{offline ? t("上次沙箱 ID", "Last sandbox ID") : t("沙箱 ID", "Sandbox ID")}</dt>
-              <dd>{a.sandboxId}</dd>
-            </>
-          )}
-          <dt>{a.node && !a.template ? t("节点相对路径", "Worker-relative path") : t("工作目录", "Workspace")}</dt>
-          <dd>{a.workspace}</dd>
-          {a.pid > 0 && (
-            <>
-              <dt>{t("进程", "Process")}</dt>
-              <dd>
-                PID {a.pid}
-                {a.startedAt && t(" · 启动于 ", " · Started at ") + new Date(a.startedAt).toLocaleString(document.documentElement.lang, { hour12: false })}
-              </dd>
-            </>
-          )}
-          {a.session && a.session !== a.sandboxId && (
-            <>
-              <dt>{t("会话", "Session")}</dt>
-              <dd>{a.session}</dd>
-            </>
-          )}
-        </dl>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 empty:hidden">
-          {a.model.startsWith("weir/") && visible("weir") && (
-            <a href={"#/weir/routes?lookup=" + encodeURIComponent(a.model.slice(5))} className={link}>{t("查找模型路由", "Find model route")}</a>
-          )}
-          {worker && visible("crew") && (
-            <a href={"#/crew?node=" + encodeURIComponent(worker)} className={link}>{t("查看执行器", "View worker")}</a>
-          )}
-          {a.sandboxId && visible("atoll") && (
-            <a href={"#/atoll?lease=" + encodeURIComponent(a.sandboxId)} className={link}>{t("查看沙箱租约", "View lease")}</a>
-          )}
-          {a.sandboxId && !offline && visible("isle") && (
-            <a href={"#/isle?lease=" + encodeURIComponent(a.sandboxId)} className={link}>{t("查看容器指标", "View container metrics")}</a>
-          )}
-        </div>
-      </section>
-      <Resources agent={a} offline={offline} />
-      {fleet.berth && visible("berth") && <Plugins machine={a.berthMachineId} berth={fleet.berth} signedIn={fleet.berthSignedIn()} />}
-      <section className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
-        <div className="flex items-center gap-1">
-          <Button variant={!all ? "secondary" : "quiet"} size="sm" aria-pressed={!all} onClick={() => setAll(false)}>
-            {t("任务对话", "Conversation")}
-          </Button>
-          <Button variant={all ? "secondary" : "quiet"} size="sm" aria-pressed={all} onClick={() => setAll(true)}>
-            {t("全部事件", "All events")}
-          </Button>
-          <span className="ml-auto text-xs text-muted-foreground">{t("最新在前", "Newest first")}</span>
-        </div>
-        {!all && active && (
-          <form
-            className="mt-4 flex flex-wrap items-end justify-end gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (text.trim() && !busy && !pending) act(a, "prompt", text.trim(), () => setText(""));
-            }}
+      </div>
+      <nav aria-label={t("Agent 详情页面", "Agent detail pages")} className="flex flex-wrap gap-x-4 gap-y-1 border-b">
+        {[
+          ["", t("运行信息", "Runtime")],
+          ["events", t("最近事件", "Recent events")],
+          ["resources", t("资源采样", "Resource samples")],
+        ].map(([key, label]) => (
+          <a
+            key={key}
+            href={tabHref(key)}
+            aria-current={selected === key ? "page" : undefined}
+            className="border-b-2 border-transparent py-2 text-sm font-medium text-muted-foreground hover:text-foreground aria-[current=page]:border-brand-ink aria-[current=page]:text-brand-ink"
           >
-            <Textarea
-              className="max-h-50 flex-[1_1_250px]"
-              aria-label={t("任务内容", "Task")}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={busy ? t("正在执行任务…", "Running task…") : t("输入任务内容…", "Describe a task…")}
-              disabled={pending}
-            />
-            {!busy && (
-              <Button type="submit" disabled={!text.trim() || pending}>
-                <Send />
-                {t("发送任务", "Send task")}
-              </Button>
-            )}
-          </form>
-        )}
-        {busy && (
-          <Button className="mt-3" variant="destructive" disabled={pending} onClick={() => act(a, "abort")}>
-            <CircleStop />
-            {t("取消任务", "Cancel task")}
-          </Button>
-        )}
-        <Events events={all ? events : events.filter((e) => /message|failed|error|aborted|run.completed|^(approval|berth)\./.test(e.type))} />
-      </section>
+            {label}
+          </a>
+        ))}
+      </nav>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <a className={link} href={"#/fleet/tasks?agent=" + encodeURIComponent(a.id)}>{t("查看此 Agent 的任务历史", "Task history for this agent")}</a>
+        <a className={link} href={"#/fleet/audit?agent=" + encodeURIComponent(a.id)}>{t("查看此 Agent 的操作审计", "Audit log for this agent")}</a>
+      </div>
+      {selected === "" && (
+        <>
+          <section aria-label={t("运行信息", "Runtime")} className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:p-5">
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 wrap-anywhere sm:grid-cols-2 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:font-medium">
+              <div>
+                <dt>Agent ID</dt>
+                <dd className="select-all font-mono">{a.id}</dd>
+              </div>
+              <div>
+                <dt>{t("模型", "Model")}</dt>
+                <dd>{a.model}</dd>
+              </div>
+              <div>
+                <dt>{t("调度目标", "Placement")}</dt>
+                <dd>{destination(t, a.node)}</dd>
+              </div>
+              {a.node && a.assignedNode && (
+                <div>
+                  <dt>{offline ? t("上次执行节点", "Last worker") : t("执行节点", "Worker")}</dt>
+                  <dd>{a.assignedNode}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{t("执行环境", "Environment")}</dt>
+                <dd>{a.template ? t("Atoll 沙箱 · ", "Atoll sandbox · ") + a.template : t("只读工作目录", "Read-only workspace")}</dd>
+              </div>
+              {a.sandboxId && (
+                <div>
+                  <dt>{offline ? t("上次沙箱 ID", "Last sandbox ID") : t("沙箱 ID", "Sandbox ID")}</dt>
+                  <dd>{a.sandboxId}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{a.node && !a.template ? t("节点相对路径", "Worker-relative path") : t("工作目录", "Workspace")}</dt>
+                <dd>{a.workspace}</dd>
+              </div>
+              {a.pid > 0 && (
+                <div>
+                  <dt>{t("进程", "Process")}</dt>
+                  <dd>
+                    PID {a.pid}
+                    {a.startedAt && t(" · 启动于 ", " · Started at ") + new Date(a.startedAt).toLocaleString(document.documentElement.lang, { hour12: false })}
+                  </dd>
+                </div>
+              )}
+              {a.session && a.session !== a.sandboxId && (
+                <div>
+                  <dt>{t("会话", "Session")}</dt>
+                  <dd>{a.session}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 empty:hidden">
+              {worker && (
+                <a href={"#/fleet/nodes?node=" + encodeURIComponent(worker)} className={link}>
+                  {t("查看所在节点", "View Fleet node")}
+                </a>
+              )}
+              {a.model.startsWith("weir/") && visible("weir") && (
+                <a href={"#/weir/routes?lookup=" + encodeURIComponent(a.model.slice(5))} className={link}>
+                  {t("查找模型路由", "Find model route")}
+                </a>
+              )}
+              {worker && visible("crew") && (
+                <a href={"#/crew?node=" + encodeURIComponent(worker)} className={link}>
+                  {t("查看执行器", "View worker")}
+                </a>
+              )}
+              {a.sandboxId && visible("atoll") && (
+                <a href={"#/atoll?lease=" + encodeURIComponent(a.sandboxId)} className={link}>
+                  {t("查看沙箱租约", "View lease")}
+                </a>
+              )}
+              {a.sandboxId && !offline && visible("isle") && (
+                <a href={"#/isle?lease=" + encodeURIComponent(a.sandboxId)} className={link}>
+                  {t("查看容器指标", "View container metrics")}
+                </a>
+              )}
+            </div>
+          </section>
+          {fleet.berth && visible("berth") && <Plugins machine={a.berthMachineId} berth={fleet.berth} signedIn={fleet.berthSignedIn()} />}
+        </>
+      )}
+      {selected === "resources" && <Resources agent={a} offline={offline} />}
+      {selected === "events" && (
+        <section className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
+          <p className="mb-3 text-xs text-muted-foreground">
+            {t("最近最多 120 条内存事件。重启 Fleet 后会清空。", "Up to 120 recent in-memory events. Restarting Fleet clears this history.")}
+          </p>
+          <div className="flex items-center gap-1">
+            <Button variant={!all ? "secondary" : "quiet"} size="sm" aria-pressed={!all} onClick={() => setAll(false)}>
+              {t("任务对话", "Conversation")}
+            </Button>
+            <Button variant={all ? "secondary" : "quiet"} size="sm" aria-pressed={all} onClick={() => setAll(true)}>
+              {t("全部事件", "All events")}
+            </Button>
+            <span className="ml-auto text-xs text-muted-foreground">{t("最新在前", "Newest first")}</span>
+          </div>
+          {!all && active && (
+            <form
+              className="mt-4 flex flex-wrap items-end justify-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (text.trim() && !busy && !pending) act(a, "prompt", text.trim(), () => setText(""));
+              }}
+            >
+              <Textarea
+                className="max-h-50 flex-[1_1_250px]"
+                aria-label={t("任务内容", "Task")}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={busy ? t("正在执行任务…", "Running task…") : t("输入任务内容…", "Describe a task…")}
+                disabled={pending}
+              />
+              {!busy && (
+                <Button type="submit" disabled={!text.trim() || pending}>
+                  <Send />
+                  {t("发送任务", "Send task")}
+                </Button>
+              )}
+            </form>
+          )}
+          {busy && (
+            <Button className="mt-3" variant="destructive" disabled={pending} onClick={() => act(a, "abort")}>
+              <CircleStop />
+              {t("取消任务", "Cancel task")}
+            </Button>
+          )}
+          <Events events={all ? events : events.filter((e) => /message|failed|error|aborted|run.completed|^(approval|berth)\./.test(e.type))} />
+        </section>
+      )}
     </article>
   );
 }

@@ -1,6 +1,7 @@
 import type { Connection } from "@luminyra/console/embed";
-import { QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, QueryClient } from "@tanstack/react-query";
 import { i18n } from "@/lib/text";
+import { type AgentPage, pageFromArray, pageSize } from "./agent-page";
 import { Berth } from "../../berth/src/api";
 
 export const machinePattern = "machine_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -64,6 +65,10 @@ type FleetConnection = Pick<Connection, "server" | "bearer" | "expired"> & {
   berth?: Pick<Connection, "server" | "bearer" | "expired"> & { signedIn: () => boolean };
 };
 
+export class FleetError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
 export class Fleet {
   readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 1000 } } });
   readonly berth?: Berth;
@@ -90,15 +95,24 @@ export class Fleet {
     if (!response.ok) {
       const error = await response.json().catch(() => null);
       const zh = i18n.language.startsWith("zh");
-      throw new Error((zh && errors[error?.error]) || error?.error || (zh ? "请求失败" : "Request failed") + " (HTTP " + response.status + ")");
+      throw new FleetError(response.status, (zh && errors[error?.error]) || error?.error || (zh ? "请求失败" : "Request failed") + " (HTTP " + response.status + ")");
     }
     return response.status === 204 ? (undefined as T) : response.json();
   }
 
-  agents(interval = 2500) {
+  agents(q = "", offset = 0, limit = pageSize, interval = 2500, status = "") {
     return {
-      queryKey: ["agents"],
-      queryFn: async ({ signal }: { signal: AbortSignal }) => (await this.request<Agent[]>("agents", "GET", undefined, signal)) ?? [],
+      queryKey: ["agents", q, offset, limit, status],
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+        if (q) params.set("q", q);
+        if (status) params.set("status", status);
+        const data = await this.request<AgentPage | Agent[]>("agents?" + params, "GET", undefined, signal);
+        if (Array.isArray(data)) return { ...pageFromArray(data, q, offset, limit, status), legacy: true };
+        if (status && data.status !== status) throw new Error(i18n.language.startsWith("zh") ? "此 Fleet 版本不支持精确状态筛选。请清除状态筛选，或升级 Fleet。" : "This Fleet version does not support exact status filters. Clear the status filter or upgrade Fleet.");
+        return { ...data, legacy: false };
+      },
+      placeholderData: keepPreviousData,
       refetchInterval: interval,
     };
   }

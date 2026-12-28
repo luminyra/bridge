@@ -1,3 +1,11 @@
+const states: Record<string, string> = {
+  queued: "排队中", delivered: "待确认", running: "执行中", unknown: "结果未知",
+  succeeded: "已成功", failed: "已失败", canceled: "已取消", expired: "已过期",
+};
+export const triggers: Record<string, string> = { signal: "信号", deadline: "截止时间", "lease-expiry": "租约过期" };
+export const stateLabel = (value: string, zh: boolean) => zh ? states[value] ?? value : value;
+export const triggerLabel = (value: string, zh: boolean) => zh ? triggers[value] ?? value : value;
+
 export interface Crew {
   enabled: boolean;
   executors: { id: string; generation: number; online: boolean; draining: boolean; seen?: string }[];
