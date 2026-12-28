@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { strFromU8, unzipSync } from "fflate";
+import { Beacon, type Link, localTime, canExport, type Campaign, timestamp } from "./api.ts";
+import { archive, svg } from "./qr.ts";
+
+test("Beacon uses the Ward session and selected app and environment, never cookies or a redirect", async (t) => {
+  let expired = 0;
+  const api = new Beacon({ server: "https://deck.example/api/beacon/", bearer: async () => "operator", expired: () => expired++ });
+  const scope = { app_id: "app-1", env: "test" };
+  const requests: Request[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
+    const req = new Request(url, options);
+    requests.push(req);
+    assert.equal(req.headers.get("Authorization"), "Bearer operator");
+    assert.equal(req.credentials, "omit");
+    assert.equal(req.redirect, "error");
+    if (url.pathname.endsWith("/operator")) return Response.json({ error: "renew" }, { status: 401 });
+    assert.equal(url.searchParams.get("app_id"), scope.app_id);
+    assert.equal(url.searchParams.get("env"), scope.env);
+    return Response.json({});
+  });
+  await api.summary(scope);
+  await api.save(scope, "channels", { name: "Test" });
+  await api.funnel(scope, { steps: ["event"], startTime: "2026-12-01T00:00:00Z", endTime: "2026-12-02T00:00:00Z", attribution: "first" });
+  await assert.rejects(api.operator("app-2"), /renew/);
+  assert.equal(expired, 1);
+  assert.equal(new URL(requests.at(-1)!.url).searchParams.get("app_id"), "app-2");
+  assert.deepEqual(
+    requests.map((req) => [req.method, new URL(req.url).pathname]),
+    ["summary", "channels", "funnel", "operator"].map((path, i) => [i === 1 || i === 2 ? "POST" : "GET", "/api/beacon/v1/admin/" + path]),
+  );
+  assert.deepEqual(await requests[1].json(), { name: "Test" });
+  assert.equal((await requests[2].json()).attribution, "first");
+});
+test("QR archive uses safe, unique file names and row actions require eligible links", () => {
+  const link: Link = {
+    id: "a",
+    code: "a",
+    url: "https://go.example/r/a",
+    campaign: "c",
+    placement: "gate",
+    name: "../../门口",
+    shareable: true,
+    status: "active",
+    expires_at: "",
+  };
+  const campaign: Campaign = { id: "c", name: "Spring", status: "active", destination: "", goal: "", ends_at: "", starts_at: "" };
+  assert.equal(canExport(link, [campaign]), true);
+  assert.equal(canExport(link, [{ ...campaign, status: "paused" }]), false);
+  assert.equal(canExport(link, [{ ...campaign, ends_at: "2020-01-01T00:00:00Z" }]), false);
+  assert.equal(canExport(link, [{ ...campaign, starts_at: "2099-01-01T00:00:00Z" }]), false);
+  assert.equal(canExport({ ...link, status: "revoked" }, [campaign]), false);
+  assert.equal(canExport({ ...link, expires_at: "2020-01-01T00:00:00Z" }, [campaign]), false);
+  const files = unzipSync(archive([link, link]));
+  assert.equal(Object.keys(files).length, 2);
+  for (const [name, data] of Object.entries(files)) {
+    assert.doesNotMatch(name, /[/\\]|\.\./);
+    assert.equal(strFromU8(data), svg(link.url));
+    assert.notEqual(strFromU8(data), svg("https://go.example/r/b"));
+  }
+});
+test("wall-clock inputs round trip to UTC including seconds; empty dates stay open", () => {
+  const when = "2026-12-28T00:26:12.000Z";
+  assert.equal(timestamp(localTime(when)), when);
+  assert.equal(timestamp(localTime("")), "");
+});
+
+test("catalog requests bound the result and export walks every matching page with the same scope and filters", async (t) => {
+  const scope = { app_id: "shop", env: "dev" };
+  const api = new Beacon({ server: "https://deck.example/", bearer: async () => "token", expired: () => {} });
+  const requests: URL[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    requests.push(url);
+    const cursor = url.searchParams.get("cursor");
+    return Response.json({ items: [{ id: cursor ? "two" : "one" }], next_cursor: cursor ? "" : "opaque+/=", active_count: 2 });
+  });
+  const criteria = { q: "summer & fall", campaign: "paid", placement: "stand", channel: "print" };
+  const page = await api.catalog(scope, "placements", { id: "two", q: "" });
+  assert.equal(page.next_cursor, "opaque+/=");
+  assert.deepEqual(Object.fromEntries(requests[0].searchParams), { ...scope, kind: "placements", limit: "20", id: "two" });
+  assert.deepEqual(page.related, { campaigns: [], channels: [], placements: [] });
+  const links = await api.exportLinks(scope, criteria, new AbortController().signal);
+  assert.deepEqual(
+    links.map((link) => link.id),
+    ["one", "two"],
+  );
+  assert.deepEqual(
+    requests.slice(1).map((url) => Object.fromEntries(url.searchParams)),
+    [
+      { ...scope, kind: "links", limit: "100", ...criteria, active: "true" },
+      { ...scope, kind: "links", limit: "100", ...criteria, active: "true", cursor: "opaque+/=" },
+    ],
+  );
+  assert.ok(requests.every((url) => url.pathname === "/v1/admin/catalog"));
+});
+
+test("a write invalidates scoped catalog pages and summary without expiring another app", async (t) => {
+  const api = new Beacon({ server: "https://deck.example/", bearer: async () => "token", expired: () => {} });
+  t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  const scope = { app_id: "shop", env: "dev" };
+  const keys = [
+    ["beacon", scope, "catalog", "campaigns"],
+    ["beacon", scope, "summary"],
+    ["beacon", { ...scope, app_id: "notes" }, "summary"],
+  ];
+  for (const key of keys) api.client.setQueryData(key, {});
+  await api.save(scope, "campaigns", { name: "Spring" });
+  assert.deepEqual(
+    keys.map((key) => api.client.getQueryState(key)?.isInvalidated),
+    [true, true, false],
+  );
+  api.client.clear();
+});
