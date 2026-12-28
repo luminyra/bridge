@@ -6,10 +6,11 @@ import { nextApp } from "@luminyra/console/lib/host";
 import { columns } from "@luminyra/console/lib/table";
 import { MemberAvatar } from "@luminyra/console/member-avatar";
 import { PageHeader } from "@luminyra/console/page-header";
+import { Alert, AlertDescription, AlertTitle } from "@luminyra/console/ui/alert";
 import { Button } from "@luminyra/console/ui/button";
 import { Card } from "@luminyra/console/ui/card";
 import { When } from "@luminyra/console/when";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import { useApps } from "@/context/apps";
 import { useByName, useWard } from "@/context/services";
 import { useSession } from "@/context/session";
-import { type Found, look, nameOf } from "@/lib/people";
+import { type Found, lookInPool, nameOf, onePerPool } from "@/lib/people";
 import { asking } from "@/lib/ward-api";
 
 const route = getRouteApi("/people");
@@ -46,11 +47,17 @@ export function People() {
   const current = list.find((a) => a.appId === app);
   const within = app ? list.filter((a) => a.appId === app) : list;
   const unavailable = !!ward && !loading && !error && !!app && !current;
-  const found = useQuery({ queryKey: ["people", app, q, within.map((a) => a.appId)], queryFn: () => look(asking(config), within, q), enabled: !!ward && q !== "" && within.length > 0 });
-  // Nobody is found only once ward was asked: until then it is loading, and
-  // where ward cannot be asked, the page says why.
-  const asked = q !== "";
-  const failed = asked ? (service?.error ?? (ward ? error ?? found.error : null)) : null;
+  const query = q.trim();
+  const asked = query !== "";
+  const failed = asked ? (service?.error ?? (ward ? error : null)) : null;
+  const pools = asked && ward && !failed ? onePerPool(within) : [];
+  const answers = useQueries({ queries: pools.map((a) => ({
+    queryKey: ["people", a.poolId, a.appId, query],
+    queryFn: () => lookInPool(asking(config), a.appId, query),
+  })) });
+  const rows = answers.flatMap((answer, i) => answer.isSuccess ? answer.data.map((user) => ({ app: pools[i], user })) : []);
+  const failures = answers.flatMap((answer, i) => answer.error ? [{ answer, error: answer.error, app: pools[i] }] : []);
+  const pending = answers.some((answer) => answer.isPending);
   const col = columns<Found>();
   const cols = col.columns([
     col.display({
@@ -81,7 +88,30 @@ export function People() {
             <Button variant="outline" onClick={() => pick("")}>{t("people.searchAll")}</Button>
           </div>
         ) : (
-          <DataTable columns={cols} rowId={(f) => `${f.app.appId}/${f.user.userId}`} data={asked && ward ? found.data : []} loading={asked && (ward === undefined || (ward && loading) || found.isLoading)} error={failed} empty={service?.standing === "apart" ? t("services.apartHint") : !asked ? t("people.start") : ward === false ? t("people.noWard") : t("people.none", { query: q })} />
+          <>
+            {failures.length > 0 && (
+              <Alert variant="destructive" className="rounded-none border-x-0">
+                <AlertTitle>{t("people.incomplete")}</AlertTitle>
+                <AlertDescription>
+                  <ul className="divide-y">
+                    {failures.map(({ app: a, error, answer }) => {
+                      const names = within.filter((b) => b.poolId === a.poolId).map((b) => b.name || b.appId).join(t("people.separator"));
+                      return (
+                        <li key={a.poolId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">
+                          <span>{t("people.poolError", { names, reason: error.message })}</span>
+                          <Button size="sm" variant="outline" disabled={answer.isFetching} onClick={() => void answer.refetch()} aria-label={t("people.retryPool", { names })}>{t("people.retry")}</Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+            {pending && rows.length > 0 && <p role="status" className="px-5 py-2 text-sm text-muted-foreground">{t("people.checking")}</p>}
+            {(rows.length > 0 || pending || failures.length === 0) && (
+              <DataTable columns={cols} rowId={(f) => f.app.appId + "/" + f.user.userId} data={rows} loading={asked && (ward === undefined || (ward && loading) || pending)} error={failed} empty={service?.standing === "apart" ? t("services.apartHint") : !asked ? t("people.start") : ward === false ? t("people.noWard") : t("people.none", { query })} />
+            )}
+          </>
         )}
       </Card>
     </>

@@ -4,25 +4,30 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 import { useApps } from "@/context/apps";
 import { useSession } from "@/context/session";
-import { takeProbe, useServices } from "@/context/services";
+import { takeProbe, useServices, useWard } from "@/context/services";
 import { useRows } from "@/hooks/use-rows";
+import { consoleClientIds } from "@/lib/app-directory";
 import { sessionOf } from "@/lib/sessions";
 import type { Name } from "@/places";
 import { history } from "@/router";
 
-// PanelContext is where in the sidebar the open console lists its pages.
+// PanelContext is where the open console lists its pages above the content.
 export const PanelContext = createContext<HTMLElement | null>(null);
 
 // Embedding is what deck offers a service's console that it draws.
 export function Embedding({ name, children }: { name: Name; children: ReactNode }) {
   const { config, signOut } = useSession();
-  const { app, pick, list } = useApps();
+  const { list, error, loading, app, pick, audience, setAudience, isInternal } = useApps();
   const cache = useQueryClient();
   const services = useServices();
+  const ward = useWard();
+  const clients = useMemo(() => consoleClientIds(config), [config]);
   const panel = useContext(PanelContext);
   const rows = useRows();
   const host = useMemo<Host>(() => ({
-    history, base: `/${name}`, app, pickApp: pick, appDirectory: { apps: list }, panel, rows, signOut,
+    history, base: `/${name}`, app, pickApp: pick, panel, pageNavigation: "horizontal", rows, signOut,
+    appDirectory: { apps: ward && error ? [] : list, issuer: config.issuer, isConsoleClient: id => clients.has(id), complete: !!ward && !loading && !error, audience, setAudience, isInternal },
+    refreshApps: () => cache.invalidateQueries({ queryKey: ["apps"], exact: true }),
     recentScope: () => {
       const session = sessionOf(config, name);
       const { iss, sub, aud } = session.claims();
@@ -30,6 +35,6 @@ export function Embedding({ name, children }: { name: Name; children: ReactNode 
     },
     probe: <T,>(path: string) => takeProbe<T>(cache, name, path),
     canOpen: (target) => services.some((s) => s.name === target && s.standing === "open"),
-  }), [config, name, app, pick, list, panel, rows, signOut, cache, services]);
+  }), [config, clients, name, app, list, loading, error, ward, pick, audience, setAudience, isInternal, panel, rows, signOut, cache, services]);
   return <HostContext value={host}>{children}</HostContext>;
 }

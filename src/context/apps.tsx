@@ -1,12 +1,15 @@
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
+import type { AppAudience } from "@luminyra/console/lib/app-audience";
 import { useAppProfiles } from "@luminyra/console/lib/apps";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMatch, useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { takeProbe, useModules, useServices, useWard } from "@/context/services";
 import { useSession } from "@/context/session";
 import { CallError } from "@/lib/call";
+import { consoleClientIds } from "@/lib/app-directory";
 import { endService } from "@/lib/sessions";
 import { type App, apps as appsOfWard } from "@/lib/ward-api";
 import { unsaved } from "@/router";
@@ -20,6 +23,13 @@ export interface Apps {
   // list is every app, by age; ward has them, or the services that the
   // operator may open when ward refuses them.
   list: App[];
+  // Only the directory and app pickers use the audience filter.
+  visible: App[];
+  // Console sign-in clients are managed in Ward. Deck opens the service itself.
+  registrations: App[];
+  audience: AppAudience;
+  setAudience: (audience: AppAudience) => void;
+  isInternal: (appId: string) => boolean;
   loading: boolean;
   // error identifies sources that could not list their apps, even if other
   // services could still provide some of them.
@@ -51,6 +61,9 @@ export function AppsProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const modules = useModules();
   const [picked, setPicked] = useState(read);
+  const [audience, setAudience] = useState<AppAudience>("external");
+  const consoleIds = useMemo(() => consoleClientIds(config), [config]);
+  const isInternal = useCallback((id: string) => consoleIds.has(id) || !!config.internal_app_ids?.includes(id), [consoleIds, config.internal_app_ids]);
   // unheard is an app that a service's console picked and that the list did not
   // have: one just made there, which the list has once it is read again, or one
   // that ward does not know. That one stays picked too, or the console, whose
@@ -88,6 +101,8 @@ export function AppsProvider({ children }: { children: ReactNode }) {
     () => ward ? (ofWard.data ?? []) : [...new Map(others.apps.map((a) => [a.appId, { ...a, name: profiles.get(a.appId)?.name || a.name, iconUrl: profiles.get(a.appId)?.icon_url ?? "" }])).values()],
     [ward, ofWard.data, others.apps, profiles],
   );
+  const visible = useMemo(() => list.filter((a) => isInternal(a.appId) === (audience === "internal")), [list, isInternal, audience]);
+  const registrations = useMemo(() => audience === "internal" ? visible.filter((a) => !consoleIds.has(a.appId)) : visible, [visible, audience, consoleIds]);
   const loading = ward !== false ? ofWard.isPending : others.loading || services.some((s) => s.of === "app" && s.standing === "asking");
   const failures = ward
     ? (ofWard.error ? [{ name: "ward" as const, error: ofWard.error }] : [])
@@ -103,16 +118,23 @@ export function AppsProvider({ children }: { children: ReactNode }) {
       setUnheard(next);
       void client.invalidateQueries({ queryKey: ["apps"] });
     }
+    if (next) setAudience(isInternal(next) ? "internal" : "external");
     setPicked(next);
     try {
       localStorage.setItem(key, next);
     } catch {
       // Without storage the pick lasts as long as the page.
     }
-  }, [client]);
+  }, [client, isInternal]);
   const [asked, setAsked] = useState<string | null>(null);
-  const choose = useCallback((next: string) => (next !== app && unsaved() ? setAsked(next) : pick(next)), [app, pick]);
-  const value = useMemo(() => ({ list, loading, error, app, current: list.find((a) => a.appId === app), pick, choose }), [list, loading, error, app, pick, choose]);
+  const onDetail = !!useMatch({ from: "/apps/$app", shouldThrow: false });
+  const navigate = useNavigate();
+  const switchTo = useCallback((next: string) => {
+    pick(next);
+    if (onDetail) void (next ? navigate({ to: "/apps/$app", params: { app: next } }) : navigate({ to: "/apps" }));
+  }, [navigate, onDetail, pick]);
+  const choose = useCallback((next: string) => (next !== app && unsaved() ? setAsked(next) : switchTo(next)), [app, switchTo]);
+  const value = useMemo(() => ({ list, visible, registrations, audience, setAudience, isInternal, loading, error, app, current: list.find((a) => a.appId === app), pick, choose }), [list, visible, registrations, audience, isInternal, loading, error, app, pick, choose]);
   return (
     <AppsContext value={value}>
       {children}
@@ -123,7 +145,7 @@ export function AppsProvider({ children }: { children: ReactNode }) {
         description={t("apps.unsavedHint")}
         confirmLabel={t("apps.leave")}
         done={null}
-        onConfirm={async () => pick(asked!)}
+        onConfirm={async () => switchTo(asked!)}
       />
     </AppsContext>
   );

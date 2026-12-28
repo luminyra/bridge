@@ -52,6 +52,8 @@ export const asking = (config: Config): Ask => ({
 export const createApp = (config: Config, name: string, shareUsersWith: string, closeSignUp: boolean) =>
   call<App & { signUp?: string[] }>(config, "ward", "/v1/apps", {}, { method: "POST", body: { name, shareUsersWith, closeSignUp } });
 
+export const setAppIcon = (config: Config, app: string, image: string) => call<App>(config, "ward", `/v1/apps/${enc(app)}:setIcon`, {}, { method: "POST", body: { image: image.split(",")[1] } });
+
 export const closeSignUp = (config: Config, app: string) => call(config, "ward", `/v1/apps/${enc(app)}:setSignUp`, {}, { method: "POST", body: { identifiers: [] } });
 
 // makeReadKey makes a key of the app that only reads. ward shows it this once.

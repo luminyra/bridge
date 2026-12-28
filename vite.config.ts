@@ -1,34 +1,12 @@
-import { readFileSync } from "node:fs";
-
 import { lookFirst } from "@luminyra/console/vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, type ProxyOptions } from "vite";
+import { defineConfig, mergeConfig, type UserConfig } from "vite";
 
-import { names } from "./src/places.ts";
+import { localConfig, localPath, publicConfig } from "./deploy/local-config.ts";
+import { proxyFor } from "./deploy/dev-proxy.ts";
 
-// deck is a static site in dist/. `pnpm dev` passes /api/<service>/ on to
-// the service that <SERVICE>_SERVER names, as deploy/ does, and reads
-// public/config.json, which is not in git.
-// Share the nginx method/path allowlist. Reject traversal before proxy rewriting.
-const routes = readFileSync(new URL("./deploy/berth.routes", import.meta.url), "utf8").trim().split(/\r?\n/);
-const berth = new RegExp(`^(?:${routes.join("|")})$`);
-const guard: ProxyOptions["bypass"] = (req) => {
-  const path = req.url?.split("?")[0] ?? "";
-  if (path.includes("..") || !berth.test(`${req.method}:${path}`)) return false;
-};
-const parley = new RegExp(`^(?:${readFileSync(new URL("./deploy/parley.routes", import.meta.url), "utf8").trim()})$`);
-const guardParley: ProxyOptions["bypass"] = (req) => {
-  if (!parley.test(`${req.method}:${req.url}`)) return false;
-};
-const proxy = Object.fromEntries(
-  names.flatMap((name) => {
-    const target = process.env[`${name.toUpperCase()}_SERVER`];
-    return target ? [[`/api/${name}`, { target, changeOrigin: true, ...(name === "berth" && { bypass: guard }), ...(name === "parley" && { bypass: guardParley }), rewrite: (path: string) => path.slice(`/api/${name}`.length) }]] : [];
-  }),
-);
-
-export default defineConfig({
+export const base: UserConfig = {
   base: "./",
   resolve: { tsconfigPaths: true },
   // The design system ships source. Prebundle its peer imports too so Vite
@@ -39,5 +17,25 @@ export default defineConfig({
   },
   plugins: [react(), tailwindcss(), lookFirst()],
   build: { outDir: "dist", emptyOutDir: true, assetsDir: "assets" },
-  server: { proxy },
+  // Preserve Vite's default denials when adding the private operator file.
+  server: { fs: { deny: [".env", ".env.*", "*.{crt,pem,key,p12,pfx,cer,der}", ".npmrc", ".yarnrc.yml", "**/.git/**", "**/config/deck.json"] } },
+};
+
+export default defineConfig(({ command, isPreview }) => {
+  if (command !== "serve" || isPreview) return base;
+  const cfg = localConfig(false);
+  return mergeConfig(base, {
+    server: { proxy: proxyFor(cfg) },
+    plugins: [{ name: "deck-local-config", configureServer(server) {
+      server.watcher.add(localPath);
+      const reload = (path: string) => { if (path === localPath) void server.restart(); };
+      server.watcher.on("add", reload).on("change", reload).on("unlink", reload);
+      if (cfg) server.middlewares.use((req, res, next) => {
+        if (req.url?.split("?")[0] !== "/config.json") return next();
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(JSON.stringify(publicConfig(cfg)));
+      });
+    } }],
+  } satisfies UserConfig);
 });

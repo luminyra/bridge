@@ -1,12 +1,12 @@
 import type { HostRows } from "@luminyra/console/embed";
 import { useCallback } from "react";
-import { AppWindow, Blocks, LayoutDashboard, LayoutGrid, UserSearch } from "lucide-react";
+import { AppWindow, UserSearch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useApps } from "@/context/apps";
 import { useServices, useWard } from "@/context/services";
 import { useGo } from "@/hooks/use-go";
-import { isKeeper } from "@/lib/keepers";
+import { workspacePages } from "@/lib/workspace-pages";
 import { serviceGroups, serviceKeywords } from "@/lib/navigation";
 
 // useRows are deck's rows in every command menu, its own and the consoles':
@@ -15,17 +15,15 @@ export function useRows(): (typed: string) => HostRows[] {
   const { t } = useTranslation();
   const services = useServices();
   const ward = useWard();
-  const { list, app, choose } = useApps();
+  const { registrations: list, app, choose } = useApps();
   const go = useGo();
   return useCallback(
     (typed: string) => [
       {
         heading: t("nav.home"),
-        rows: [
-          { value: "home", title: t("nav.pages.home"), keywords: ["home"], icon: LayoutDashboard, runs: () => go("/") },
-          { value: "directory", title: t("nav.directory"), keywords: ["services", "directory"], icon: Blocks, runs: () => go("/services") },
-          ...(ward || services.some((s) => isKeeper(s.name)) ? [{ value: "apps", title: t("nav.pages.apps"), keywords: ["apps"], icon: LayoutGrid, runs: () => go("/apps") }] : []),
-        ],
+        rows: workspacePages(services, ward).map(({ to, label, value, keywords, icon }) => ({
+          value, title: t(label), keywords, icon, runs: () => go(to),
+        })),
       },
       ...serviceGroups(services).map(({ group, services }) => ({
         heading: t(`nav.groups.${group}`),

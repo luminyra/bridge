@@ -8,13 +8,17 @@ import { useSession } from "@/context/session";
 import { EnrollmentControl } from "./enrollment-control";
 import { DeploymentAccess } from "./deployment-access";
 
-// Parley returns the intersection of registered tenants and operator delegation.
-function confirmedBy(who: unknown, app: string): boolean {
-  return !!who && typeof who === "object" && "apps" in who && Array.isArray(who.apps) && who.apps.includes(app);
+type Service = "parley" | "berth";
+
+// Parley lists the intersection of registered tenants and operator delegation.
+// Berth confirms only the audience of the current, authenticated console user.
+function confirmedBy(service: Service, who: unknown, app: string): boolean {
+  if (!who || typeof who !== "object") return false;
+  if (service === "parley") return "apps" in who && Array.isArray(who.apps) && who.apps.includes(app);
+  return "appId" in who && who.appId === app;
 }
 
-export function ParleyAccess({ app }: { app: string }) {
-  const service = "parley";
+function RegisteredAccess({ service, app }: { service: Service; app: string }) {
   const { t } = useTranslation();
   const { config } = useSession();
   const { pick } = useApps();
@@ -23,13 +27,13 @@ export function ParleyAccess({ app }: { app: string }) {
   if (!config.services[service] || !app) return null;
   const queryKey = ["who", service];
   const probe = client.getQueryData<{ who?: unknown } | null>(queryKey);
-  const confirmed = shown?.standing === "open" && confirmedBy(probe?.who, app);
+  const confirmed = shown?.standing === "open" && confirmedBy(service, probe?.who, app);
   const pending = shown?.standing === "asking";
   const apart = shown?.standing === "apart";
-  const prefix = "parleyAccess";
-  const to = "/parley";
+  const prefix = service === "parley" ? "parleyAccess" : "berthAccess";
+  const to = service === "parley" ? "/parley" : "/berth";
   return <DeploymentAccess id={service + "-app-access"} enrollment={<EnrollmentControl service={service} app={app} />}
-    title={t("services.parley.name")} confirmed={confirmed} error={shown?.error}
+    title={t(service === "parley" ? "services.parley.name" : "berthAccess.title")} confirmed={confirmed} error={shown?.error}
     status={t(confirmed ? "deploymentApps.confirmed" : pending ? "common.loading" : "apps.unreadState")}
     description={confirmed ? t(`${prefix}.available`) : !pending && !shown?.error && t(apart ? "deploymentApps.signIn" : `${prefix}.unknown`)}
     actions={!pending && <>
@@ -41,3 +45,6 @@ export function ParleyAccess({ app }: { app: string }) {
     steps={[t(`${prefix}.register`, { app }), t(`${prefix}.authorize`, { app }), t(`${prefix}.verify`)]}
   />;
 }
+
+export const ParleyAccess = ({ app }: { app: string }) => <RegisteredAccess service="parley" app={app} />;
+export const BerthAccess = ({ app }: { app: string }) => <RegisteredAccess service="berth" app={app} />;

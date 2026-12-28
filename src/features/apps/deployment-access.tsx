@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export function DeploymentAccess({ title, status, confirmed, description, error, actions, instructionsTitle, steps, enrollment, id }: {
   id?: string; enrollment?: ReactNode; title: string; status: string; confirmed?: boolean; description?: ReactNode; error?: Error | null; actions?: ReactNode; instructionsTitle: string; steps: string[];
 }) {
-  return <section id={id} className="rounded-xl border bg-card space-y-3 p-4 sm:p-5" aria-label={title}>
+  return <section id={id} className="deck-surface space-y-3 p-4 sm:p-5" aria-label={title}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-section">{title}</h2>
       <StatusPill tone={confirmed ? "ok" : "off"}>{status}</StatusPill>

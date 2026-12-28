@@ -17,24 +17,62 @@
 @import "../modules/fleet/src/embed.css";
 @import "../modules/berth/src/embed.css";
 
-@source "./";
+@source "../modules/beacon/src";
 @source "../modules/parley/src";
+@source "./";
 
-/* Keep the last entry clear of the pinned operations group on short screens. */
-.deck-rail {
-  scrollbar-width: thin;
-  scroll-padding-bottom: 3.75rem;
-}
-@media (max-height: 940px) {
-  .deck-rail > div, .deck-rail > ul { padding-block: 2px; }
-  .deck-rail ul { gap: 0; }
-  .deck-rail li a { min-height: 2.5rem; gap: 2px; padding-block: 2px; }
-  .deck-rail li svg { width: 1.125rem; height: 1.125rem; }
-}
-@media (max-height: 760px) {
-  .deck-rail li a { min-height: 2.125rem; }
-  .deck-rail li a > span:last-child { display: none; }
+/* The host workspace and the app record share a responsive reading column. */
+.deck-workspace, .deck-app-detail { container-type: inline-size; }
+.deck-columns { display:grid; align-items:start; gap:1rem; }
+.deck-service-chart { @apply mb-4 grid items-center gap-4 p-4 sm:p-5; }
+.deck-chart-row { @apply grid items-baseline gap-x-2 gap-y-1; grid-template-columns: minmax(5.4rem, 8rem) minmax(0, 1fr); }
+.deck-chart-cell { @apply inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 font-mono text-xs outline-offset-2 hover:underline focus-visible:outline-2; background-color: color-mix(in srgb, currentColor 11%, var(--card)); }
+.deck-chart-cell span { @apply text-foreground; }
+@container (min-width: 56rem) { .deck-service-chart { grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.3fr); } }
+@container (max-width: 30rem) { .deck-chart-row { grid-template-columns: 5.4rem minmax(0, 1fr); } }
+@container (min-width: 53rem) { .deck-columns { grid-template-columns:minmax(0,1fr) clamp(12rem,19cqw,15rem); } }
+.deck-surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; container-type:inline-size; }
+.deck-inbox > h2, .deck-side > h2 { @apply text-section; }
+.deck-inbox > h2 { @apply px-4 pt-4 pb-2 sm:px-5; }
+.deck-side { @apply grid gap-4 p-4 sm:p-5; }
+.deck-directory-link { @apply flex items-center justify-between gap-2 border-t pt-3 text-sm font-medium text-brand-ink hover:underline; }
+.deck-tabs { @apply flex flex-wrap gap-x-4 border-b px-4 sm:px-5; }
+.deck-tabs button { @apply min-h-10 border-b-2 border-transparent px-0.5 text-sm text-muted-foreground hover:text-foreground aria-pressed:border-brand-ink aria-pressed:font-medium aria-pressed:text-brand-ink; }
+.deck-tabs button span { @apply ms-1 text-xs tabular-nums; }
+.deck-metrics { @apply mb-5 grid grid-cols-2 overflow-hidden rounded-xl border bg-card md:grid-cols-4; }
+.deck-metrics button { @apply relative p-4 text-start outline-offset-[-3px] hover:bg-muted/60 aria-pressed:bg-brand-wash/60; box-shadow:inset -1px 0 var(--border); }
+.deck-metrics small { @apply text-xs text-muted-foreground; } .deck-metrics small:first-child { @apply mb-1 block pe-5; }
+.deck-metrics svg { @apply absolute end-3 top-4 size-4 text-muted-foreground; } .deck-metrics button[aria-pressed=true] svg { @apply text-brand-ink; }
+.deck-metrics button span { @apply me-1.5 text-3xl font-semibold tracking-tight tabular-nums; }
+.deck-queue-row,.deck-app-row { @apply grid min-w-0 items-center gap-x-3 gap-y-1 border-b px-4 py-3 text-sm sm:px-5; }
+.deck-queue-row { grid-template-columns: minmax(0,1fr) auto; } .deck-queue-row > :first-child { grid-column:1/-1; }
+.deck-row-source,.deck-row-scope,.deck-purpose { @apply text-xs text-muted-foreground; overflow-wrap:anywhere; } .deck-row-source code { @apply text-xs; }
+.deck-row-action { @apply min-w-0 text-end; overflow-wrap:anywhere; }
+.deck-queue-row .deck-row-action {grid-column:1/-1;}
+.deck-tag { @apply inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[0.6875rem] font-medium; } .deck-tag svg { @apply size-3; }
+.deck-tag-alert { @apply bg-destructive/10 text-destructive; } .deck-tag-pending { @apply bg-warning/10 text-warning; }
+.deck-app-row {grid-template-columns:minmax(0,1fr) auto;} .deck-app-row .deck-purpose {grid-column:1;grid-row:auto;} .deck-app-row > :nth-child(3) {grid-column:2;grid-row:1;} .deck-app-row > :nth-child(4) {grid-column:2;grid-row:2;}
+.deck-column-labels {display:none;} .deck-empty-queue { @apply px-5 py-4 text-sm text-muted-foreground; }
+.deck-inbox:has(ul:not([hidden]) > li) .deck-empty-queue {display:none;}
+@container (min-width: 38rem) {
+  .deck-queue-row {grid-template-columns:minmax(0,2.7fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,.95fr);}
+  .deck-app-row {grid-template-columns:minmax(0,1.45fr) minmax(0,1.4fr) minmax(0,.85fr) minmax(0,.8fr);}
+  .deck-queue-row > :first-child,.deck-queue-row .deck-row-action,.deck-app-row > :nth-child(n) {grid-column:auto;grid-row:auto;}
+  .deck-column-labels { @apply grid bg-muted/50 py-2 text-xs text-muted-foreground; } .deck-column-labels > :last-child {text-align:end;}
 }
 
-/* Keep the Chinese group name on a single line beside its disclosure icon. */
-:lang(zh) .deck-rail > div > button { font-size: 0.625rem; letter-spacing: -0.02em; }
+/* Keep the service index still while the selected console supplies its pages. */
+.deck-rail-heading { @apply px-2 text-xs font-medium leading-5 text-sidebar-muted group-data-[collapsible=icon]:sr-only; }
+.deck-shortcut { @apply flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md px-1 py-1.5 text-center text-xs text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-ring group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:justify-center; }
+.deck-directory-nav { @apply inline-flex min-h-7 items-center gap-1 rounded px-1 text-xs font-medium text-brand-ink hover:underline focus-visible:outline-ring; }
+.deck-service-entry { @apply relative flex min-h-8 items-center gap-2.5 rounded-md px-2.5 text-sm text-sidebar-foreground outline-sidebar-ring hover:bg-sidebar-accent focus-visible:outline-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1; }
+.deck-rail [data-current=true] { @apply bg-sidebar-accent font-semibold text-sidebar-accent-foreground; }
+.deck-service-entry[data-current=true]::before { content:""; @apply absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-brand-ink; }
+.deck-section-nav:has(> nav:empty) { display:none; }
+.deck-page-control { @apply mb-2 max-w-56; }
+.deck-page-control:empty { display:none; }
+.deck-page-links { @apply flex min-w-0 gap-5 overflow-x-auto overscroll-x-contain border-b; scrollbar-width:thin; }
+.deck-page-links ul { @apply flex shrink-0 gap-5; }
+.deck-page-links a { @apply flex min-h-10 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-0.5 text-sm text-muted-foreground outline-offset-[-3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring; }
+.deck-page-links a[data-selected=true] { @apply border-brand-ink font-semibold text-brand-ink; }
+.deck-page-links a span { @apply rounded-full bg-waiting-wash px-1.5 text-xs text-warning; }

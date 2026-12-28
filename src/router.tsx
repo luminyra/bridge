@@ -15,7 +15,13 @@ export const history = createHashHistory();
 const root = createRootRoute({ component: Layout, notFoundComponent: NotFound });
 const getParentRoute = () => root;
 
-const apps = createRoute({ getParentRoute, path: "/apps", component: withRecords(lazyRouteComponent(() => import("@/features/apps"), "AppsPage")) });
+const apps = createRoute({ getParentRoute, path: "/apps", component: lazyRouteComponent(() => import("@/features/apps"), "AppsPage") });
+
+const directory = createRoute({
+  getParentRoute, path: "/services",
+  validateSearch: z.object({ q: z.coerce.string().optional().catch(undefined) }),
+  component: lazyRouteComponent(() => import("@/features/directory"), "Directory"),
+});
 
 const people = createRoute({
   getParentRoute, path: "/people",
@@ -25,8 +31,9 @@ const people = createRoute({
 
 const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/", component: lazyRouteComponent(() => import("@/features/home"), "HomePage") }),
-  createRoute({ getParentRoute, path: "/services", component: lazyRouteComponent(() => import("@/features/home/directory"), "Directory") }),
-  apps.addChildren([createRoute({ getParentRoute: () => apps, path: "$app", ...record(lazyRouteComponent(() => import("@/features/apps/app"), "AppPage")) })]),
+  directory,
+  apps,
+  createRoute({ getParentRoute, path: "/apps/$app", validateSearch: z.object({ setup: z.string().optional().catch(undefined) }), component: lazyRouteComponent(() => import("@/features/apps/app"), "AppPage") }),
   people.addChildren([createRoute({ getParentRoute: () => people, path: "$app/$user", ...record(lazyRouteComponent(() => import("@/features/people/person"), "PersonPage")) })]),
   createRoute({ getParentRoute, path: "/$service/$", staticData: { embeds: true }, component: ServicePage }),
 ]);

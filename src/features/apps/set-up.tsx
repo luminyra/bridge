@@ -16,22 +16,27 @@ import { useWard } from "@/context/services";
 import { useSession } from "@/context/session";
 import { giveKey, type KeeperName, serve } from "@/lib/keepers";
 import { type Plan, type Progress, runner, type StepID, stepsOf } from "@/lib/set-up";
-import { type App, closeSignUp, makeReadKey } from "@/lib/ward-api";
+import { type App, closeSignUp, makeReadKey, setAppIcon } from "@/lib/ward-api";
 
 // Job is an app to set up, and where.
 export interface Job {
   app: App;
   close: boolean;
+  legacyTill: boolean;
+  icon?: string;
   services: KeeperName[];
 }
 
 // Choose picks the services that an app is to be set up in.
-export function Choose({ services, onChoose, onClose }: { services: Kept[]; onChoose: (names: KeeperName[]) => void; onClose: () => void }) {
+export function Choose({ services, initial = [], onChoose, onClose }: { services: Kept[]; initial?: KeeperName[]; onChoose: (names: KeeperName[]) => void; onClose: () => void }) {
   const { t } = useTranslation();
   const ward = useWard();
-  const form = useForm({ resolver: zodResolver(z.object({ services: z.array(z.string()).min(1, { error: () => t("apps.pickOne") }) })), defaultValues: { services: [] as string[] } });
+  const form = useForm({ resolver: zodResolver(z.object({ services: z.array(z.string()).min(1, { error: () => t("apps.pickOne") }) })), defaultValues: { services: initial as string[] } });
   return (
-    <FormDialog form={form} open onOpenChange={(open) => !open && onClose()} title={t("apps.setUp")} description={t(ward ? "apps.keyHint" : "apps.noKeyHint")} submitLabel={t("apps.setUpDo")} done={null} onSubmit={async (v) => onChoose(v.services as KeeperName[])}>
+    <FormDialog form={form} open onOpenChange={(open) => !open && onClose()} title={t("apps.setUp")} description={t(ward ? "apps.keyHint" : "apps.noKeyHint")} submitLabel={t("apps.setUpDo")} done={null} onSubmit={async (v) => {
+      if (v.services.some((name) => !services.some((s) => s.name === name))) throw new Error(t("apps.changedChoice"));
+      onChoose(v.services as KeeperName[]);
+    }}>
       <FormField control={form.control} name="services" label={t("nav.services")}>
         {(field) => <CheckList value={field.value} onChange={field.onChange} items={services.map((s) => ({ value: s.name, label: t(`services.${s.name}.name`), hint: t(`services.${s.name}.about`) }))} />}
       </FormField>
@@ -48,15 +53,15 @@ export function SetUp({ job, onClose }: { job: Job; onClose: () => void }) {
   const ward = useWard();
   const reread = useReread();
   const app = job.app.appId;
-  const [plan] = useState<Plan<KeeperName>>(() => ({ close: job.close, key: !!ward, services: job.services }));
+  const [plan] = useState<Plan<KeeperName>>(() => ({ close: job.close, icon: job.icon ? () => setAppIcon(config, app, job.icon!) : undefined, key: !!ward, services: job.services }));
   const [progress, setProgress] = useState<Progress<KeeperName>>({});
   const [run] = useState(() =>
     runner<KeeperName>(
       {
         close: () => closeSignUp(config, app),
         makeKey: () => makeReadKey(config, app),
-        serve: (name) => serve(config, name, app, i18n.language.startsWith("zh") ? "zh-CN" : "en"),
-        giveKey: (name, key) => giveKey(config, name, app, key),
+        serve: (name) => serve(config, name, app, i18n.language.startsWith("zh") ? "zh-CN" : "en", job.legacyTill),
+        giveKey: (name, key) => giveKey(config, name, app, key, job.legacyTill),
       },
       plan,
       setProgress,
@@ -77,7 +82,7 @@ export function SetUp({ job, onClose }: { job: Job; onClose: () => void }) {
   }, [go]);
   const running = state === "running";
   const said = (id: StepID<KeeperName>) => {
-    const [what, name] = id.split(" ") as ["close" | "makeKey" | "serve" | "giveKey", KeeperName | undefined];
+    const [what, name] = id.split(" ") as ["close" | "icon" | "makeKey" | "serve" | "giveKey", KeeperName | undefined];
     return t(`apps.steps.${what}`, { name: name && t(`services.${name}.name`) });
   };
   return (

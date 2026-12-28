@@ -36,7 +36,70 @@ for (const legacy of [false, true]) {
       await page.getByRole("button", { name: "Try again" }).click();
     }
     await page.getByText("Everything is set up.").waitFor();
-    assert.deepEqual(sent, ["ward/v1/apps", ...(legacy ? [close, close] : []), `ward/v1/apps/${made}/secretKeys`, "till/v1/apps", `till/v1/apps/${made}/ward-key`]);
+    assert.deepEqual(sent, ["ward/v1/apps", ...(legacy ? [close, close] : []), `ward/v1/apps/${made}/secretKeys`, "till/v1/admin/apps", `till/v1/admin/apps/${made}:setWardKey`]);
+  });
+}
+
+for (const scenario of ["old Till", "old Till duplicate", "create invalid", "list forbidden", "list unavailable", "create forbidden", "create not found", "create unavailable", "create conflict", "key not found"] as const) {
+  test(`payment setup uses one contract: ${scenario}`, async (t) => {
+    const standard = "/api/till/v1/admin/apps", old = "/api/till/v1/apps";
+    const requests: string[] = [];
+    let attempted = false;
+    const page = await openDeck(t, "apps", async (page) => {
+      await page.route("**/api/till/v1/**", async (route) => {
+        const req = route.request(), path = new URL(req.url()).pathname;
+        if (!(path === old || path.startsWith(standard) || path.endsWith("/ward-key"))) return route.continue();
+        requests.push(`${req.method()} ${path}`);
+        const error = (status: number) => route.fulfill({ status, json: { detail: scenario } });
+        if (req.method() === "GET") {
+          if (path === standard) {
+            if (scenario.startsWith("old Till")) return error(404);
+            if (scenario === "list forbidden") return error(403);
+            if (scenario === "list unavailable") return error(503);
+          }
+          // Even if another operator set the app up, a refusal still stands.
+          return route.fulfill({ json: { apps: attempted ? [{ [path === old ? "id" : "appId"]: made, enabled: true }] : [] } });
+        }
+        if (path === standard || path === old) {
+          attempted = true;
+          assert.deepEqual(req.postDataJSON(), path === old ? { id: made } : { appId: made });
+          if (scenario === "old Till duplicate") return route.fulfill({ status: 400, json: { code: "TILL_INVALID_ARGUMENT", message: "till serves this app already.", field: "app_id" } });
+          if (scenario === "create invalid") return error(400);
+          if (scenario === "create forbidden") return error(403);
+          if (scenario === "create not found") return error(404);
+          if (scenario === "create unavailable") return error(503);
+          if (scenario === "create conflict") return error(409);
+        } else {
+          assert.deepEqual(req.postDataJSON(), { key: "rk_look" });
+          if (scenario === "key not found") return error(404);
+        }
+        return route.fulfill({ json: {} });
+      });
+      await page.route("**/api/ward/v1/apps**", async (route) => {
+        if (route.request().method() === "GET") return route.continue();
+        return route.fulfill({ json: route.request().url().endsWith("/secretKeys") ? { secret: "rk_look" } : { appId: made, name: "Fresh", signUp: [] } });
+      });
+    });
+    await page.getByRole("button", { name: "Create app" }).click();
+    const form = page.getByRole("dialog", { name: "Create app" });
+    if (scenario.startsWith("list ")) {
+      await page.waitForLoadState("networkidle");
+      assert.ok(requests.includes(`GET ${standard}`));
+      assert.ok(!requests.includes(`GET ${old}`));
+      assert.equal(await form.getByRole("checkbox", { name: /^Payments/ }).count(), 0);
+      return;
+    }
+    await form.getByLabel("Name").fill("Fresh");
+    await form.getByRole("checkbox", { name: /^Payments/ }).click();
+    await form.getByRole("button", { name: "Create" }).click();
+    const refused = ["create invalid", "create forbidden", "create not found"].includes(scenario);
+    await page.getByText(refused || scenario === "key not found" ? "Some of it failed." : "Everything is set up.").waitFor();
+    const legacy = scenario.startsWith("old Till");
+    assert.equal(requests.includes(`GET ${old}`), legacy);
+    assert.deepEqual(requests.filter((x) => !x.startsWith("GET ")), [
+      `POST ${legacy ? old : standard}`,
+      ...(refused ? [] : [legacy ? `PUT ${old}/${made}/ward-key` : `POST ${standard}/${made}:setWardKey`]),
+    ]);
   });
 }
 

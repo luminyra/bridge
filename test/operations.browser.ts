@@ -76,7 +76,8 @@ test("Weir keeps cached tools visible but requires confirmed MCP status to refre
 test("Berth checks compressed package size before reading or submitting the file", async (t) => {
   const page = await openDeck(t, "berth/reviews");
   await page.getByText("Import plugin", { exact: true }).click();
-  await page.getByLabel("Runtime", { exact: true }).selectOption("hosted");
+  await page.getByRole("combobox", { name: "Runtime", exact: true }).click();
+  await page.getByRole("option", { name: "npm .tgz", exact: true }).click();
   const input = page.locator('input[type="file"]');
   const submit = page.getByRole("button", { name: "Submit for review", exact: true });
   const sizes: number[] = [];

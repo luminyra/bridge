@@ -80,7 +80,8 @@ export function useServices(): Shown[] {
     const { data, error, isEnabled } = answers[i];
     if (isEnabled && data === null) return [];
     const over = !!data && "over" in data;
-    return [{ ...s, error: data ? null : error, standing: over || !isEnabled ? "apart" : data ? "open" : error ? "failed" : "asking" }];
+    const standing = !isEnabled ? "apart" : error ? "failed" : over ? "apart" : data ? "open" : "asking";
+    return [{ ...s, error: standing === "failed" ? error : null, standing }];
   });
 }
 
@@ -91,7 +92,7 @@ export function useWard(): boolean | undefined {
   const ward = services.find((s) => s.name === "ward")!;
   const asked = !!config.services.ward && signedIn(config, "ward");
   const q = useQuery(whoQuery(config, ward, asked));
-  return asked && q.isPending ? undefined : asked && !!q.data && !("over" in q.data);
+  return asked && q.isPending ? undefined : asked && !q.error && !!q.data && !("over" in q.data);
 }
 
 // How long after a renewed token a refusal is the service's own doing.

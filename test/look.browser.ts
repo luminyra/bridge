@@ -7,6 +7,7 @@
  *
  *   pnpm exec playwright install chromium && pnpm test:browser
  */
+import { fixtureBrandArt } from "./brand-art.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -14,7 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { type Browser, type BrowserContextOptions, chromium, type Page } from "playwright";
-import { build, preview, type PreviewServer } from "vite";
+import { build, preview, type InlineConfig, type PreviewServer } from "vite";
 
 
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -27,11 +28,12 @@ const buyer = "01a2a202-8db2-72e1-b280-002527dc3780";
 const photo = `${buyer}/US55LK2KEJNJ5RX4BIRQNG5BLL`;
 const call = "01a2a202-8db2-72e1-b280-002527dff671";
 const [bookstore, harbor] = ["01a2a202-0000-7000-8000-000000000001", "01a2a202-0000-7000-8000-000000000002"];
-const operations = ["atoll", "isle", "crew", "tide", "tug"];
-const names = ["ward", "bell", "till", "mast", "crate", "murmur", "lark", "parley", "quay", "weir", "coffer", "fleet", "berth", ...operations];
+const operations = ["atoll", "isle", "crew", "tide", "tug", "pier"];
+const names = ["ward", "bell", "till", "mast", "beacon", "crate", "murmur", "lark", "parley", "quay", "weir", "coffer", "fleet", "berth", ...operations];
 const pages = [
   "",
   "services",
+  "parley",
   "apps",
   `apps/${shop}`,
   "apps/nobody",
@@ -44,14 +46,14 @@ const pages = [
   ...["", "/todos", "/audit", `/apps/${shop}/notifications`, `/apps/${shop}/templates/order.shipped`, `/apps/${shop}/channels/email`, `/apps/${shop}/preferences?user=${buyer}`].map((p) => `bell${p}`),
   ...["", "/payments", "/disputes", "/payments/pay_01kd4x7m0001q8r2v5w9z3", "/nowhere"].map((p) => `till${p}`),
   ...["", "/flags", "/flags/search.semantic", "/draft", "/instances", "/apps", "/settings"].map((p) => `mast/${shop}/prod${p}`),
+  ...["", "/sources", "/links", "/funnel"].map((p) => `beacon${p}`),
   ...["", "/files", `/files?app=${shop}`, `/files/${shop}/${photo}`, "/purposes", `/purposes/${shop}/review-photo`, `/settings?app=${shop}`, "/audit"].map((p) => `crate${p}`),
   ...[`/apps/${shop}`, `/apps/${shop}/reports`, `/apps/${shop}/posts`, `/apps/${shop}/users/${buyer}`, `/apps/${shop}/settings`, `/apps/${shop}/settings/words`, "/audit"].map((p) => `murmur${p}`),
   ...["", `/apps/${shop}/reports`, `/apps/${shop}/groups`, `/apps/${shop}/users/${buyer}`, `/apps/${shop}/settings`, `/apps/${shop}/settings/words`, `/apps/${shop}/settings/push`, "/audit"].map((p) => `lark${p}`),
   ...["", "/routes", "/routes/weir-models", "/draft", "/revisions/6", "/gateways", "/audit"].map((p) => `quay${p}`),
   ...["", "/usage?by=member", "/providers/anthropic", "/routes/sonnet", "/members", "/keys", "/applications/app-reader", "/mcp", "/audit", "/me"].map((p) => `weir${p}`),
   ...["", `/approvals/${call}`, "/credentials", "/grants", "/invocations", "/audit"].map((p) => `coffer${p}`),
-  "parley",
-  "fleet",
+  "fleet", "fleet/agents", "fleet/agents?agent=review", "fleet/nodes", "fleet/nodes?node=worker-west",
   ...["", "/installs", "/approvals", "/sources", "/reviews", "/policies", "/audit"].map((p) => `berth${p}`),
   ...operations,
 ];
@@ -69,14 +71,14 @@ let dist: string;
 before(async () => {
   const configFile = path.join(import.meta.dirname, "../look/vite.config.ts");
   dist = await mkdtemp(path.join(tmpdir(), "deck-look-"));
-  const options = { configFile, logLevel: "error", build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false } } as const;
+  const options = { configFile, plugins: [fixtureBrandArt()], logLevel: "error", build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false } } satisfies InlineConfig;
   await build(options);
   [browser, server] = await Promise.all([chromium.launch(), preview({ ...options, preview: { port: 0 } })]);
   base = `http://127.0.0.1:${(server.httpServer.address() as { port: number }).port}`;
 });
 after(async () => {
-  await browser.close();
-  await server.close();
+  await browser?.close();
+  await server?.close();
   await rm(dist, { recursive: true });
 });
 
@@ -121,10 +123,11 @@ async function sound({ page, problems }: { page: Page; problems: string[] }) {
   // An address of a record opens it over its list, but for whom every
   // service refuses: they are told so, in place of deck.
   const refused = await page.getByRole("heading", { name: /^(You have no access|没有访问权限)$/ }).count();
-  if (!refused && /#\/(apps|people\/[^/]+|till\/(payments|subscriptions|reconciliation|ledger|providers)|quay\/(routes|clusters|providers|revisions)|weir\/(providers|routes|models|applications)|coffer\/(approvals|credentials|invocations))\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
+  if (!refused && /#\/(people\/[^/]+|till\/(payments|subscriptions|reconciliation|ledger|providers)|quay\/(routes|clusters|providers|revisions)|weir\/(providers|routes|models|applications)|coffer\/(approvals|credentials|invocations))\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side");
   assert.equal(await page.locator("h1").count(), 1, "one h1");
   assert.equal(await page.locator("main").count(), 1, "one main");
+  assert.equal(await page.locator("select:visible, input[list]:visible").count(), 0, "choices use the shared menu");
   assert.deepEqual(await audit(page), []);
   assert.deepEqual(problems, []);
 }
@@ -138,13 +141,17 @@ const shut = async (page: Page) => {
   await page.locator("[data-slot=record]").waitFor({ state: "detached" });
 };
 
+const showAllServices = (page: Page) => page.locator("main").getByRole("button", { name: /^(All services|全部服务)/ }).click();
 const card = (page: Page, name: string) => page.locator("main section", { has: page.getByRole("heading", { name }) });
 
 for (const look of looks) {
   describe(`${look.locale} ${look.colorScheme} ${look.viewport.width}`, { concurrency: 3 }, () => {
     for (const address of pages) {
       test(`/${address}`, async () => {
-        const opened = await open(address, look, "", address === "parley" ? shop : "");
+        const opened = await open(address, look, "", address === "parley" || address.startsWith("beacon/") ? shop : "");
+        // Till's service loading screen also has an h1. Audit the payment
+        // overview once its lazy route has replaced that temporary heading.
+        if (address === "till") await opened.page.getByRole("main").getByRole("heading", { level: 1, name: /^(Overview|概览)$/ }).waitFor();
         await opened.page.waitForLoadState("networkidle");
         await sound(opened);
         await opened.close();
@@ -172,14 +179,25 @@ for (const look of looks) {
   });
 }
 
+async function pickAppService(page: Page, service: RegExp) {
+  await page.getByRole("navigation").getByRole("region", { name: "App services" }).getByRole("link", { name: service }).click();
+}
+
+async function chooseOption(page: Page, field: ReturnType<Page["getByRole"]>, option: string) {
+  await field.click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
 describe("the services", { concurrency: 3 }, () => {
   test("the rail groups visible services and the command menu finds IAM", async (t) => {
     const { page, close } = await open("apps", {}, "quay-denied");
     t.after(close);
     const rail = page.getByRole("navigation");
-    await rail.getByRole("list", { name: "Security" }).getByRole("link", { name: "Identity & access" }).waitFor();
+    await rail.getByRole("region", { name: "Security" }).getByRole("link", { name: /Identity & access.*ward/ }).waitFor();
     await page.waitForLoadState("networkidle");
-    assert.equal(await rail.getByRole("list", { name: "Traffic" }).count(), 0);
+    const gateways = rail.getByRole("region", { name: "Gateways & connections" });
+    await gateways.getByRole("link", { name: /Connection gateway.*pier/ }).waitFor();
+    assert.equal(await gateways.locator('a[href$="#/quay"]').count(), 0);
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByRole("dialog").getByRole("combobox").fill("IAM");
     await page.getByRole("option", { name: /Identity & access/ }).click();
@@ -188,6 +206,7 @@ describe("the services", { concurrency: 3 }, () => {
 
   test("one that refuses the operator is not there", async () => {
     const { page, close } = await open("", {}, "till-denied");
+    await showAllServices(page);
     await card(page, "Identity & access").getByText("Sign-up").waitFor();
     await page.waitForLoadState("networkidle");
     assert.equal(await page.getByRole("link", { name: /Payments/ }).count(), 0);
@@ -203,7 +222,7 @@ describe("the services", { concurrency: 3 }, () => {
   test("one that fails keeps its place, and says so on its card alone", async () => {
     const { page, close } = await open("", {}, "till-error");
     await card(page, "Payments").getByRole("alert").first().waitFor();
-    await page.getByRole("navigation").getByRole("link", { name: /^Payments/ }).waitFor();
+    await page.getByRole("navigation").getByRole("link", { name: /^Payments.*till/ }).waitFor();
     await close();
   });
 
@@ -218,7 +237,7 @@ describe("the services", { concurrency: 3 }, () => {
     await page.reload();
     await renewal;
     await card(page, "Notices").getByRole("alert").filter({ hasText: "does not accept this sign-in" }).waitFor();
-    await card(page, "Payments").getByRole("link", { name: "See disputes" }).first().waitFor();
+    await page.getByRole("link", { name: "See disputes" }).first().waitFor();
     await page.waitForLoadState("networkidle");
     assert.equal(left, false, "nobody is sent to sign in again");
     assert.ok(await page.evaluate(() => sessionStorage.getItem("deck.session")));
@@ -250,6 +269,7 @@ describe("the services", { concurrency: 3 }, () => {
 
   test("one with an app of its own is signed in to when it is opened, and not before", async () => {
     const { page, problems, close } = await open("", {}, "apart");
+    await showAllServices(page);
     await card(page, "Payments").getByText("sign-in of its own").waitFor();
     assert.equal(await page.evaluate(() => sessionStorage.getItem("deck.till.session")), null);
     await page.getByRole("link", { name: "Open Payments" }).click();
@@ -266,7 +286,7 @@ describe("the services", { concurrency: 3 }, () => {
     const names = () => page.evaluate(() => performance.getEntriesByType("resource").map((r) => r.name));
     await page.waitForLoadState("networkidle");
     const before = (await names()).length;
-    await page.getByRole("navigation").getByRole("link", { name: "Payments" }).click();
+    await pickAppService(page, /^Payments.*till/);
     await page.getByRole("region", { name: "To do" }).waitFor();
     assert.ok((await names()).length > before + 3);
     await close();
@@ -296,7 +316,7 @@ describe("the apps", { concurrency: 2 }, () => {
     const row = page.getByRole("row").filter({ hasText: "Fieldnotes" });
     await row.getByText("Payments: Turned off").waitFor();
     await page.getByRole("link", { name: /山隅书店/ }).click();
-    await page.locator("[data-slot=record]").getByRole("link", { name: "App settings in Payments" }).click();
+    await page.getByRole("main").getByRole("link", { name: "App settings in Payments" }).click();
     await page.waitForURL((u) => u.hash === `#/till/settings?app=${shop}`);
     assert.deepEqual(problems, []);
     await close();
@@ -319,8 +339,8 @@ describe("the apps", { concurrency: 2 }, () => {
       ["POST ward/v1/apps", { name: "Fresh", shareUsersWith: "", closeSignUp: true }],
       [`POST ward/v1/apps/${made}:setSignUp`, { identifiers: [] }],
       [`POST ward/v1/apps/${made}/secretKeys`, { readOnly: true }],
-      ["POST till/v1/apps", { id: made }],
-      [`PUT till/v1/apps/${made}/ward-key`, { key: "rk_look" }],
+      ["POST till/v1/admin/apps", { appId: made }],
+      [`POST till/v1/admin/apps/${made}:setWardKey`, { key: "rk_look" }],
       ["POST mast/v1/admin/apps", { appId: made }],
     ]);
     sent.length = 0;
@@ -336,6 +356,7 @@ describe("the apps", { concurrency: 2 }, () => {
   test("one that has some of the services is set up in others", async () => {
     const { page, close } = await open("apps");
     const sent = await changing(page);
+    await page.getByRole("main").getByRole("button", { name: "Internal apps", exact: true }).click();
     await page.getByRole("link", { name: /内部实验台/ }).click();
     await page.getByRole("button", { name: "Set up services" }).click();
     const form = page.getByRole("dialog", { name: "Set up services" });
@@ -361,7 +382,8 @@ describe("the apps", { concurrency: 2 }, () => {
 
   test("nobody is offered a change that they may not make", async () => {
     const { page, close } = await open(`apps/${shop}`, {}, "viewer");
-    await page.locator("[data-slot=record]").getByText("In use").first().waitFor();
+    await page.getByRole("link", { name: "App settings in Notices" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Configure credential" }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Set up services" }).count(), 0);
     await close();
   });
@@ -370,7 +392,7 @@ describe("the apps", { concurrency: 2 }, () => {
 describe("the picked app", { concurrency: 3 }, () => {
   const pick = async (page: Page, name: string) => {
     await page.getByRole("button", { name: /Pick another/ }).click();
-    await page.getByRole("menuitem", { name }).click();
+    await page.getByRole("option", { name }).click();
   };
 
   test("the open page follows it, and it follows a link to another app's", async () => {
@@ -445,10 +467,10 @@ describe("the picked app", { concurrency: 3 }, () => {
     await page.getByRole("button", { name: "App: Lantern. Pick another" }).waitFor();
     await page.getByRole("heading", { name: "Sign-in", level: 1 }).waitFor();
     assert.equal(new URL(page.url()).hash, `#/ward/apps/${made}/sign-in`);
-    await page.getByRole("navigation").getByRole("link", { name: "Notices" }).click();
+    await pickAppService(page, /^Notices.*bell/);
     await page.getByRole("heading", { name: "bell does not serve this app" }).first().waitFor();
     await page.getByRole("button", { name: "Set up app" }).click();
-    assert.equal(await page.getByRole("dialog").getByLabel("App ID").inputValue(), made);
+    await page.getByRole("dialog").getByRole("button", { name: "App ID", exact: true }).getByText("Lantern", { exact: true }).waitFor();
     assert.deepEqual(await audit(page), []);
     assert.deepEqual(problems, []);
     await close();
@@ -472,6 +494,7 @@ describe("the picked app", { concurrency: 3 }, () => {
     const { page, close } = await open("till/payments", {}, "", studio);
     await page.getByRole("heading", { name: "till does not serve this app" }).first().waitFor();
     await page.goto(`${base}/#/`);
+    await showAllServices(page);
     await card(page, "Payments").getByText("till does not serve this app").waitFor();
     await close();
   });
@@ -500,7 +523,7 @@ describe("the picked app", { concurrency: 3 }, () => {
       await pick(page, "Fieldnotes");
       await stays();
       await page.getByRole("button", { name: "App: 山隅书店. Pick another" }).waitFor();
-      await page.getByRole("navigation").getByRole("link", { name: "Payments" }).click();
+      await pickAppService(page, /^Payments.*till/);
       await stays();
       await page.keyboard.press("ControlOrMeta+k");
       await page.getByRole("dialog").getByRole("combobox").fill("till");
@@ -574,7 +597,7 @@ describe("the picked app", { concurrency: 3 }, () => {
   test("the services name the apps where ward refuses", async () => {
     const { page, close } = await open("", {}, "ward-denied");
     await page.getByRole("button", { name: /Pick another/ }).click();
-    await page.getByRole("menuitem", { name: "山隅书店" }).waitFor();
+    await page.getByRole("option", { name: "山隅书店" }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Find a user" }).count(), 0);
     await close();
   });
@@ -590,7 +613,7 @@ describe("mast", { concurrency: 3 }, () => {
     await page.getByRole("link", { name: "Instances", exact: true }).click();
     await page.waitForURL((u) => u.hash === `#/mast/${shop}/staging/instances`);
     await page.getByRole("button", { name: /Pick another/ }).click();
-    await page.getByRole("menuitem", { name: "Fieldnotes" }).click();
+    await page.getByRole("option", { name: "Fieldnotes" }).click();
     await page.waitForURL((u) => u.hash === `#/mast/${notes}/staging/instances`);
     await page.getByRole("heading", { name: "Instances", level: 1 }).waitFor();
     await page.goto(`${base}/#/mast/${shop}/prod/flags/search.semantic`);
@@ -604,11 +627,11 @@ describe("mast", { concurrency: 3 }, () => {
     const { page, problems, close } = await open("mast", {}, "", studio);
     await page.getByRole("heading", { name: "mast does not serve this app" }).first().waitFor();
     await page.getByRole("button", { name: /Pick another/ }).click();
-    await page.getByRole("menuitem", { name: "Fieldnotes" }).click();
+    await page.getByRole("option", { name: "Fieldnotes" }).click();
     await page.waitForURL((u) => u.hash === `#/mast/${notes}/prod`);
     await page.getByRole("heading", { name: "Overview", level: 1 }).waitFor();
     await page.getByRole("button", { name: /Pick another/ }).click();
-    await page.getByRole("menuitem", { name: "拾光影像工作室" }).click();
+    await page.getByRole("option", { name: "拾光影像工作室" }).click();
     await page.getByRole("heading", { name: "mast does not serve this app" }).first().waitFor();
     assert.deepEqual(problems, []);
     await close();
@@ -632,11 +655,12 @@ describe("mast", { concurrency: 3 }, () => {
     const asked: string[] = [];
     page.on("request", (r) => /\/api\/mast\/v1\/apps\//.test(r.url()) && asked.push(r.url()));
     await page.reload();
+    await showAllServices(page);
     await card(page, "Flags").getByRole("link", { name: "Open the flags of Fieldnotes" }).waitFor();
     await page.waitForLoadState("networkidle");
     assert.deepEqual(asked, [], "no app is asked after");
     await page.getByRole("button", { name: /Pick another/ }).click();
-    await page.getByRole("menuitem", { name: "山隅书店" }).click();
+    await page.getByRole("option", { name: "山隅书店" }).click();
     await card(page, "Flags").getByText("The draft has 5 unpublished changes").waitFor();
     await card(page, "Flags").getByRole("link", { name: "Open the flag", exact: true }).click();
     await page.waitForURL((u) => u.hash === `#/mast/${shop}/prod/flags/gift-cards`);
@@ -647,6 +671,7 @@ describe("mast", { concurrency: 3 }, () => {
 describe("crate", { concurrency: 3 }, () => {
   test("its card says what is stored and what needs a look", async () => {
     const { page, problems, close } = await open("");
+    await showAllServices(page);
     await card(page, "Files").getByText("Space used").waitFor();
     await card(page, "Files").getByRole("link", { name: "See the files" }).click();
     await page.waitForURL((u) => u.hash === `#/crate/files?app=${shop}&purpose=home-banner`);
@@ -683,9 +708,11 @@ describe("crate", { concurrency: 3 }, () => {
 describe("lark", { concurrency: 3 }, () => {
   test("its card names the reports that wait: for all apps where, for one those that wait longest", async () => {
     const { page, problems, close } = await open("");
+    await showAllServices(page);
     await card(page, "Chat").getByText("6 open reports").waitFor();
     await close();
     const one = await open("", {}, "", shop);
+    await showAllServices(one.page);
     const lark = card(one.page, "Chat");
     assert.match(await lark.getByRole("listitem").first().innerText(), /reported 5 days ago/);
     await lark.getByRole("link", { name: /^Look at the report/ }).first().click();
@@ -733,8 +760,9 @@ describe("lark", { concurrency: 3 }, () => {
 describe("quay", { concurrency: 3 }, () => {
   test("its pages are of the platform, and leave the picked app alone", async () => {
     const { page, problems, close } = await open("", {}, "", notes);
-    await card(page, "Gateway").getByText("1 gateway is behind").waitFor();
-    await card(page, "Gateway").getByRole("link", { name: "All gateways" }).click();
+    await showAllServices(page);
+    await card(page, "API gateway").getByText("1 gateway is behind").waitFor();
+    await card(page, "API gateway").getByRole("link", { name: "All gateways" }).click();
     await page.getByRole("heading", { name: "Gateways", level: 1 }).waitFor();
     assert.equal(await page.getByRole("button", { name: /Pick another/ }).count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem("deck.app")), notes);
@@ -758,6 +786,7 @@ describe("quay", { concurrency: 3 }, () => {
 describe("weir", { concurrency: 3 }, () => {
   test("its card has the last days and what needs doing, and leads to it", async () => {
     const { page, problems, close } = await open("");
+    await showAllServices(page);
     const models = card(page, "Models");
     await models.getByText("Last 7 days").waitFor();
     await models.getByRole("link", { name: "See route" }).click();
@@ -771,6 +800,7 @@ describe("weir", { concurrency: 3 }, () => {
     const { page, problems, close } = await open("", {}, "weir-viewer");
     const asked: string[] = [];
     page.on("request", (r) => r.url().includes("/weir/v1/admin/") && asked.push(r.url()));
+    await showAllServices(page);
     await card(page, "Models").getByText("Your own requests, last 7 days").waitFor();
     await page.goto(`${base}/#/weir`);
     await page.getByRole("heading", { name: "Your usage" }).waitFor();
@@ -820,7 +850,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
   const kept = (page: Page, of: string) => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)!) as { access_token: string; client_id: string }, `deck.${of}`);
   const switcher = (page: Page, name: string) => page.getByRole("button", { name: `Credentials of: ${name}. Switch` });
 
-  test("an organization is picked in its sidebar, and its calls are that one's", async () => {
+  test("an organization is picked above its pages, and its calls are that one's", async () => {
     const { page, problems, close } = await open("coffer/credentials");
     const asked = tokens(page);
     const main = await kept(page, "session");
@@ -832,17 +862,19 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     await page.locator("tbody tr").first().waitFor();
     assert.equal(await page.locator("tbody tr").count(), 1);
     const { client_id: machines, access_token } = await kept(page, "coffer.session");
+    assert.notEqual(machines, shop, "the Coffer management registration is separate from the bookstore app");
     assert.deepEqual(asked, [[machines, harbor]]);
     assert.equal(access_token, `look.${harbor}`);
     // deck's own session, which the other services share, is as it was.
     assert.deepEqual(await kept(page, "session"), main);
     assert.notEqual(main.client_id, machines);
     const sent = page.waitForRequest(/api\/till\/v1\/payments/);
-    await page.getByRole("link", { name: "Payments", exact: true }).click();
+    await pickAppService(page, /^Payments.*till/);
     await page.getByRole("navigation").getByRole("link", { name: "Payments" }).last().click();
     assert.equal(await (await sent).headerValue("authorization"), "Bearer look");
     // The card on the first page is of the same organization, and says so.
     await page.goto(`${base}/#/`);
+    await showAllServices(page);
     await card(page, "Secrets").getByText("Credentials of: Harbor Logistics Partner Portal").waitFor();
     await card(page, "Secrets").getByText("1 waiting for a decision").waitFor();
     await page.goto(`${base}/#/coffer`);
@@ -899,6 +931,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     await page.reload();
     await page.getByRole("heading", { name: "No access here", level: 1 }).waitFor();
     await page.goto(`${base}/#/`);
+    await showAllServices(page);
     await card(page, "Secrets").getByText("neither an administrator nor an approver of Harbor").waitFor();
     await page.goto(`${base}/#/coffer`);
     await page.getByRole("button", { name: "Go to 山隅书店" }).click();
@@ -930,6 +963,7 @@ describe("coffer, which has a session of its own", { concurrency: 3 }, () => {
     await page.route("**/oauth2/token", (route) => route.fulfill({ status: 400, json: { error: "invalid_grant" } }));
     await page.goto(`${base}/#/`);
     await page.reload();
+    await showAllServices(page);
     await card(page, "Secrets").getByText("sign-in of its own").waitFor();
     await card(page, "Payments").getByRole("link", { name: "See disputes" }).first().waitFor();
     assert.equal(await page.evaluate(() => sessionStorage.getItem("deck.coffer.session")), null);
@@ -947,7 +981,7 @@ describe("going around", { concurrency: 3 }, () => {
     await page.goBack();
     await page.getByRole("heading", { name: "Disputes", level: 1 }).waitFor();
     await page.goBack();
-    await page.getByText("What happens in every app").waitFor();
+    await page.getByRole("button", { name: /^Needs attention/, pressed: true }).waitFor();
     await page.goForward();
     await page.getByRole("heading", { name: "Disputes", level: 1 }).waitFor();
     assert.equal(await page.title(), "Disputes · till");
@@ -966,7 +1000,7 @@ describe("going around", { concurrency: 3 }, () => {
     await payments.getByText("The Winter Catalogue, hardcover").waitFor();
     await shut(page);
     await page.getByRole("button", { name: /Pick another/ }).click();
-    await page.getByRole("menuitem", { name: "Fieldnotes" }).click();
+    await page.getByRole("option", { name: "Fieldnotes" }).click();
     await page.getByRole("link", { name: /周砚秋/ }).click();
     await page.waitForURL((u) => u.hash.startsWith(`#/people/${notes}/${buyer}`));
     await page.getByRole("link", { name: "Statement" }).click();
@@ -1011,21 +1045,19 @@ describe("going around", { concurrency: 3 }, () => {
     const { page, close } = await open("till/payments");
     await page.getByRole("heading", { name: "Payments", level: 1 }).waitFor();
     await page.getByRole("button", { name: "Switch to 中文" }).click();
-    await page.getByRole("heading", { name: "支付", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: "支付记录", level: 1 }).waitFor();
     await page.getByRole("navigation").getByRole("link", { name: "争议" }).waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
     await close();
   });
 
-  test("on a phone the rail and the pages are in the sheet, which a pick closes", async () => {
+  test("on a phone the sheet picks a service and the page links stay in the content", async () => {
     const { page, close } = await open("", looks[2]);
     await page.locator("[data-slot=sidebar-trigger]").click();
     const sheet = page.getByRole("dialog");
-    await sheet.getByRole("link", { name: "支付" }).click();
+    await sheet.getByRole("region", { name: "应用服务" }).getByRole("link", { name: /支付.*till/ }).click();
     await sheet.waitFor({ state: "hidden" });
-    await page.locator("[data-slot=sidebar-trigger]").click();
-    await sheet.getByRole("link", { name: "争议" }).click();
-    await sheet.waitFor({ state: "hidden" });
+    await page.getByRole("navigation", { name: "支付页面导航" }).getByRole("link", { name: "争议", exact: true }).click();
     await page.getByRole("heading", { name: "争议", level: 1 }).waitFor();
     await close();
   });
@@ -1071,7 +1103,7 @@ test("Operations: create, extend and end an Atoll lease and read a container sam
   await row.getByRole("button", { name: "结束" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "结束", exact: true }).click();
   await row.getByText("已结束", { exact: true }).waitFor();
-  await page.getByRole("link", { name: /容器 · isle/ }).click();
+  await page.getByRole("navigation").getByRole("link", { name: /容器.*isle/ }).click();
   await page.getByRole("heading", { name: "资源使用率" }).waitFor();
   assert.equal(await page.getByRole("meter").count(), 2);
   assert.deepEqual(problems, []);
@@ -1083,10 +1115,10 @@ test("Operations: follow the scheduler and inspect a Tug dependency", async (t) 
   await page.getByRole("heading", { name: "执行器会话" }).waitFor();
   await page.getByLabel("搜索执行器或命令 ID").fill("worker-east");
   await page.getByText("worker-west", { exact: true }).waitFor({ state: "hidden" });
-  await page.getByRole("link", { name: /流程 · tide/ }).click();
+  await page.getByRole("navigation").getByRole("link", { name: /流程.*tide/ }).click();
   await page.getByLabel("搜索流程 ID、类型或事件").fill("ack");
   await page.getByText(/crew:fleet.agent.*ack/).waitFor();
-  await page.getByRole("link", { name: /服务状态 · tug/ }).click();
+  await page.getByRole("navigation").getByRole("link", { name: /服务状态.*tug/ }).click();
   await page.locator("summary").filter({ hasText: "ward" }).click();
   await page.getByText("atoll, bell, quay").waitFor();
   assert.deepEqual(problems, []);
@@ -1095,12 +1127,17 @@ test("Operations: follow the scheduler and inspect a Tug dependency", async (t) 
 test("Fleet opens in deck with the shared session", async (t) => {
   const { page, close, problems } = await open("", { locale: "zh-CN" });
   t.after(close);
-  const summary = card(page, "智能体");
+  await showAllServices(page);
+  const summary = card(page, "智能体工作台");
   assert.equal(await summary.locator('dt:text-is("在线") + dd').innerText(), "2");
   await summary.getByRole("link").click();
-  await page.getByRole("heading", { name: "Agent 管理" }).waitFor();
+  await page.getByRole("heading", { name: "运行概览", level: 1 }).waitFor();
   await page.getByText("worker-east", { exact: true }).first().waitFor();
+  await page.getByRole("link", { name: "Agent", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: /代码审阅/ }).click();
+  await page.getByRole("link", { name: "资源采样", exact: true }).click();
   await page.getByRole("region", { name: "Atoll 工作容器" }).getByText("采样正常").waitFor();
+  await page.getByRole("link", { name: "返回 Agent 目录", exact: true }).click();
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await click("新建 Agent");
   assert.equal(await page.locator("input[name=workspace]").inputValue(), "/work");
@@ -1108,6 +1145,7 @@ test("Fleet opens in deck with the shared session", async (t) => {
   await click("保存");
   await page.getByRole("heading", { name: "预览助手" }).waitFor();
   await click("启动");
+  await page.getByRole("link", { name: "最近事件", exact: true }).click();
   await page.getByLabel("任务内容").fill("检查发布记录");
   await click("发送任务");
   await click("取消任务");
@@ -1123,6 +1161,7 @@ test("Fleet opens in deck with the shared session", async (t) => {
 test("Berth opens from the Deck home and installs a personal plugin", async (t) => {
   const { page, close, problems } = await open("", { locale: "zh-CN" });
   t.after(close);
+  await showAllServices(page);
   await card(page, "插件").getByRole("link").click();
   await page.getByRole("heading", { name: "插件市场" }).waitFor();
   await page.getByRole("searchbox", { name: "搜索插件" }).fill("observatory");
@@ -1157,14 +1196,14 @@ test("Berth hides privileged pages from ordinary users", async (t) => {
 });
 
 test("Fleet uses Berth's separate Ward session for plugin access", async (t) => {
-  const { page, close, problems } = await open("fleet", { locale: "zh-CN" }, "berth-separate");
+  const { page, close, problems } = await open("fleet/agents?agent=review", { locale: "zh-CN" }, "berth-separate");
   t.after(close);
   const toggle = page.getByRole("button", { name: "插件与工具" });
   await toggle.click();
   await page.getByText("请先进入 Berth 登录。").waitFor();
   await page.getByRole("link", { name: "进入 Berth" }).click();
   await page.getByRole("heading", { name: "Notebook" }).waitFor();
-  await page.goto(`${base}/#/fleet`);
+  await page.goto(`${base}/#/fleet/agents?agent=review`);
   await toggle.click();
   const change = page.waitForRequest((r) => r.method() === "PATCH" && r.url().endsWith("/installs/install-notebook"));
   await page.getByRole("button", { name: "关联插件", exact: true }).first().click();
@@ -1227,7 +1266,7 @@ describe("session boundaries", { concurrency: 2 }, () => {
     t.after(close);
     await page.getByRole("link", { name: "Back to the workspace" }).waitFor();
     await page.getByText(/This account cannot open/).waitFor();
-    assert.equal(await page.getByRole("navigation").getByRole("list", { name: "Traffic" }).count(), 0);
+    assert.equal(await page.locator('.deck-rail a[href$="#/quay"]').count(), 0);
     await sound({ page, problems });
   });
 
@@ -1248,7 +1287,7 @@ describe("session boundaries", { concurrency: 2 }, () => {
         await picked(page, "selected-before-error");
         await page.locator("tbody tr").first().waitFor();
       } else {
-        await page.getByRole("navigation").getByText("selected-before-error").waitFor();
+        await page.getByRole("banner").getByText("selected-before-error").waitFor();
       }
     });
   }
@@ -1264,15 +1303,15 @@ describe("session boundaries", { concurrency: 2 }, () => {
     await page.route("**/api/tug/api/tug", async (route) => {
       await refresh.waitFor();
       await route.continue();
-    });
+    }, { times: 1 });
     await page.goto(`${base}/#/tug`);
     await refresh.waitFor();
     await page.waitForLoadState("networkidle");
     assert.equal(count("/api/ward/v1/apps"), 1);
     assert.equal(count("/api/tug/api/tug"), 1);
-    const read = page.waitForRequest("**/api/tug/api/tug");
+    const read = page.waitForResponse("**/api/tug/api/tug");
     await refresh.click();
-    await read;
+    assert.ok((await read).ok());
     assert.equal(count("/api/tug/api/tug"), 2);
   });
 
@@ -1290,6 +1329,110 @@ describe("session boundaries", { concurrency: 2 }, () => {
   });
 });
 
+test("machine kind, currency and experiment events accept both suggestions and custom text", async (t) => {
+  const { page, close } = await open('ward/apps/' + shop + '/machines');
+  t.after(close);
+  const dialog = page.getByRole("dialog");
+  const cases = [
+    { path: "ward/apps/" + shop + "/machines", action: "Create machine", label: "Kind", prefix: "exe", custom: "lab-runner" },
+    { path: "till/credit", action: "Grant credit", label: "Currency", prefix: "US", custom: "XTS" },
+    { path: "mast/" + shop + "/prod/experiments", action: "New experiment", label: "Event", prefix: "", custom: "custom.completed" },
+  ];
+  for (const { path, action, label, prefix, custom } of cases) {
+    await page.goto(base + "/#/" + path);
+    await page.getByRole("button", { name: action, exact: true }).first().click();
+    const input = dialog.getByRole("combobox", { name: label, exact: true });
+    await input.fill(prefix);
+    await input.press("ArrowDown");
+    const option = page.getByRole("option").first();
+    const suggested = await option.innerText();
+    await option.click();
+    assert.equal(await input.inputValue(), suggested);
+    await input.fill(custom);
+    await input.press("Tab");
+    assert.equal(await input.inputValue(), custom);
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  }
+});
+
+describe("beacon", () => {
+  test("a selected app can export campaign QR codes, run a filtered funnel and open a different app", async (t) => {
+    const { page, problems, close } = await open("beacon/links", {}, "", shop);
+    t.after(close);
+    const main = page.getByRole("main");
+    await main.getByText("Poster", { exact: true }).waitFor();
+    await sound({ page, problems });
+    await main.getByRole("listitem").filter({ has: page.getByText("Poster", { exact: true }) }).getByRole("button", { name: "QR code" }).click();
+    for (const type of ["SVG", "PNG"]) {
+      const download = page.waitForEvent("download");
+      await page.getByRole("dialog").getByRole("button", { name: type }).click();
+      assert.equal((await download).suggestedFilename(), "preview." + type.toLowerCase());
+    }
+    await page.keyboard.press("Escape");
+    const zip = page.waitForEvent("download");
+    await main.getByRole("button", { name: /ZIP/ }).click();
+    assert.equal((await zip).suggestedFilename(), "beacon-qr.zip");
+    await page.goto(base + "/#/beacon/funnel");
+    await main.getByText("ward.user.created", { exact: true }).waitFor();
+    await chooseOption(page, main.getByRole("combobox", { name: "Channel", exact: true }), "Print");
+    await chooseOption(page, main.getByRole("combobox", { name: "Distribution", exact: true }), "Personal referrals");
+    await chooseOption(page, main.getByRole("combobox", { name: "Ward registration attribution", exact: true }), "First touch");
+    await main.getByRole("textbox", { name: "From, Time" }).fill("09:17:36");
+    await main.getByLabel("Event 3", { exact: true }).fill("custom_outcome");
+    const submitted = page.waitForRequest((request) => request.url().includes("/api/beacon/v1/admin/funnel?"));
+    await main.getByRole("button", { name: "Run report" }).click();
+    const request = await submitted;
+    assert.equal(new URL(request.url()).searchParams.get("app_id"), shop);
+    assert.equal(request.postDataJSON().channel, "print");
+    assert.equal(request.postDataJSON().referral, "true");
+    assert.equal(new Date(request.postDataJSON().startTime).getUTCSeconds(), 36);
+    assert.equal(request.postDataJSON().attribution, "first");
+    assert.deepEqual(request.postDataJSON().steps, ["redirect", "landing", "custom_outcome"]);
+    await main.getByText("custom_outcome", { exact: true }).waitFor();
+    await sound({ page, problems });
+    await page.goto(base + "/#/beacon");
+    await main.getByText("Open day", { exact: true }).waitFor();
+    await page.getByRole("button", { name: /Pick another/ }).click();
+    await page.getByRole("option", { name: "Fieldnotes" }).click();
+    await main.getByText("No records", { exact: true }).waitFor();
+    assert.equal(await main.getByText("Open day", { exact: true }).count(), 0);
+    assert.deepEqual(problems, []);
+  });
+
+  test("create resources in an isolated app and confirm irreversible revocation", async (t) => {
+    const { page, problems, close } = await open("beacon/sources", {}, "beacon-empty", notes);
+    t.after(close);
+    const main = page.getByRole("main"), dialog = page.getByRole("dialog");
+    async function create(label: string, name: string, fill?: () => Promise<unknown>) {
+      await main.getByRole("region", { name: label, exact: true }).getByRole("button", { name: "New" }).click();
+      await dialog.getByLabel("Name", { exact: true }).fill(name);
+      await fill?.();
+      await dialog.getByRole("button", { name: "Save" }).click();
+      await main.getByText(name, { exact: true }).waitFor();
+    }
+    await create("Channels", "Broadcast");
+    await create("Placements", "Slot A", () => chooseOption(page, dialog.getByRole("combobox", { name: "Channel", exact: true }), "Broadcast"));
+    await page.goto(base + "/#/beacon");
+    await create("Campaigns", "Exhibition", () => chooseOption(page, dialog.getByRole("combobox", { name: "Destination", exact: true }), "https://example.org/"));
+    await page.goto(base + "/#/beacon/links");
+    await create("Short links", "Launch", async () => {
+      await chooseOption(page, dialog.getByRole("combobox", { name: "Campaign", exact: true }), "Exhibition");
+      await chooseOption(page, dialog.getByRole("combobox", { name: "Placement", exact: true }), "Broadcast · Slot A");
+      await dialog.getByRole("checkbox").check();
+    });
+    await main.getByText(/Referrals enabled/).waitFor();
+    await main.getByRole("button", { name: "Edit" }).click();
+    assert.equal(await dialog.getByLabel("Placement").isDisabled(), true);
+    await chooseOption(page, dialog.getByRole("combobox", { name: "Status", exact: true }), "Revoked");
+    assert.equal(await dialog.locator("form").evaluate((form) => (form as HTMLFormElement).checkValidity()), false);
+    await dialog.getByRole("checkbox", { name: /Permanently revoke/ }).check();
+    await dialog.getByRole("button", { name: "Revoke" }).click();
+    await main.getByText("Revoked").waitFor();
+    assert.equal(await main.getByRole("button", { name: "QR code" }).count(), 0);
+    assert.deepEqual(problems, []);
+  });
+});
+
 test("parley selects an app, refreshes its meetings and clears them when access changes", async (t) => {
   const { page, problems, close } = await open("services");
   t.after(close);
@@ -1304,7 +1447,7 @@ test("parley selects an app, refreshes its meetings and clears them when access 
   await main.getByRole("button", { name: "Refresh", exact: true }).click();
   assert.equal(new URL((await fetched).url()).searchParams.get("app_id"), shop);
   await page.getByRole("button", { name: /Pick another/ }).click();
-  await page.getByText("Fieldnotes", { exact: true }).click();
+  await page.getByRole("option", { name: "Fieldnotes" }).click();
   await main.getByText("You do not have access to rooms for this app. Choose another app.").waitFor();
   assert.equal(await main.getByText("Editorial review", { exact: true }).count(), 0);
   await page.waitForLoadState("networkidle");

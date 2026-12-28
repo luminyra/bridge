@@ -40,9 +40,9 @@ export interface Host {
     issuer?: string;
     complete?: boolean;
     isConsoleClient?: (id: string) => boolean;
-    audience?: AppAudience;
-    setAudience?: (value: AppAudience) => void;
-    isInternal?: (appId: string) => boolean;
+    audience: AppAudience;
+    setAudience: (value: AppAudience) => void;
+    isInternal: (appId: string) => boolean;
   };
   // Refresh names and icons shown by the host after a change in Ward.
   refreshApps?: () => Promise<void>;

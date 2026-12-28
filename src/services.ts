@@ -1,5 +1,5 @@
 import type { Module } from "@luminyra/console/embed";
-import { Bell, Bot, Boxes, Container, CreditCard, Fingerprint, FolderOpen, GitBranch, KeyRound, type LucideIcon, MessagesSquare, Network, Newspaper, Puzzle, Route, Server, Sparkles, ToggleRight, Video } from "lucide-react";
+import { RadioTower, Bell, Bot, Boxes, Container, CreditCard, Fingerprint, FolderOpen, GitBranch, KeyRound, type LucideIcon, Megaphone, MessagesSquare, Network, Newspaper, Puzzle, Route, Server, Sparkles, ToggleRight, Video } from "lucide-react";
 
 import { type Name, names, places } from "./places";
 
@@ -31,10 +31,12 @@ const known: Record<Name, Omit<Service, "name">> = {
   crew: { icon: Network, of: "platform", load: async () => ({ default: (await import("./features/operations/scheduler")).crew }) },
   tide: { icon: GitBranch, of: "platform", load: async () => ({ default: (await import("./features/operations/scheduler")).tide }) },
   tug: { icon: Server, of: "platform", load: async () => ({ default: (await import("./features/operations/tug")).tug }) },
+  pier: { icon: RadioTower, of: "platform", load: async () => ({ default: (await import("./features/operations/pier")).pier }) },
   ward: { icon: Fingerprint, of: "app", load: load("ward") },
   bell: { icon: Bell, of: "app", load: load("bell") },
   till: { icon: CreditCard, of: "app", load: load("till") },
   mast: { icon: ToggleRight, of: "app", load: load("mast") },
+  beacon: { icon: Megaphone, of: "app", load: load("beacon") },
   crate: { icon: FolderOpen, of: "app", load: load("crate") },
   murmur: { icon: Newspaper, of: "app", load: load("murmur") },
   lark: { icon: MessagesSquare, of: "app", load: load("lark") },

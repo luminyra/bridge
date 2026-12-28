@@ -1,4 +1,6 @@
 import { StatusPill, type Tone } from "@luminyra/console/cells";
+import { BarList } from "@luminyra/console/charts/bar-list";
+import { StateBar } from "@luminyra/console/charts/state-bar";
 import { CopyButton } from "@luminyra/console/copy-button";
 import { HomeBody } from "@luminyra/console/embed";
 import { EmptyState } from "@luminyra/console/empty-state";
@@ -11,7 +13,7 @@ import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { When } from "@luminyra/console/when";
 import { useLocation } from "@tanstack/react-router";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { Box, Cpu, HardDrive, MemoryStick, Network } from "lucide-react";
+import { Box, Cpu, MemoryStick, Network } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -131,6 +133,11 @@ export const atoll = operationFrame("atoll", {
           flush
         >
           <LoadState query={leases} zh={zh} />
+          {!id && !leases.error && filtered.length > 0 && <div className="px-4 py-3 sm:px-5">
+            <StateBar label={zh ? "租约状态分布" : "Lease state distribution"} parts={(Object.keys(statuses) as Lease["state"][]).map(key => ({
+              key, label: statuses[key][zh ? 1 : 2], tone: statuses[key][0], count: filtered.filter(l => l.state === key).length,
+            }))}><p className="text-xs text-muted-foreground">{zh ? "当前列表中的租约" : "Leases in this list"} · {filtered.length}</p></StateBar>
+          </div>}
           {leases.data && <List empty={!filtered.length && (id
             ? (zh ? "当前身份可见的租约中未找到此沙箱。" : "This sandbox is not in your visible leases.")
             : (zh ? "没有匹配的租约。" : "No matching leases."))}>
@@ -204,7 +211,7 @@ export const isle = operation("isle", {
           )}>
           <div className="flex min-w-0 items-center gap-2">
             <SelectDropdown aria-label={zh ? "选择租约" : "Select lease"} className="min-w-0" value={selected.id} onChange={(next) => go("/isle?lease=" + encodeURIComponent(next))}
-              items={boxes.map((l) => ({ value: l.id, label: `${l.template} · v${l.version} · ${l.id}` }))} />
+              items={boxes.map((l) => ({ value: l.id, icon: <Box />, label: `${l.template} · v${l.version} · ${l.id}` }))} />
             <CopyButton compact value={selected.id} />
           </div>
         </Section>
@@ -229,12 +236,16 @@ function Reading({ id, api, zh }: { id: string; api: Api; zh: boolean }) {
       <Figures>
         <Figure icon={Cpu} label="CPU" value={data.cpu === null ? "—" : data.cpu.toFixed(1) + "%"} sub={data.cpu === null ? (zh ? "等待第二次采样" : "Waiting for another sample") : (zh ? "100% 为单核" : "100% per core")} />
         <Figure icon={MemoryStick} label={zh ? "内存工作集" : "Working set"} value={bytes(data.memory)} sub={data.pids + (zh ? " 个 PID" : " PIDs")} />
-        <Figure icon={HardDrive} label={zh ? "累计读取" : "Bytes read"} value={bytes(data.readBytes)} sub={zh ? "自容器启动" : "Since startup"} />
-        <Figure icon={HardDrive} label={zh ? "累计写入" : "Bytes written"} value={bytes(data.writeBytes)} sub={zh ? "自容器启动" : "Since startup"} />
       </Figures>
       <Section title={zh ? "资源使用率" : "Resource usage"} action={<When value={data.at} />}>
         <Usage label="CPU" current={data.cpu} limit={data.cpuLimit * 100} unit={data.cpuLimit + (zh ? " 核" : " cores")} />
         <Usage label={zh ? "内存" : "Memory"} current={data.memory} limit={data.memoryLimit} unit={bytes(data.memoryLimit)} />
+      </Section>
+      <Section title={zh ? "块设备 I/O" : "Block I/O"} description={zh ? "此容器自启动以来累计读写的字节数及各自占比。" : "Bytes read and written since this container started, with each share of total I/O."}>
+        <BarList label={zh ? "读写字节分布" : "Read and write bytes"} format={bytes} empty={zh ? "尚无块设备读写记录。" : "No block I/O recorded yet."} items={[
+          { key: "read", name: "read", label: zh ? "累计读取" : "Bytes read", color: "var(--chart-1)", value: data.readBytes },
+          { key: "write", name: "write", label: zh ? "累计写入" : "Bytes written", color: "var(--chart-3)", value: data.writeBytes },
+        ].sort((a, b) => b.value - a.value)} />
       </Section>
     </>
   );

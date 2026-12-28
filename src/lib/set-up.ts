@@ -12,12 +12,13 @@ export interface Ways<N extends string> {
 
 export interface Plan<N extends string> {
   close: boolean;
+  icon?: () => Promise<unknown>;
   // key says that the services get a key of the app at ward.
   key: boolean;
   services: N[];
 }
 
-export type StepID<N extends string> = "close" | "makeKey" | `serve ${N}` | `giveKey ${N}`;
+export type StepID<N extends string> = "close" | "icon" | "makeKey" | `serve ${N}` | `giveKey ${N}`;
 
 export interface Step {
   state: "waiting" | "running" | "done" | "failed";
@@ -26,9 +27,9 @@ export interface Step {
 
 export type Progress<N extends string> = Partial<Record<StepID<N>, Step>>;
 
-export function stepsOf<N extends string>({ close, key, services }: Plan<N>): StepID<N>[] {
+export function stepsOf<N extends string>({ close, icon, key, services }: Plan<N>): StepID<N>[] {
   const withKey = key && services.length > 0;
-  return [...(close ? ["close" as const] : []), ...(withKey ? ["makeKey" as const] : []), ...services.flatMap((n): StepID<N>[] => [`serve ${n}`, ...(withKey ? [`giveKey ${n}` as const] : [])])];
+  return [...(close ? ["close" as const] : []), ...(icon ? ["icon" as const] : []), ...(withKey ? ["makeKey" as const] : []), ...services.flatMap((n): StepID<N>[] => [`serve ${n}`, ...(withKey ? [`giveKey ${n}` as const] : [])])];
 }
 
 // runner does the steps of a plan in turn and tells of each. A service that
@@ -59,6 +60,7 @@ export function runner<N extends string>(ways: Ways<N>, plan: Plan<N>, tell: (pr
       await attempt("close", ways.close);
       if (!done("close")) return false;
     }
+    if (plan.icon) await attempt("icon", plan.icon);
     if (steps.includes("makeKey")) await attempt("makeKey", async () => { key = await ways.makeKey(); });
     for (const name of plan.services) {
       await attempt(`serve ${name}`, () => ways.serve(name));

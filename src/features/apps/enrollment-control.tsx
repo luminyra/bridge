@@ -9,15 +9,15 @@ import { useApps } from "@/context/apps";
 import { useByName } from "@/context/services";
 import { useSession } from "@/context/session";
 import { call, CallError } from "@/lib/call";
-import { enrollmentPaths, type EnrollmentService } from "@/lib/enrollment";
+import { enrollmentPaths, mayEnroll, type EnrollmentService } from "@/lib/enrollment";
 import { sessionOf } from "@/lib/sessions";
 
 export function EnrollmentControl({ service, app }: { service: EnrollmentService; app: string }) {
   const shown = useByName(service);
   const { config } = useSession();
   const client = useQueryClient();
-  const operator = client.getQueryData<{ who?: { can_enroll?: boolean } }>(["who", service])?.who;
-  if (shown?.standing !== "open" || operator?.can_enroll !== true) return null;
+  const operator = client.getQueryData<{ who?: { canEnroll?: boolean; can_enroll?: boolean } }>(["who", service])?.who;
+  if (shown?.standing !== "open" || !mayEnroll(service, operator)) return null;
   const session = sessionOf(config, service);
   const scope = JSON.stringify([config.services[service]?.server, session.claims().sub, session.revision(), service, app]);
   return <Control key={scope} service={service} app={app} scope={scope} />;
@@ -61,6 +61,7 @@ function Control({ service, app, scope }: { service: EnrollmentService; app: str
     void status.refetch();
     void client.invalidateQueries({ queryKey: ["who", service], exact: true });
     void client.invalidateQueries({ queryKey: ["apps", service], exact: true });
+    if (service === "beacon") void client.invalidateQueries({ queryKey: ["beacon-access"] });
     void client
       .getQueryData<Module>(["module", service])
       ?.refresh()

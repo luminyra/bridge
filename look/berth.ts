@@ -1,3 +1,4 @@
+import { enrollmentFixture } from "./enrollments.ts";
 import type { Connect } from "vite";
 
 import type { Install, Policy } from "../modules/berth/src/api.ts";
@@ -7,6 +8,7 @@ import { reviewMachine } from "./fleet.ts";
 export function berth(): Connect.NextHandleFunction {
   const userId = "operator";
   const appId = "look";
+  const enrollments = enrollmentFixture("berth", [appId]);
   const now = () => new Date().toISOString();
   const plugins = [
     { id: "notebook", name: "Notebook", package: "@demo/notebook", kind: "productivity", summary: "整理项目笔记并发布更新", runtime: "RUNTIME_HOSTED", latestVersion: "1.2.0" },
@@ -31,6 +33,12 @@ export function berth(): Connect.NextHandleFunction {
     expireTime: new Date(Date.now() + 3600000).toISOString(),
   }];
   approvals.push({ ...approvals[0], id: "approval-2", tool: "withdrawn", state: "APPROVAL_STATE_CANCELLED" });
+  // Enough history to try page two and find a caller beyond the first hundred.
+  const older = Date.now() - 86400000;
+  for (let n = 1; n <= 101; n++) approvals.push({ ...approvals[0], id: "history-" + n,
+    createTime: new Date(older - n * 60000).toISOString(), state: "APPROVAL_STATE_DONE", tool: "read-" + n,
+    callerId: n === 101 ? "machine_00000000-0000-4000-8000-000000000101" : reviewMachine });
+  approvals.push({ ...approvals.at(-1)!, id: "team-history", ownerId: "another-owner", tool: "team-only" });
   const policies: Policy[] = [{ pluginId: plugins[0].id, allowed: true, pinnedVersion: "" }];
   const sources = [{ id: "demo", url: "https://example.com/catalog.json", trusted: true, syncTime: now(), syncError: "" }];
   const events = [{ id: "event-1", occurTime: now(), actorKind: "user", actorId: userId, action: "plugin.install", resourceType: "install", resourceId: installs[0].id, outcome: "success", attrsJson: "{}" }];
@@ -47,7 +55,8 @@ export function berth(): Connect.NextHandleFunction {
     if (state === "denied") return json({}, 403);
     if (state === "error") return json({}, 503);
     if (state === "slow" && path !== "console/me") return;
-    if (path === "console/me") return json({ userId, appId, operator, admin: operator });
+    if (path === "console/enrollments") return enrollments.handle(req,res,url,state ?? "",operator);
+    if (path === "console/me") return json({ userId, appId, operator, admin: operator, canEnroll: operator });
     if (!operator && path.startsWith("console/")) return json({}, 403);
     const method = req.method;
     let raw = "";
@@ -99,12 +108,20 @@ export function berth(): Connect.NextHandleFunction {
       return json(item);
     }
     if (path === "approvals" || path === "console/app/approvals") {
-      const all = url.searchParams.get("all") === "true";
-      return json({ approvals: visible(approvals.filter((a) => all || a.state === "APPROVAL_STATE_PENDING")) });
+      const app = path.startsWith("console/");
+      const state = url.searchParams.get("state") || (!app && url.searchParams.get("all") !== "true" ? "APPROVAL_STATE_PENDING" : "");
+      const caller = url.searchParams.get("callerId"), after = url.searchParams.get("cursor");
+      const limit = Number(url.searchParams.get("limit") || 100);
+      const rows = visible(approvals.filter(a => (app || a.ownerId === userId) && (!state || a.state === state) && (!caller || a.callerId === caller)))
+        .sort((a, b) => b.createTime.localeCompare(a.createTime) || b.id.localeCompare(a.id));
+      const start = after ? rows.findIndex(a => a.id === after) + 1 : 0;
+      if (after && !start) return json({ message: "Unknown approval cursor" }, 400);
+      const page = rows.slice(start, start + limit);
+      return json({ approvals: page, paginationSupported: true, ...(start + page.length < rows.length && { nextCursor: page.at(-1)!.id }) });
     }
     if (path.endsWith(":decide")) {
       const approval = approvals.find((a) => id === a.id + ":decide");
-      if (!approval) return json({}, 404);
+      if (!approval || (!path.startsWith("console/app/") && approval.ownerId !== userId)) return json({}, 404);
       if (approval.state !== "APPROVAL_STATE_PENDING") return json({}, 400);
       return json(Object.assign(approval, { state: body.approve ? "APPROVAL_STATE_DONE" : "APPROVAL_STATE_DENIED", reason: body.reason, decidedBy: userId }));
     }

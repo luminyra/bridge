@@ -10,18 +10,37 @@ import { isKeeper, kept, type KeeperName, keepers, maySetUp, type Standing } fro
 export interface Kept extends Omit<Shown, "name" | "error"> {
   name: KeeperName;
   allowed: boolean;
+  legacyTill: boolean;
   apps?: Record<string, Standing>;
   error: Error | null;
+  retry?: () => void;
 }
 
-// useKept are those services that are open to the operator.
+// Keep a service in the coverage total while its access is unknown. Only an
+// open service can be asked for its apps, and only a confirmed list allows setup.
 export function useKept(): Kept[] {
   const { config } = useSession();
-  const open = useServices().flatMap((s) => (s.standing === "open" && isKeeper(s.name) ? [{ ...s, name: s.name }] : []));
-  const lists = useQueries({ queries: open.map((s) => ({ queryKey: ["kept", s.name], queryFn: () => kept(config, s.name), staleTime: 60_000 })) });
-  // Who they are there was asked for the rail (context/services).
-  const who = useQueries({ queries: open.map((s) => ({ queryKey: ["who", s.name], enabled: false })) });
-  return open.map((s, i) => ({ ...s, allowed: maySetUp(s.name, (who[i].data as { who?: unknown } | undefined)?.who), apps: lists[i].data, error: lists[i].data ? null : lists[i].error }));
+  const client = useQueryClient();
+  const services = useServices().flatMap((s) => (s.standing !== "apart" && isKeeper(s.name) ? [{ ...s, name: s.name }] : []));
+  const lists = useQueries({
+    queries: services.map((s) => ({
+      queryKey: ["kept", s.name], queryFn: () => kept(config, s.name), enabled: s.standing === "open", staleTime: 60_000,
+    })),
+  });
+  return services.map((s, i) => {
+    const open = s.standing === "open";
+    const list = lists[i];
+    const data = open && !list.error ? list.data : undefined;
+    const error = open ? list.error : s.error;
+    const who = client.getQueryData<{ who?: unknown } | null>(["who", s.name]);
+    return {
+      ...s, error,
+      apps: data?.apps,
+      legacyTill: data?.legacyTill === true,
+      allowed: !!data && maySetUp(s.name, who?.who),
+      retry: error ? () => { void client.refetchQueries({ queryKey: [open ? "kept" : "who", s.name], exact: true }, { cancelRefetch: false }); } : undefined,
+    };
+  });
 }
 
 // useReread has everything read again after an app was set up, by the consoles

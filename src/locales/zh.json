@@ -26,6 +26,15 @@
     "authorize": "请部署管理员将 {{app}} 加入 PARLEY_ADMIN_TENANTS，并设置 Ward 签发方和运营应用。",
     "verify": "查看房间需要 parley_admin，维护用户关联另需 parley_link_users，开通应用另需 parley_enroll。首次生成的密钥只交付给应用后端。"
   },
+  "berthAccess": {
+    "title": "Berth 插件",
+    "available": "Berth 已确认当前会话登录的就是此 Ward 应用。",
+    "unknown": "Berth 只返回当前会话登录的应用。要核实所选应用是否已接入，请检查部署配置。",
+    "open": "打开插件管理",
+    "register": "在 Berth TOML 中为 {{app}} 准备独立的 [[apps]] 配置，设 requires_enrollment = true。",
+    "authorize": "在运营应用配置 enrollment_role 和 enrollment_targets，并将 {{app}} 列入委派范围。密钥和插件策略由部署管理员配置。",
+    "verify": "使用运营应用中持有开通角色的人员账号激活。目标应用激活后可使用 Berth，已有插件策略仍然生效。"
+  },
   "meetings": {
     "overLimit": "超出上限 {{n}} 间",
     "roomSlots": "剩余 {{n}} 间",
@@ -121,14 +130,15 @@
     "noUserRooms": "此用户还没有关联的房间。"
   },
   "nav": {
+    "catalogLink": "目录",
+    "servicePages": "{{name}}页面导航",
     "tagline": "统一控制台",
     "home": "工作台",
-    "homeHint": "一眼看完所有服务",
     "services": "服务",
     "groups": {
       "security": "身份与安全",
       "apps": "应用服务",
-      "traffic": "网关与流量",
+      "traffic": "网关与连接",
       "ai": "AI 基础设施",
       "operations": "运行与调度"
     },
@@ -140,11 +150,62 @@
     "directory": "服务目录",
     "search": "搜索服务",
     "noMatch": "没有匹配的服务",
-    "failures": "{{n}} 项不可用",
-    "toggle": "展开或收起{{name}}"
+    "failures": "{{n}} 项不可用"
+  },
+  "directory": {
+    "intro": "按业务浏览，也可以搜索服务名称、代号或用途。收藏后就能从工作台直接打开。",
+    "placeholder": "搜索名称、代号或用途…",
+    "found": "{{count}} 个服务",
+    "found_one": "{{count}} 个服务",
+    "found_other": "{{count}} 个服务"
+  },
+  "beaconAccess": {
+    "title": "Beacon 推广管理",
+    "confirmed": "已配置且可管理",
+    "environment": "你可以管理此应用在 {{env}} 环境中的推广活动。",
+    "signIn": "请先登录 Beacon，再核对此应用的管理权限。",
+    "unconfirmed": "无法确认此应用的 Beacon 管理权限。可能尚未加入部署配置，也可能是当前账号没有对应管理角色。",
+    "open": "在 Beacon 中管理此应用",
+    "check": "重新检查权限",
+    "instructions": "如何在 Beacon 服务端配置接入",
+    "config": "在 beacon.toml 的 [[enrollment.targets]] 中为 {{app}} 准备专用配置；已有静态 [[apps]] 保持启用。",
+    "roles": "在 [enrollment] 设置 admin_app 和 role，只把这个应用角色授予可开通目标的人员。活动管理角色单独授权。",
+    "secrets": "在 Mast 配置相同的应用和环境。仅在服务端设置此应用专用的 mast_key 和至少 32 字节的随机 conversion_key，重启 Beacon 后重新检查权限。"
+  },
+  "weirLink": {
+    "title": "Weir 模型接入",
+    "hint": "Weir 会用服务端配置的 Ward 只读密钥核验此应用。保存前可选择允许的模型和供应商；发起推理调用还需要 Weir 密钥。",
+    "admin": "需要 Weir 管理员权限才能查看和管理关联。",
+    "disabled": "已关联 {{name}}（已停用）",
+    "linked": "已关联 {{name}}",
+    "manage": "管理模型权限",
+    "create": "配置模型接入"
   },
   "apps": {
+    "alreadySetUp": "这个应用已接入{{name}}，可在下方打开应用设置。",
+    "setupUnavailable": "当前不能为这个应用开通所选服务，请检查服务状态和操作权限。",
+    "setUpForApp": "为应用开通",
+    "configureForApp": "配置应用接入",
+    "serviceConsoles": "服务控制台",
+    "internalRegistrations": "其他内部应用",
+    "searchInternal": "搜索服务或内部应用",
+    "launchHint": "直接进入已启用的服务控制台，也可以管理其他内部应用。",
+    "status": "状态",
+    "searchBy": "按应用名称或 ID 搜索",
+    "internalApp": "内部应用",
+    "externalApp": "外部应用",
+    "scope": "应用范围",
+    "enrollment": "服务开通",
+    "coverage": "开通情况",
+    "enrolled": "已开通",
+    "allServices": "全部服务",
+    "purpose": "用途",
+    "action": "操作",
+    "service": "服务",
     "unreadState": "尚未确认",
+    "noMatches": "没有符合筛选条件的服务。",
+    "setUpOne": "开通{{name}}",
+    "configNote": "应用身份由 Ward 管理，各服务独立保存配置。",
     "title": "应用",
     "every": "全部应用",
     "switch": "当前应用：{{name}}，点击切换",
@@ -152,7 +213,7 @@
     "unsaved": "不保存就切换？",
     "unsavedHint": "你在这个页面的修改还没有保存，切换后会丢失。",
     "leave": "切换",
-    "description": "ward 里的所有应用，以及每个应用开通了哪些服务。",
+    "description": "按使用对象查看应用及其已开通的服务。",
     "none": "还没有应用。",
     "console": "管理员登录用",
     "consoleHint": "管理员用这个应用登录，所以不为它开通服务：谁拿到它的后端权限，就能把任何人设为管理员。",
@@ -168,6 +229,7 @@
     "unknown": "没有这个应用。",
     "about": "应用信息",
     "id": "应用 ID",
+    "manageIcon": "设置图标",
     "atWard": "登录设置",
     "servicesHint": "这个应用开通了哪些服务。设置由各服务自己保存。",
     "noServices": "没有对你开放、需要按应用开通的服务。",
@@ -196,17 +258,63 @@
       "failed": "有几步没有成功。重试只会做剩下的部分。"
     },
     "steps": {
+      "icon": "保存应用图标",
       "close": "关闭注册",
       "makeKey": "在 ward 创建只读密钥",
       "serve": "开通{{name}}",
       "giveKey": "为{{name}}设置密钥"
     },
     "larkKey": "聊天可以用这把密钥发送推送通知，但无法告诉 ward 哪些设备已经失效。需要的话，请在聊天的应用设置里换成 sk_ 开头的密钥。",
-    "again": "重试"
+    "again": "重试",
+    "credentials": {
+      "checking": "正在检查凭据…",
+      "unknown": "凭据状态未确认",
+      "missing": "待补配凭据",
+      "invalid": "凭据不可用，请检查应用设置",
+      "ready": "凭据已配置",
+      "unused": "仅接收平台事件",
+      "repair": "补配凭据",
+      "title": "为{{name}}补配 Ward 凭据？",
+      "description": "Deck 会在 Ward 为这个应用创建只读密钥，并交给当前服务。如果服务已有凭据，会保留原凭据。",
+      "confirm": "补配凭据",
+      "badResponse": "服务未返回可识别的当前应用设置。",
+      "notConfirmed": "服务尚未确认凭据可用，请检查应用设置后再试。",
+      "noKey": "Ward 没有返回只读密钥，未向服务写入凭据。",
+      "brokenSettings": "服务无法读取应用设置，请先到应用设置中修复，再补配凭据。"
+    },
+    "retryService": "重试{{name}}",
+    "serviceUnread": "开通状态待确认",
+    "changedChoice": "可开通的服务已发生变化，请重新选择。"
   },
   "home": {
-    "ofAll": "全部应用的情况，以及等人处理的事。",
-    "ofApp": "「{{name}}」的情况，以及等人处理的事。",
+    "chart": {
+      "title": "服务状态分布",
+      "hint": "选择服务可进入控制台。",
+      "legend": "各状态的服务数",
+      "alert": "有告警",
+      "waiting": "仅有待办",
+      "clear": "无待办或告警",
+      "apart": "需登录",
+      "reading": "读取中",
+      "needs": "需要处理的服务"
+    },
+    "queue": "待处理事项",
+    "shortcuts": "常用服务",
+    "shortcutsHint": "收藏或访问的服务会显示在这里。",
+    "notes": "服务摘要",
+    "issue": "事项",
+    "workspaceTitle": "工作台概览",
+    "source": "来源服务",
+    "scopeColumn": "应用或范围",
+    "action": "操作",
+    "unknownApp": "未标明应用",
+    "allItems": "全部事项",
+    "alertItem": "告警",
+    "pendingItem": "待办",
+    "noItems": "当前筛选下没有逐项列出的事项。",
+    "countUnit": "个服务",
+    "ofAll": "查看全部应用和平台的待办与告警。",
+    "ofApp": "查看「{{name}}」和平台的待办与告警。",
     "open": "打开{{name}}",
     "apart": "这个服务需要单独登录，打开后才能看到待处理的事。",
     "all": "全部服务",
@@ -220,10 +328,14 @@
     "pin": "收藏{{name}}",
     "unpin": "取消收藏{{name}}",
     "checking": "正在汇总服务状态…",
-    "clear": "已读取的摘要中没有符合条件的项目。",
+    "clear": "已读取的服务摘要中没有符合条件的事项。",
     "sources": "{{n}} 个服务需要单独登录",
-    "scope": "筛选服务",
-    "manage": "管理当前应用"
+    "scope": "范围",
+    "manage": "管理当前应用",
+    "attention": "需要处理",
+    "activity": "按状态筛选",
+    "anyScope": "全部范围",
+    "noServices": "当前范围没有可见服务。"
   },
   "people": {
     "description": "在所有应用里查找一个用户，查看各服务里与 TA 有关的信息。",
@@ -246,7 +358,13 @@
     "email": "邮箱",
     "phone": "手机号",
     "username": "用户名",
-    "id": "用户 ID"
+    "id": "用户 ID",
+    "incomplete": "部分用户池未能完成查询",
+    "poolError": "{{names}} · {{reason}}",
+    "separator": "、",
+    "retryPool": "重试 {{names}} 的用户池",
+    "retry": "重试",
+    "checking": "正在查询其余用户池…"
   },
   "finder": {
     "what": "页面、服务、应用或用户…"
@@ -260,10 +378,6 @@
     "description": "你已登录，但没有任何服务允许这个账号进入控制台。请让 ward 的管理员在 deck 的应用里给它一个角色，例如 till.viewer；或者退出后换一个账号。"
   },
   "services": {
-    "parley": {
-      "name": "音视频与会议",
-      "about": "查看此应用的语音通话、视频通话和会议记录，关联应用用户，检查麦克风、摄像头和屏幕共享状态。"
-    },
     "unreachable": "无法连接。",
     "refusesToken": "它不接受这次登录：它在 ward 中的控制台应用可能与 deck 的不同。",
     "forbidden": "这个账号没有权限。",
@@ -289,6 +403,10 @@
       "name": "开关",
       "about": "功能开关、实验和事件"
     },
+    "beacon": {
+      "name": "增长与运营",
+      "about": "推广活动、渠道点位、分享链接、二维码和转化漏斗"
+    },
     "crate": {
       "name": "文件",
       "about": "上传的文件和存储"
@@ -301,8 +419,12 @@
       "name": "聊天",
       "about": "群组和被举报的消息"
     },
+    "parley": {
+      "name": "音视频与会议",
+      "about": "查看此应用的语音通话、视频通话和会议记录，关联应用用户，检查麦克风、摄像头和屏幕共享状态。"
+    },
     "quay": {
-      "name": "网关",
+      "name": "API 网关",
       "about": "API 网关的路由和集群"
     },
     "weir": {
@@ -310,8 +432,8 @@
       "about": "模型网关：供应商、密钥和用量"
     },
     "fleet": {
-      "name": "智能体",
-      "about": "Agent 配置、运行进程和资源占用"
+      "name": "智能体工作台",
+      "about": "管理 Agent，查看运行状态、执行节点、资源采样和相关调度命令。"
     },
     "berth": {
       "name": "插件",
@@ -332,6 +454,10 @@
     "tide": {
       "name": "流程",
       "about": "查看本次 Fleet 启动以来最近的流程状态变更。"
+    },
+    "pier": {
+      "name": "长连接网关",
+      "about": "查看节点就绪状态、客户端连接数、NATS 连接和已配置的服务路由。"
     },
     "tug": {
       "name": "服务状态",

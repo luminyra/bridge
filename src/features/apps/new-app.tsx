@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckList } from "@luminyra/console/check-list";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
-import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { AccountChoice, accountSource, CreateIcon } from "@luminyra/console/app-creation";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { Switch } from "@luminyra/console/ui/switch";
@@ -21,17 +21,20 @@ import { type App, createApp } from "@/lib/ward-api";
 
 import { type Job, SetUp } from "./set-up";
 
-const schema = z.object({ name: z.string().trim().min(1), share: z.string(), open: z.boolean(), services: z.array(z.string()) });
+const schema = z.object({ name: z.string().trim().min(1), share: z.string(), icon: z.string(), open: z.boolean(), services: z.array(z.string()) });
 
 // NewApp makes an app at ward and sets it up in the services that are picked.
-export function NewApp({ apps }: { apps: App[] }) {
+export function NewApp({ apps, visibleApps }: { apps: App[]; visibleApps: App[] }) {
   const { t } = useTranslation();
   const { config } = useSession();
   const navigate = useNavigate();
   const services = useKept().filter((s) => s.allowed);
   const [open, setOpen] = useState(false);
   const [job, setJob] = useState<Job>();
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { name: "", share: "", open: false, services: [] as string[] } });
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { name: "", share: "", icon: "", open: false, services: [] as string[] } });
+  const name = form.watch("name");
+  const icon = form.watch("icon");
+  const share = form.watch("share");
   const show = (app: string) => void navigate({ to: "/apps/$app", params: { app } });
   return (
     <>
@@ -45,7 +48,11 @@ export function NewApp({ apps }: { apps: App[] }) {
         submitLabel={t("common.create")}
         done={t("apps.created")}
         onSubmit={async (v) => {
-          const app = await createApp(config, v.name, v.share, !v.open).catch((e: unknown) => {
+          if (v.icon && !v.icon.startsWith("data:")) throw new Error(t("appCreation.fixIcon"));
+          const member = accountSource(apps, v.share);
+          if (member === undefined) throw new Error(t("appCreation.choose"));
+          if (v.services.some((name) => !services.some((s) => s.name === name))) throw new Error(t("apps.changedChoice"));
+          const app = await createApp(config, v.name, member, !v.open).catch((e: unknown) => {
             // Without an answer the app may be there: making another by trying
             // again would be worse than a look at the list.
             throw e instanceof CallError && (e.lost || [502, 504].includes(e.status)) ? new Error(t("apps.maybeMade")) : e;
@@ -53,19 +60,16 @@ export function NewApp({ apps }: { apps: App[] }) {
           // Older servers may ignore closeSignUp. Unless the reply confirms
           // that sign-up is closed, close it before provisioning anything.
           const close = !v.open && app.signUp?.length !== 0;
-          if (!close && !v.services.length) show(app.appId);
-          else setJob({ app, close, services: v.services as KeeperName[] });
+          if (!close && !v.services.length && !v.icon) show(app.appId);
+          else setJob({ app, close, icon: v.icon, legacyTill: services.some((s) => s.legacyTill), services: v.services as KeeperName[] });
         }}
       >
         <FormField control={form.control} name="name" label={t("common.name")}>
           {(field) => <Input {...field} autoComplete="off" />}
         </FormField>
-        {apps.length > 0 && (
-          <FormField control={form.control} name="share" label={t("apps.users")} description={t("apps.shareHint")}>
-            {(field) => <SelectDropdown id={field.id} value={field.value || "own"} onChange={(v) => field.onChange(v === "own" ? "" : v)} items={[{ value: "own", label: t("apps.ownUsers") }, ...apps.map((a) => ({ value: a.appId, label: t("apps.shareWith", { name: a.name }) }))]} />}
-          </FormField>
-        )}
-        <FormField control={form.control} name="open" label={t("apps.signUp")} description={t("apps.signUpHint")}>
+        <CreateIcon name={name} value={icon} onChange={(v) => form.setValue("icon", v)} />
+        <AccountChoice apps={apps} visibleApps={visibleApps} value={share} onChange={(v) => form.setValue("share", v)} />
+        <FormField control={form.control} name="open" label={t("apps.signUp")} description={t("appCreation.signUpHint")}>
           {(field) => <Switch id={field.id} className="w-8!" checked={field.value} onCheckedChange={field.onChange} />}
         </FormField>
         {services.length > 0 && (

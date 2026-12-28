@@ -1,5 +1,5 @@
 import { Crumbs } from "@luminyra/console/crumbs";
-import { HomeBody, type Connection, type HomeFigure, type Module } from "@luminyra/console/embed";
+import { HomeBody, type HomeFigure, type Module } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Button } from "@luminyra/console/ui/button";
@@ -10,35 +10,11 @@ import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 
 import { takeProbe } from "@/context/services";
-import { i18n } from "@/lib/text";
+import { groupOf } from "@/lib/navigation";
+import { serviceClient, type Api, type Change } from "@/lib/service-client";
+export type { Api } from "@/lib/service-client";
 
-type Change = { method: "POST" | "DELETE"; body?: unknown; idempotencyKey?: string };
-export type Api = <T>(path: string, change?: Change) => Promise<T>;
-
-function client(connection: Connection): Api {
-  return async <T,>(path: string, change?: Change) => {
-    const url = new URL(path.replace(/^\//, ""), connection.server);
-    if (!url.href.startsWith(connection.server)) throw new Error("Invalid service path");
-    const token = await connection.bearer();
-    const headers = new Headers({ Authorization: `Bearer ${token}`, "Accept-Language": i18n.language });
-    if (change?.idempotencyKey) headers.set("Idempotency-Key", change.idempotencyKey);
-    if (change?.body) headers.set("Content-Type", "application/json");
-    const res = await fetch(url, {
-      headers, method: change?.method, body: JSON.stringify(change?.body),
-      credentials: "omit", redirect: "error", cache: "no-store",
-      signal: change ? undefined : AbortSignal.timeout(20_000),
-    });
-    if (res.status === 401) connection.expired();
-    if (!res.ok) {
-      const problem = await res.json().catch(() => null);
-      const message = problem?.detail || problem?.title || problem?.error || i18n.t("services.answered", { status: res.status });
-      throw new Error(String(message).slice(0, 300));
-    }
-    return (res.status === 204 ? undefined : await res.json()) as T;
-  };
-}
-
-type Name = "atoll" | "isle" | "crew" | "tide" | "tug";
+type Name = "atoll" | "isle" | "crew" | "tide" | "tug" | "pier";
 type Context = { api: Api; zh: boolean };
 type Actions = Context & { refresh: () => Promise<void> };
 interface Operation<T> {
@@ -82,7 +58,7 @@ export function operationFrame(name: Name, { Home, View }: { Home: ComponentType
   return {
     name,
     async connect(connection) {
-      api = client(connection);
+      api = serviceClient(connection);
     },
     // App provisioning does not affect these platform services.
     async refresh() {},
@@ -105,7 +81,7 @@ export function operationFrame(name: Name, { Home, View }: { Home: ComponentType
       const title = t(`services.${name}.name`);
       return (
         <>
-          <Crumbs items={[{ label: t("nav.groups.operations") }, { label: title }]} />
+          <Crumbs items={[{ label: t(`nav.groups.${groupOf[name]}`) }, { label: title }]} />
           <PageHeader title={title} description={t(`services.${name}.about`)} actions={
             <Button variant="outline" disabled={isFetching} onClick={() => void refresh(true)}>
               <RefreshCw className={isFetching ? "animate-spin" : undefined} />{zh ? "刷新" : "Refresh"}

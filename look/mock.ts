@@ -2,11 +2,15 @@ import path from "node:path";
 
 import { type Connect, type Plugin, runnerImport } from "vite";
 
+import type { OperatorConfig } from "../deploy/operator-config.js";
 import type { Name } from "../src/places.ts";
-import { parley } from "./parley.ts";
+import { cofferConsole, internalLab } from "./app-ids.ts";
+import { beacon } from "./beacon.ts";
 import { berth } from "./berth.ts";
 import { fleet } from "./fleet.ts";
 import { sandbox } from "./sandbox.ts";
+import { pier } from "./pier.ts";
+import { parley } from "./parley.ts";
 import { scheduler } from "./scheduler.ts";
 import { tug } from "./tug.ts";
 
@@ -62,19 +66,22 @@ function translated(handle: Handle, called: Record<string, string>): Handle {
 
 const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url");
 
-export async function mock(): Promise<Plugin> {
+export async function mock(config?: () => OperatorConfig | undefined): Promise<Plugin> {
   const apis = new Map<string, Handle>();
   const aparts = new Map<string, Apart>();
   let open: Handle | undefined;
+  let hasWardApp: ((id: string) => boolean) | undefined;
   for (const { name, called = {} } of consoles) {
-    const { module } = await runnerImport<{ api: Handle; open?: Handle; ward?: Apart }>(path.join(import.meta.dirname, `../modules/${name}/look/mock.ts`));
-    apis.set(name, translated(module.api, called));
-    if (name === "ward") open = module.open;
+    const { module } = await runnerImport<{ api: Handle; open?: Handle; ward?: Apart; hasWardApp?: (id: string) => boolean; apiWithWard?: (has: (id: string) => boolean) => Handle }>(path.join(import.meta.dirname, `../modules/${name}/look/mock.ts`));
+    apis.set(name, translated(module.apiWithWard && hasWardApp ? module.apiWithWard(hasWardApp) : module.api, called));
+    if (name === "ward") { open = module.open; hasWardApp = module.hasWardApp; }
     else if (module.ward) aparts.set(name, module.ward);
   }
+  apis.set("beacon", beacon());
+  apis.set("parley", parley());
+  apis.set("pier", pier());
   apis.set("fleet", fleet());
   apis.set("berth", berth());
-  apis.set("parley", parley());
   const boxes = sandbox();
   const jobs = scheduler();
   const operations = new Map<string, Handle>([["atoll", boxes], ["isle", boxes], ["crew", jobs], ["tide", jobs], ["tug", tug()]]);
@@ -86,11 +93,21 @@ export async function mock(): Promise<Plugin> {
       res.end(JSON.stringify(v));
     };
     const [, only, state] = /(?:^|; )look=(?:([a-z]+)-)?(\w+)/.exec(req.headers.cookie ?? "") ?? [];
+    let settings: OperatorConfig | undefined;
+    if (url.pathname === "/config.json" || url.pathname.startsWith("/api/")) {
+      try { settings = config?.(); }
+      catch (error) { res.statusCode = 500; return json({ message: (error as Error).message }); }
+    }
+    const selected = settings?.services;
     if (url.pathname === "/config.json") {
+      res.setHeader("Cache-Control", "no-store");
       // The API's requests carry no cookies: the state goes in their address.
       const at = (name: string) => `/api/${name}/${state && state !== "apart" && (!only || only === name) ? `look-${state}/` : ""}`;
-      const services = Object.fromEntries([...apis.keys()].filter((name) => only || state !== "denied" || !aparts.has(name)).map((name) => [name, { server: at(name), ...(aparts.has(name) ? { client_id: aparts.get(name)!.client } : state === "apart" && name === "till" ? { client_id: "look-till" } : state === "separate" && name === "berth" ? { client_id: "look-berth" } : {}) }]));
-      return json({ issuer: url.origin, client_id: "look", services });
+      const services = Object.fromEntries([...apis.keys()].filter((name) => (!selected || Object.hasOwn(selected, name)) && (only || state !== "denied" || !aparts.has(name))).map((name) => [name, { server: at(name), ...(aparts.has(name) ? { client_id: aparts.get(name)!.client } : state === "apart" && name === "till" ? { client_id: "look-till" } : state === "separate" && name === "berth" ? { client_id: "look-berth" } : {}) }]));
+      // Ward still lists Coffer's registration when the preview disables its service.
+      const extraIDs = settings?.internal_app_ids ?? [internalLab];
+      const internal_app_ids = Object.hasOwn(services, "coffer") ? extraIDs : [...new Set([...extraIDs, cofferConsole])];
+      return json({ issuer: url.origin, client_id: "look", internal_app_ids, services });
     }
     const there = (p: string) => `${url.origin}/oauth2/${p}`;
     if (url.pathname === "/.well-known/openid-configuration") return json({ issuer: url.origin, authorization_endpoint: there("authorize"), token_endpoint: there("token"), end_session_endpoint: there("logout") });
@@ -115,6 +132,7 @@ export async function mock(): Promise<Plugin> {
       return void res.writeHead(302, { Location: to.href }).end();
     }
     const [, name] = /^\/api\/([a-z]+)\//.exec(url.pathname) ?? [];
+    if (name && selected && !Object.hasOwn(selected, name)) { res.statusCode = 404; return json({ message: "Service is disabled" }); }
     const api = name && apis.get(name);
     if (!api) return next();
     req.url = `${url.pathname.slice(`/api/${name}`.length)}${url.search}`;

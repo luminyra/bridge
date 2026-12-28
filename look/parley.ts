@@ -18,7 +18,7 @@ const rooms = Array.from({ length: 24 }, (_, i) => {
   };
 });
 export function parley(): Connect.NextHandleFunction {
-  const enrollment = enrollmentFixture([shop]);
+  const enrollment = enrollmentFixture("parley", [shop]);
   const links = new Map<string, string>();
   const owner = (room: { id: string }) => "owner-" + room.id.slice(-4);
   return async (req, res) => {

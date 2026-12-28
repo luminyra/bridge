@@ -1,6 +1,8 @@
 import type { Name } from "../places";
 import { call, CallError } from "./call";
 import type { Config } from "./config";
+import { credentialOf } from "./credential";
+import { i18n } from "./text";
 
 // The services that keep settings of ward's apps, and serve an app only once it
 // was set up there. deck reads which apps those are, and sets others up.
@@ -10,31 +12,24 @@ import type { Config } from "./config";
 export type Standing = "on" | "off" | "broken";
 
 interface Keeper {
-  apps: string;
   // may reads from the answer to places.who whether the operator sets apps up.
   may: "admin" | "settings";
-  create: (id: string, locale: string) => object;
-  key: (id: string) => { method: "POST" | "PUT"; path: string };
   settings: (id: string) => { to: string; search?: { app: string } };
 }
 
 const enc = encodeURIComponent;
 
-const admin = (settings: Keeper["settings"], may: Keeper["may"] = "settings"): Keeper => ({
-  apps: "/v1/admin/apps",
-  may,
-  create: (appId) => ({ appId }),
-  key: (id) => ({ method: "POST", path: `/v1/admin/apps/${enc(id)}:setWardKey` }),
-  settings,
-});
+const adminApps = "/v1/admin/apps";
+const oldTillApps = "/v1/apps";
+const keeper = (settings: Keeper["settings"], may: Keeper["may"] = "settings"): Keeper => ({ may, settings });
 
 export const keepers = {
-  bell: { ...admin((id) => ({ to: `/bell/apps/${enc(id)}/settings` }), "admin"), create: (appId, defaultLocale) => ({ appId, defaultLocale }) },
-  till: { apps: "/v1/apps", may: "settings", create: (id) => ({ id }), key: (id) => ({ method: "PUT", path: `/v1/apps/${enc(id)}/ward-key` }), settings: (app) => ({ to: "/till/settings", search: { app } }) },
-  mast: admin((id) => ({ to: `/mast/${enc(id)}/prod/settings` })),
-  crate: admin((app) => ({ to: "/crate/settings", search: { app } })),
-  murmur: admin((id) => ({ to: `/murmur/apps/${enc(id)}/settings` })),
-  lark: admin((id) => ({ to: `/lark/apps/${enc(id)}/settings` })),
+  bell: keeper((id) => ({ to: `/bell/apps/${enc(id)}/settings` }), "admin"),
+  till: keeper((app) => ({ to: "/till/settings", search: { app } })),
+  mast: keeper((id) => ({ to: `/mast/${enc(id)}/prod/settings` })),
+  crate: keeper((app) => ({ to: "/crate/settings", search: { app } })),
+  murmur: keeper((id) => ({ to: `/murmur/apps/${enc(id)}/settings` })),
+  lark: keeper((id) => ({ to: `/lark/apps/${enc(id)}/settings` })),
 } satisfies Partial<Record<Name, Keeper>>;
 
 export type KeeperName = keyof typeof keepers;
@@ -56,28 +51,52 @@ export function standings(answer: { apps?: Row[] }): Record<string, Standing> {
   return Object.fromEntries((answer.apps ?? []).map((a) => [a.appId ?? a.id ?? "", a.problem || a.stopped ? "broken" : a.enabled ? "on" : "off"]));
 }
 
-// kept reads them. The end of a session of the service's own is a failure of it
-// alone, as it says nothing of deck's.
-export const kept = (config: Config, name: KeeperName) =>
-  call<{ apps?: Row[] }>(config, name, keepers[name].apps)
-    .then(standings)
-    .catch((e: unknown) => {
-      if (e instanceof CallError && e.over && config.services[name]?.client_id) throw new CallError(0, e.message);
-      throw e;
-    });
-
-// serve sets an app up at a service. When that fails the service may have it all
-// the same: somebody else did it, or the answer was lost.
-export async function serve(config: Config, name: KeeperName, app: string, locale: string): Promise<void> {
+// Only an absent collection on a read selects the older Till API. Keep that
+// choice for both writes: a failed change must never be replayed on another URL.
+export async function kept(config: Config, name: KeeperName) {
   try {
-    await call(config, name, keepers[name].apps, {}, { method: "POST", body: keepers[name].create(app, locale) });
+    try {
+      return { apps: standings(await call<{ apps?: Row[] }>(config, name, adminApps)), legacyTill: false };
+    } catch (e) {
+      if (name !== "till" || !(e instanceof CallError) || e.status !== 404) throw e;
+      return { apps: standings(await call<{ apps?: Row[] }>(config, name, oldTillApps)), legacyTill: true };
+    }
   } catch (e) {
-    if (!(app in (await kept(config, name).catch(() => ({}))))) throw e;
+    if (e instanceof CallError && e.over && config.services[name]?.client_id) throw new CallError(0, e.message);
+    throw e;
   }
 }
 
-// giveKey stores the app's key at ward with a service, which checks it there.
-export function giveKey(config: Config, name: KeeperName, app: string, key: string): Promise<unknown> {
-  const { method, path } = keepers[name].key(app);
-  return call(config, name, path, {}, { method, body: { key } });
+// A conflict or uncertain result can mean the app was set up already. Read
+// it back on the same route; authorization and validation errors stand.
+export async function serve(config: Config, name: KeeperName, appId: string, defaultLocale: string, legacyTill: boolean): Promise<void> {
+  const legacy = name === "till" && legacyTill;
+  const path = legacy ? oldTillApps : adminApps;
+  const body = legacy ? { id: appId } : name === "bell" ? { appId, defaultLocale } : { appId };
+  try {
+    await call(config, name, path, {}, { method: "POST", body });
+  } catch (e) {
+    if (!(e instanceof CallError)) throw e;
+    // Till historically reports this conflict as an invalid app_id (400).
+    const already = name === "till" && e.status === 400 && e.message === "till serves this app already.";
+    if (!already && !e.lost && e.status !== 409 && e.status < 500) throw e;
+    const listed = await call<{ apps?: Row[] }>(config, name, path).then(standings).catch(() => ({}));
+    if (!Object.hasOwn(listed, appId)) throw e;
+  }
+}
+
+export function giveKey(config: Config, name: KeeperName, app: string, key: string, legacyTill: boolean): Promise<unknown> {
+  if (name === "till" && legacyTill) return call(config, name, `${oldTillApps}/${enc(app)}/ward-key`, {}, { method: "PUT", body: { key } });
+  return call(config, name, `${adminApps}/${enc(app)}:setWardKey`, {}, { method: "POST", body: { key } });
+}
+
+// Till's settings still live at /v1/apps even with the common setup API.
+// Keep only the status in Deck's query cache, never the settings or key hint.
+export async function readCredential(config: Config, name: KeeperName, app: string) {
+  const path = name === "till" ? oldTillApps : adminApps;
+  const answer = await call<unknown>(config, name, `${path}/${enc(app)}`);
+  const status = credentialOf(name, app, answer);
+  if (status === "brokenSettings") throw new Error(i18n.t("apps.credentials.brokenSettings"));
+  if (!status) throw new Error(i18n.t("apps.credentials.badResponse"));
+  return status;
 }

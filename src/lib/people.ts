@@ -26,17 +26,5 @@ export async function lookInPool(ask: Ask, app: string, query: string): Promise<
   return one ? [one, ...others.filter((u) => u.userId !== one.userId)] : others;
 }
 
-// look finds users among those of some apps: by their ID, or by what they sign
-// in with. Apps that share their users are asked once.
-export async function look(ask: Ask, apps: App[], query: string): Promise<Found[]> {
-  const typed = query.trim();
-  const all = await Promise.all(
-    onePerPool(apps).map(async (app) => {
-      return (await lookInPool(ask, app.appId, typed)).map((user) => ({ app, user }));
-    }),
-  );
-  return all.flat();
-}
-
 // nameOf is what to call a user: their name, or what they sign in with.
 export const nameOf = (u: Pick<User, "displayName" | "username" | "email" | "phone" | "userId">) => u.displayName || u.username || u.email || u.phone || u.userId.slice(0, 8);

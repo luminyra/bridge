@@ -26,6 +26,15 @@
     "authorize": "Have a deployment administrator add {{app}} to PARLEY_ADMIN_TENANTS and configure the Ward issuer and operator app.",
     "verify": "Room access requires parley_admin. Linking users also requires parley_link_users. Enrollment requires parley_enroll in addition to parley_admin. Deliver the one-time key only to the application backend."
   },
+  "berthAccess": {
+    "title": "Berth plugins",
+    "available": "Berth confirmed this Ward app as the audience of the current session.",
+    "unknown": "Berth identifies only the app used for this session. A deployment administrator can check the selected app’s configuration.",
+    "open": "Open plugins",
+    "register": "Prepare a dedicated [[apps]] entry for {{app}} in the Berth TOML file with requires_enrollment = true.",
+    "authorize": "Set enrollment_role and enrollment_targets on the controller app and include {{app}} among its eligible targets. Credentials and plugin policies remain deployment settings.",
+    "verify": "Sign in through the controller as a human with the enrollment role. Activation enables Berth for the target app with its existing plugin policies."
+  },
   "meetings": {
     "overLimit": "{{n}} above limit",
     "roomSlots": "{{n}} available",
@@ -121,14 +130,15 @@
     "noUserRooms": "No rooms are linked to this user yet."
   },
   "nav": {
+    "catalogLink": "Directory",
+    "servicePages": "{{name}} pages",
     "tagline": "one console for all services",
     "home": "Workspace",
-    "homeHint": "Every service at a glance",
     "services": "Services",
     "groups": {
       "security": "Security",
       "apps": "App services",
-      "traffic": "Traffic",
+      "traffic": "Gateways & connections",
       "ai": "AI services",
       "operations": "Operations"
     },
@@ -140,11 +150,62 @@
     "directory": "Service directory",
     "search": "Search services",
     "noMatch": "No matching services",
-    "failures": "{{n}} unavailable",
-    "toggle": "Expand or collapse {{name}}"
+    "failures": "{{n}} unavailable"
+  },
+  "directory": {
+    "intro": "Browse by task or search by service name, code or purpose. Star a service to keep it on your workspace.",
+    "placeholder": "Search by name or task…",
+    "found": "{{count}} services",
+    "found_one": "{{count}} service",
+    "found_other": "{{count}} services"
+  },
+  "beaconAccess": {
+    "title": "Beacon campaign management",
+    "confirmed": "Configured and accessible",
+    "environment": "You can manage campaigns for this app in the {{env}} environment.",
+    "signIn": "Sign in to Beacon to check access for this app.",
+    "unconfirmed": "Beacon has not confirmed access for this app. It may be missing from the deployment configuration, or your account may lack its management role.",
+    "open": "Open this app in Beacon",
+    "check": "Check access again",
+    "instructions": "Configure access on the Beacon server",
+    "config": "Prepare {{app}} in [[enrollment.targets]] in beacon.toml. Existing static [[apps]] stay enabled.",
+    "roles": "Set admin_app and role under [enrollment]. Grant that app role to the human provisioners. Campaign management has a separate role.",
+    "secrets": "Configure Mast for this app and environment. Keep its dedicated mast_key and a random conversion_key of at least 32 bytes on the server. Restart Beacon, then check access again."
+  },
+  "weirLink": {
+    "title": "Weir model access",
+    "hint": "Weir verifies this Ward app using its configured read-only key. Select models and providers before saving. Inference requires a separate Weir key.",
+    "admin": "A Weir administrator can manage this link.",
+    "disabled": "Linked to {{name}} (disabled)",
+    "linked": "Linked to {{name}}",
+    "manage": "Manage model access",
+    "create": "Set up model access"
   },
   "apps": {
+    "alreadySetUp": "{{name}} already serves this app. Open its settings below.",
+    "setupUnavailable": "This service is unavailable for setup or you do not have access.",
+    "setUpForApp": "Set up for an app",
+    "configureForApp": "Configure app access",
+    "serviceConsoles": "Service consoles",
+    "internalRegistrations": "Other internal apps",
+    "searchInternal": "Search services or internal apps",
+    "launchHint": "Open a service console or manage an internal app registration.",
+    "status": "Status",
+    "searchBy": "Search by app name or ID",
+    "internalApp": "Internal app",
+    "externalApp": "External app",
+    "scope": "App scope",
+    "enrollment": "Service setup",
+    "coverage": "Setup summary",
+    "enrolled": "Set up",
+    "allServices": "All services",
+    "purpose": "Purpose",
+    "action": "Action",
+    "service": "Service",
     "unreadState": "Unconfirmed",
+    "noMatches": "No services match this filter.",
+    "setUpOne": "Set up {{name}}",
+    "configNote": "Ward manages the app identity. Each service keeps its own settings.",
     "title": "Apps",
     "every": "Every app",
     "switch": "App: {{name}}. Pick another",
@@ -152,7 +213,7 @@
     "unsaved": "Switch without saving?",
     "unsavedHint": "What you changed on this page is not saved yet and will be lost.",
     "leave": "Switch",
-    "description": "Every app at ward, and the services that each is set up in.",
+    "description": "Apps by audience and the services set up for each one.",
     "none": "There is no app yet.",
     "console": "Operators sign in here",
     "consoleHint": "Operators sign in to this app, so no service is set up for it: whoever is its backend could make anyone an operator.",
@@ -168,6 +229,7 @@
     "unknown": "There is no such app.",
     "about": "About the app",
     "id": "App ID",
+    "manageIcon": "Manage icon",
     "atWard": "Sign-in settings",
     "servicesHint": "Where the app is set up. Each service keeps settings of its own.",
     "noServices": "No service that is set up per app is open to you.",
@@ -196,24 +258,70 @@
       "failed": "Some of it failed. Trying again does only what is left."
     },
     "steps": {
+      "icon": "Save app icon",
       "close": "Turn sign-up off",
       "makeKey": "Make a key at ward that only reads",
       "serve": "Set up {{name}}",
       "giveKey": "Give {{name}} the key"
     },
     "larkKey": "Chat can send push notifications with this key, but cannot tell ward which devices are gone. For that, set a key that starts with sk_ in its app settings.",
-    "again": "Try again"
+    "again": "Try again",
+    "credentials": {
+      "checking": "Checking credential…",
+      "unknown": "Credential unconfirmed",
+      "missing": "Credential missing",
+      "invalid": "Credential unusable · check app settings",
+      "ready": "Credential configured",
+      "unused": "Events only",
+      "repair": "Configure credential",
+      "title": "Configure the Ward credential for {{name}}?",
+      "description": "Deck will create a read-only key for this app in Ward and give it to this service. An existing key will be left in place.",
+      "confirm": "Configure credential",
+      "badResponse": "The service did not return recognizable settings for this app.",
+      "notConfirmed": "The service has not confirmed a usable credential. Check its app settings before trying again.",
+      "noKey": "Ward did not return a read-only key. No credential was sent to the service.",
+      "brokenSettings": "The service cannot read these app settings. Repair them in app settings before configuring a credential."
+    },
+    "retryService": "Retry {{name}}",
+    "serviceUnread": "Setup unconfirmed",
+    "changedChoice": "The available services changed. Review your selection."
   },
   "home": {
-    "ofAll": "What happens in every app, and what waits for somebody.",
-    "ofApp": "What happens in {{name}}, and what waits for somebody.",
+    "chart": {
+      "title": "Service status by group",
+      "hint": "Select a service to open its console.",
+      "legend": "Service counts by status",
+      "alert": "Alert",
+      "waiting": "Pending only",
+      "clear": "No open items",
+      "apart": "Sign-in required",
+      "reading": "Reading",
+      "needs": "Services needing attention"
+    },
+    "queue": "Work queue",
+    "shortcuts": "Quick access",
+    "shortcutsHint": "Star a service or visit one to keep it here.",
+    "notes": "Service summaries",
+    "issue": "Item",
+    "workspaceTitle": "Overview",
+    "source": "Service",
+    "scopeColumn": "App or scope",
+    "action": "Action",
+    "unknownApp": "App unspecified",
+    "allItems": "All items",
+    "alertItem": "Alert",
+    "pendingItem": "To do",
+    "noItems": "No individual items match this filter.",
+    "countUnit": "services",
+    "ofAll": "Pending work and alerts across your apps and the platform.",
+    "ofApp": "Pending work and alerts for {{name}} and the platform.",
     "open": "Open {{name}}",
     "apart": "This service has a sign-in of its own. Open it to see what waits there.",
     "all": "All services",
     "app": "App services",
     "platform": "Platform",
     "platformHint": "Independent of the selected app",
-    "waiting": "Needs attention",
+    "waiting": "Pending work",
     "alert": "Alerts",
     "starred": "Favorites",
     "recent": "Recent",
@@ -221,9 +329,13 @@
     "unpin": "Remove {{name}} from favorites",
     "checking": "Checking services…",
     "clear": "No matching items in the available summaries.",
-    "sources": "{{n}} services require a separate sign-in",
-    "scope": "Show services",
-    "manage": "Manage this app"
+    "sources": "Separate sign-in required ({{n}})",
+    "scope": "Scope",
+    "manage": "Manage this app",
+    "attention": "Needs attention",
+    "activity": "Filter by status",
+    "anyScope": "All scopes",
+    "noServices": "No services in this scope."
   },
   "people": {
     "description": "Finds a user of any app, and shows what every service knows of them.",
@@ -246,7 +358,13 @@
     "email": "Email",
     "phone": "Phone",
     "username": "Username",
-    "id": "User ID"
+    "id": "User ID",
+    "incomplete": "Search results are incomplete",
+    "poolError": "{{names}} — {{reason}}",
+    "separator": ", ",
+    "retryPool": "Retry the user pool for {{names}}",
+    "retry": "Retry",
+    "checking": "Searching the remaining user pools…"
   },
   "finder": {
     "what": "A page, a service, an app or a user…"
@@ -260,10 +378,6 @@
     "description": "You are signed in, but none of the services lets this account into its console. Ask an operator of ward for a role in deck's app, such as till.viewer, or sign out and use another account."
   },
   "services": {
-    "parley": {
-      "name": "Audio, video and meetings",
-      "about": "Explore voice calls, video calls and meetings for this app. Link users to room identities and check microphone, camera and screen sharing activity."
-    },
     "unreachable": "It could not be reached.",
     "refusesToken": "It does not accept this sign-in: its console app in ward may be another than deck's.",
     "forbidden": "This account may not do this.",
@@ -289,6 +403,10 @@
       "name": "Flags",
       "about": "Feature flags, experiments and events"
     },
+    "beacon": {
+      "name": "Growth",
+      "about": "Campaigns, channels, placements, referral links, QR codes and conversions"
+    },
     "crate": {
       "name": "Files",
       "about": "Uploaded files and storage"
@@ -301,8 +419,12 @@
       "name": "Chat",
       "about": "Groups and reported messages"
     },
+    "parley": {
+      "name": "Audio, video and meetings",
+      "about": "Explore voice calls, video calls and meetings for this app. Link users to room identities and check microphone, camera and screen sharing activity."
+    },
     "quay": {
-      "name": "Gateway",
+      "name": "API gateway",
       "about": "Routes and clusters of the API gateway"
     },
     "weir": {
@@ -310,8 +432,8 @@
       "about": "The model gateway: providers, keys and usage"
     },
     "fleet": {
-      "name": "Agents",
-      "about": "Keel agents, processes and resource usage"
+      "name": "Agent workspace",
+      "about": "Manage agents and inspect worker capacity, resource samples and related scheduling commands."
     },
     "berth": {
       "name": "Plugins",
@@ -332,6 +454,10 @@
     "tide": {
       "name": "Processes",
       "about": "Recent process transitions since this Fleet instance started."
+    },
+    "pier": {
+      "name": "Connection gateway",
+      "about": "Inspect node readiness, client connections, NATS connectivity and service routes."
     },
     "tug": {
       "name": "Services",
