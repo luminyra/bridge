@@ -43,9 +43,9 @@ export function Row({ title, description, aside, children }: { title: string; de
 
 // Section is a block of a page: a card with a title, an optional note and
 // action, and its content. Charts in it draw their gaps in the card's color.
-export function Section({ title, description, action, children, className, id, flush }: { title: ReactNode; description?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string; flush?: boolean }) {
+export function Section({ title, ariaLabel, description, action, children, className, id, flush }: { title: ReactNode; ariaLabel?: string; description?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string; flush?: boolean }) {
   return (
-    <section id={id} aria-label={typeof title === "string" ? title : undefined} className={cn("flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card [--chart-surface:var(--card)]", className)}>
+    <section id={id} aria-label={ariaLabel ?? (typeof title === "string" ? title : undefined)} className={cn("flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card [--chart-surface:var(--card)]", className)}>
       {/* A title alone sits on its action's middle; with a note it lines up
           with the action's top, the note under it. */}
       <div className={cn("flex flex-col gap-3 px-4 py-3 sm:min-h-12 sm:flex-row sm:justify-between sm:px-5", description ? "sm:items-start" : "sm:items-center sm:py-2")}>

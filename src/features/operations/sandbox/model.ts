@@ -31,6 +31,20 @@ const template = resources.extend({
 
 export const leases = z.object({ leases: z.array(lease), active_only: z.boolean().optional() });
 export const templates = z.object({ templates: z.array(template) });
+const preview = z.object({
+  id: z.string(),
+  port: z.number(),
+  created_at: z.string(),
+  expires_at: z.string(),
+});
+export const previews = z.object({
+  previews: z.array(preview).catch([]),
+  mode: z.enum(["integrated", "standalone", "disabled", "unknown"]).catch("unknown"),
+});
+export const createdPreview = preview.extend({
+  url: z.string().url(),
+  mode: z.enum(["integrated", "standalone", "disabled", "unknown"]).catch("unknown"),
+});
 export const sample = z.object({
   at: z.string(),
   cpu: z.number().nullable(),
@@ -44,6 +58,8 @@ export const sample = z.object({
 
 export type Lease = z.infer<typeof lease>;
 export type Template = z.infer<typeof template>;
+export type Preview = z.infer<typeof preview>;
+export type PreviewMode = z.infer<typeof previews>["mode"];
 
 // Older servers ignore the filter. Only the explicit marker allows us to
 // treat the second response as a separate window of active leases.

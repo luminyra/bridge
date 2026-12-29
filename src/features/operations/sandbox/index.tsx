@@ -22,6 +22,7 @@ import { useGo } from "@/hooks/use-go";
 import { type Api, operation, operationFrame, polling } from "../operation";
 import { Lifetime, Stop } from "./actions";
 import { bytes, inventory, type Lease, sample, templates } from "./model";
+import { Previews } from "./previews";
 
 const statuses: Record<Lease["state"], [Tone, string, string]> = {
   queued: ["info", "排队中", "Queued"],
@@ -165,6 +166,7 @@ export const atoll = operationFrame("atoll", {
                       <Stop lease={l} {...actions} />
                     </div>
                   )}
+                  {running(l) && <div className="basis-full min-w-0"><Previews lease={l} {...actions} /></div>}
                 </ListItem>
               );
             })}
