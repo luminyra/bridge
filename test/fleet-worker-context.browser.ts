@@ -53,9 +53,15 @@ test("Tide denial hides the timeline without hiding the authorized command", asy
   assert.equal(probes, 1, "Deck checks access once; the worker detail makes no second call");
 });
 
-test("worker associations page through candidates and exclude fuzzy ID collisions", async t => {
+test("legacy worker associations page through candidates and exclude fuzzy ID collisions", async t => {
   const offsets: string[] = [];
   const p = await openDeck(t, "fleet/nodes?node=worker-east", async page => {
+    // Older hubs lack admission metadata and only support full-text search.
+    await page.route("**/api/fleet/api/info", async r => {
+      const res = await r.fetch(), data = await res.json();
+      for (const node of data.nodes) delete node.admission;
+      await r.fulfill({ response: res, json: data });
+    });
     await page.route("**/api/fleet/api/agents?*", async r => {
       const q = new URL(r.request().url()).searchParams;
       if (q.get("q") !== "worker-east") return r.continue();
