@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
+Released as `v0.6.0`.
+
+### Added
+
+- Manage Fleet worker admission and capacity, inspect assignments and review audit history.
+- Start or stop selected agents with bounded concurrency and cancel pending dispatches.
+
 ## [0.5.0] - 2026-12-29
 
 Released as `v0.5.0`.
