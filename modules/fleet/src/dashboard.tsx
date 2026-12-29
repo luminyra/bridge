@@ -1,3 +1,4 @@
+import { BatchControls } from "./batch-controls";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { useGo } from "@/hooks/use-go";
@@ -200,6 +201,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
               ))}
             </div>
           </div>
+          <BatchControls fleet={fleet} rows={reading || error || !info.data ? [] : list.data?.items ?? []} scope={address(directory)} />
           {(list.isPending || reading) && !list.error && (
             <p role="status" className="p-4 text-sm text-muted-foreground">
               {t("正在读取 Agent…", "Loading agents…")}

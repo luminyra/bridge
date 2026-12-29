@@ -6,6 +6,8 @@ The directory at `#/fleet/agents` keeps its search, state filter and page in the
 
 From the Deck root, run `pnpm look` to explore the dashboard using in-memory examples. To test the page under Deck's shared Ward session, install Playwright Chromium and run `node --test "modules/fleet/test/console.browser.mjs"`. The test uses a simulated Fleet API and covers editing, process controls, tasks, events, placement, metrics and deletion.
 
+Select eligible agents on the current page to start or stop them in batches. Confirm the selection before dispatch. Deck sends up to four requests at a time and reports individual failures. Stopping dispatch leaves requests already sent in progress. A worker detail supports batch stop for its assigned agents.
+
 The list shows 20 agents per page. Search matches the whole catalog by name, ID, model, workspace, status, node, template or sandbox ID. The overview and home totals always cover the whole catalog. A deep link loads its agent directly, including agents outside the current page. A current Fleet server applies the exact status filter before pagination and echoes the selected status. If a paged server does not confirm that filter, Deck prompts the operator to clear it or upgrade Fleet. Legacy servers returning the full array remain searchable and filterable locally. In Look, search for “离线巡检 22” to find a second-page agent from the first page.
 
 ## Task history and audit log
@@ -20,7 +22,11 @@ Submitting filters preserves them in the URL. Next and Previous traverse the bac
 
 ## Crew workers and Atoll templates
 
-Open `#/fleet/nodes` for the worker inventory. Fleet refreshes it every five seconds. A worker detail shows last contact, load, capacity, advertised models and templates. Associated agents are matched by their reported worker ID within paginated candidates. When authorized, the detail also shows outstanding Crew commands. A command opens matching recent Tide transitions inside Fleet. Independent Crew and Tide consoles remain available. Each optional service uses its own Deck configuration and Ward session. The count of free slots includes all online workers. The editor shows which workers match the selected model and template.
+Open `#/fleet/nodes` for the worker inventory. Fleet refreshes it every five seconds. A worker detail shows last contact, load, capacity, advertised models and templates. Current Fleet servers filter by exact assigned worker ID before pagination. On older servers, Deck checks the reported worker ID within paginated candidates.
+
+On a worker detail, pause new placements, resume them, set a capacity limit or reset it to the registered capacity. These controls apply to automatic and pinned starts. They leave reserved and running agents alone. The separate shared task concurrency is reported by the worker and is read-only. Startup failures include timeouts after reservation. Settings and counters reset when the hub restarts.
+
+When authorized, the detail also shows outstanding Crew commands. A command opens matching recent Tide transitions inside Fleet. Independent Crew and Tide consoles remain available. Each optional service uses its own Deck configuration and Ward session. The count of free slots includes all online workers. The editor shows which workers match the selected model and template.
 
 Choose the local machine, a specific online Crew worker, or automatic remote placement. A plain local workspace is an absolute path. A plain remote workspace is relative to the worker root and must already exist wherever the task can run. Automatic placement chooses a matching worker at launch, so a restart may select another host.
 
