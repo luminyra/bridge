@@ -23,9 +23,8 @@ export interface ConsoleConfig {
   server: string;
 }
 
-// These stand in for a key where the session keeps the credential itself:
-// the password session's cookie, and the tokens of a sign-in at ward.
-export const cookieSession = "@session";
+// wardSession stands in for a key where the session keeps the credential
+// itself, the tokens of a sign-in at ward.
 export const wardSession = "@ward";
 let token = "";
 
@@ -48,10 +47,9 @@ export function connect(to: Host & { publicURL?: string }) {
   actThrough(to);
 }
 
-// authorization is the bearer token of a request, empty for a password
-// session. A ward session that cannot be renewed is over, as on a 401.
+// authorization is the bearer token of a request. A ward session that cannot
+// be renewed is over, as on a 401.
 async function authorization(): Promise<string> {
-  if (token === cookieSession) return "";
   if (token !== wardSession) return token;
   try {
     return await bearer();
@@ -85,15 +83,14 @@ export async function config(): Promise<ConsoleConfig> {
 
 // SignInMethods are how weir signs members in besides keys.
 export interface SignInMethods {
-  password: boolean;
   ward: WardProvider | null;
 }
 
 // signInMethods asks weir how it signs members in, before anyone has. A
-// weir too old to say takes passwords and keys.
+// weir too old to say takes keys alone.
 export async function signInMethods(): Promise<SignInMethods> {
   const res = await fetch(url("/weir/v1/auth/methods"), { credentials: "omit", cache: "no-store" });
-  if (res.status === 404) return { password: true, ward: null };
+  if (res.status === 404) return { ward: null };
   if (!res.ok) throw new ApiError(res.status, errorMessage(await res.text()) || res.statusText);
   return res.json();
 }
@@ -110,12 +107,12 @@ function url(path: string, query?: Query): URL {
 
 export async function request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
   const auth = await authorization();
-  const headers: Record<string, string> = auth ? { Authorization: `Bearer ${auth}` } : { "X-Weir-Console": "1" };
+  const headers: Record<string, string> = auth ? { Authorization: `Bearer ${auth}` } : {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(url(path, query), {
     method,
     headers,
-    credentials: auth ? "omit" : "same-origin",
+    credentials: "omit",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 204) return undefined as T;
@@ -229,9 +226,6 @@ export interface Me {
   application?: { id: string; name: string };
   // ward is who a ward token says the caller is.
   ward?: { issuer: string; user_id: string; roles?: string[]; organization_id?: string };
-  // password says whether the member has a console password of their
-  // own; absent where weir offers no password sign-in.
-  password?: boolean;
 }
 
 // KeyOptions are what a key the caller makes for themselves may have: the

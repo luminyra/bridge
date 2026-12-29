@@ -1,8 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AccentPicker } from "@luminyra/console/accent-picker";
-import { useHost } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
-import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
 import { MemberAvatar } from "@luminyra/console/member-avatar";
 import { Section } from "@luminyra/console/section";
@@ -14,7 +12,7 @@ import { FieldGroup } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { useMutation } from "@tanstack/react-query";
-import { Camera, KeyRound, Trash2 } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -27,16 +25,12 @@ import { AvatarError, readAvatar } from "@/lib/picture";
 import { required } from "@/lib/schemas";
 
 // Profile is the signed-in member's own card: their picture, name and
-// email, and their console password. A member whose sign-in ward keeps
-// changes only their picture here. A unified console has no sign-in by
-// password, and says nothing of one.
+// email. A member whose sign-in ward keeps changes only their picture here.
 export function Profile() {
   const { t } = useTranslation();
   const { me, update } = useSession();
   const m = me.member;
   const linked = !!m.ward_user_id;
-  const hosted = !!useHost();
-  const password = hosted ? undefined : me.password;
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
@@ -99,7 +93,7 @@ export function Profile() {
 
         <form noValidate className="flex min-w-0 flex-1 flex-col gap-5" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
           <FieldGroup className="grid gap-5 sm:grid-cols-2">
-            <FormField control={form.control} name="name" label={t("common.name")} description={linked || hosted ? undefined : t("profile.nameHint")}>
+            <FormField control={form.control} name="name" label={t("common.name")}>
               {(field) => <Input {...field} disabled={linked} autoComplete="username" />}
             </FormField>
             <FormField control={form.control} name="email" label={t("members.email")}>
@@ -110,10 +104,8 @@ export function Profile() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Badge variant="outline">{m.role === "admin" ? t("finder.admin") : t("finder.member")}</Badge>
-              {password === true && <span>{t("profile.hasPassword")}</span>}
             </span>
             <div className="flex flex-wrap gap-2">
-              {password !== undefined && !linked && <ChangePassword hasPassword={password} />}
               {!linked && (
                 <Button type="submit" disabled={save.isPending || !form.formState.isDirty}>
                   {save.isPending && <Spinner data-icon="inline-start" />}
@@ -125,52 +117,6 @@ export function Profile() {
         </form>
       </div>
     </Section>
-  );
-}
-
-// ChangePassword sets the member's own console password: the current one
-// first, when they have one. The other signed-in browsers are signed out;
-// this one stays.
-function ChangePassword({ hasPassword }: { hasPassword: boolean }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const schema = z
-    .object({ current: hasPassword ? z.string().min(1, t("login.required")) : z.string(), password: z.string().min(12, t("profile.tooShort")), confirm: z.string() })
-    .refine((v) => v.password === v.confirm, { path: ["confirm"], message: t("login.mismatch") });
-  const blank = { current: "", password: "", confirm: "" };
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: blank });
-  return (
-    <FormDialog
-      form={form}
-      trigger={
-        <Button variant="outline" type="button">
-          <KeyRound data-icon="inline-start" />
-          {hasPassword ? t("profile.changePassword") : t("login.setPassword")}
-        </Button>
-      }
-      open={open}
-      onOpenChange={(next) => {
-        if (next) form.reset(blank);
-        setOpen(next);
-      }}
-      title={hasPassword ? t("profile.changePassword") : t("login.setPassword")}
-      description={t("profile.passwordHint")}
-      submitLabel={t("common.save")}
-      done={t("profile.passwordChanged")}
-      onSubmit={({ current, password }) => api.put("/weir/v1/me/password", { current, password, remember: localStorage.getItem("weir.token") !== null })}
-    >
-      {hasPassword && (
-        <FormField control={form.control} name="current" label={t("profile.currentPassword")}>
-          {(field) => <Input {...field} type="password" autoComplete="current-password" autoFocus />}
-        </FormField>
-      )}
-      <FormField control={form.control} name="password" label={t("profile.newPassword")}>
-        {(field) => <Input {...field} type="password" autoComplete="new-password" autoFocus={!hasPassword} />}
-      </FormField>
-      <FormField control={form.control} name="confirm" label={t("login.confirm")}>
-        {(field) => <Input {...field} type="password" autoComplete="new-password" />}
-      </FormField>
-    </FormDialog>
   );
 }
 

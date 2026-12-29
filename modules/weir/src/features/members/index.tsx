@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { DataTableColumnHeader } from "@luminyra/console/data-table/column-header";
 import { DataTable } from "@luminyra/console/data-table/data-table";
-import { useHost } from "@luminyra/console/embed";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
 import { columns } from "@luminyra/console/lib/table";
@@ -18,7 +17,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { Clip, When } from "@luminyra/console/when";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Ban, ChartColumn, Download, Ellipsis, KeyRound, List, LockKeyhole, Pencil, Plus, Power, Shield, ShieldCheck, Trash2, Undo2, User, UserRound } from "lucide-react";
+import { Ban, ChartColumn, Download, Ellipsis, KeyRound, List, Pencil, Plus, Power, Shield, ShieldCheck, Trash2, Undo2, User, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -38,11 +37,8 @@ import { required, whole } from "@/lib/schemas";
 export function Members() {
   const { t } = useTranslation();
   const { me, ward } = useSession();
-  // Nobody signs in to a unified console with a password.
-  const passwords = !useHost();
   const list = useQuery(membersQuery);
   const navigate = useNavigate();
-  const [setting, setSetting] = useState<Member | null>(null);
   const [removing, setRemoving] = useState<Member | null>(null);
   const [editing, setEditing] = useState<Member | null>(null);
   const [readmitting, setReadmitting] = useState<Member | null>(null);
@@ -110,10 +106,6 @@ export function Members() {
                 <List />
                 {t("members.viewKeys")}
               </DropdownMenuItem>
-              {passwords && !m.ward_user_id && <DropdownMenuItem onClick={() => setSetting(m)}>
-                <LockKeyhole />
-                {t("login.setPassword")}
-              </DropdownMenuItem>}
               {m.id !== me.member.id && <>
               <DropdownMenuGroup>
                 {!(ward && m.ward_user_id) && <DropdownMenuItem onClick={() => patch.mutate({ m, body: { role: m.role === "admin" ? "member" : "admin" } })}>
@@ -163,7 +155,6 @@ export function Members() {
           </>
         )} />
       </Card>
-      {setting && <PasswordDialog member={setting} close={() => setSetting(null)} />}
       <EditMember member={editing} onClose={() => setEditing(null)} />
       <ConfirmDialog
         open={deleting !== null}
@@ -246,27 +237,6 @@ function AddMember() {
       </Advanced>
     </FormDialog>
   );
-}
-
-function PasswordDialog({ member, close }: { member: Member; close: () => void }) {
-  const { t } = useTranslation();
-  const { me, signOut } = useSession();
-  const form = useForm({
-    resolver: zodResolver(z.object({ password: z.string().min(12), confirm: z.string().min(1) }).refine(v => v.password === v.confirm, { path: ["confirm"], message: t("login.mismatch") })),
-    defaultValues: { password: "", confirm: "" },
-  });
-  return <FormDialog form={form} open onOpenChange={close} title={t("login.setPassword")} description={t("login.passwordHint", { name: member.name })}
-    onSubmit={async ({ password }) => {
-      await api.put(`/weir/v1/admin/members/${enc(member.id)}/password`, { password });
-      if (member.id === me.member.id && !me.key) signOut();
-    }}>
-    <FormField control={form.control} name="password" label={t("login.password")}>
-      {(field) => <Input {...field} type="password" autoComplete="new-password" />}
-    </FormField>
-    <FormField control={form.control} name="confirm" label={t("login.confirm")}>
-      {(field) => <Input {...field} type="password" autoComplete="new-password" />}
-    </FormField>
-  </FormDialog>;
 }
 
 const editSchema = z.object({ name: required, email: z.union([z.literal(""), z.email()]), max_concurrency: whole() });

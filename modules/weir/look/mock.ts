@@ -165,7 +165,7 @@ const records: UsageRecord[] = Array.from({ length: 160 }, (_, i) => {
 });
 const capacity: CredentialCapacity[] = providers.flatMap((p) => (p.credentials ?? []).map((c, i) => ({ provider_id: p.id, provider: p.name, credential_id: c.id, credential: c.label, max_concurrency: c.max_concurrency ?? 0, ...(c.max_concurrency ? { in_flight: 11 - i } : {}), disabled: !!(p.disabled || c.disabled) })));
 
-const me = (role: string): Me => ({ member: members[role === "member" ? 1 : 0], key: undefined, application: { id: apps[0].id, name: apps[0].name }, password: true });
+const me = (role: string): Me => ({ member: members[role === "member" ? 1 : 0], key: undefined, application: { id: apps[0].id, name: apps[0].name } });
 const options: KeyOptions = { models: Object.keys(targets), default_rpm: 60, default_tpm: 0 };
 
 function answer(method: string, url: URL): unknown {
@@ -288,7 +288,7 @@ export function apiWithWard(hasWardApp: (id: string) => boolean): Connect.NextHa
     if (!path) return next();
     const state = picked === "viewer" ? "member" : picked;
     url.pathname = path;
-    if (path === "/weir/v1/auth/methods") return json(res, { password: true, ward: { issuer: url.origin, client_id: "look" } });
+    if (path === "/weir/v1/auth/methods") return json(res, { password: false, ward: { issuer: url.origin, client_id: "look" } });
     if (state === "denied") return json(res, { title: "no role in weir's app at ward" }, 403);
     if (path === "/weir/v1/me") return json(res, me(state ?? ""));
     if (state === "slow" || (state === "partial" && path.endsWith("/quota"))) return;

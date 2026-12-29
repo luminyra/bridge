@@ -34,7 +34,7 @@ export function useSession(): Session {
 
 const storageKey = "weir.token";
 
-// The token is a key, or stands for a password or ward session (see
+// The token is a key, or stands for a ward session (see
 // lib/api.ts). Tokens stay in sessionStorage unless the user asks to be remembered.
 export function savedToken(): string {
   return sessionStorage.getItem(storageKey) ?? localStorage.getItem(storageKey) ?? "";

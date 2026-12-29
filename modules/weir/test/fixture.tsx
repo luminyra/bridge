@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { forgetToken, isAdmin, saveToken, savedToken, type Session, SessionContext } from "@/context/session";
 import type { Credentials } from "./auth/login";
 import { NoAccess } from "./auth/no-access";
-import { api, cookieSession, ApiError, config as loadConfig, me as signIn, setToken as setApiToken, signInMethods, wardSession } from "@/lib/api";
+import { ApiError, config as loadConfig, me as signIn, setToken as setApiToken, signInMethods, wardSession } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
 import { callback, ward } from "@/lib/ward";
 import { makeRouter } from "@/router";
@@ -51,8 +51,7 @@ const returned = callback();
 // from an earlier visit, and shows the console to whoever it belongs to.
 // Where weir signs members in at ward, whoever is not signed in goes to
 // ward's login page at once. The console's own sign-in page shows without
-// ward, after a sign-in there failed, and at #/sign-in, the way in with a
-// password or a key.
+// ward, after a sign-in there failed, and at #/sign-in, the way in with a key.
 function App() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -92,16 +91,9 @@ function App() {
     // Under "me", so a 401 while signing in is the form's to show.
     mutationKey: ["me", "sign-in"],
     gcTime: 0,
-    mutationFn: async ({ token, name, password, remember }: Credentials) => {
-      if (!token) {
-        setApiToken("");
-        await api.post("/weir/v1/auth/login", { name, password, remember });
-      }
-      return signIn(token || cookieSession);
-    },
+    mutationFn: ({ token }: Credentials) => signIn(token),
     meta: { inline: true },
-    onSuccess: (who, { token: key, remember }) => {
-      const token = key || cookieSession;
+    onSuccess: (who, { token, remember }) => {
       forgetToken();
       saveToken(token, remember);
       queryClient.setQueryData(qk.me(token), who);
@@ -153,14 +145,7 @@ function App() {
 
   const signOut = async () => {
     let elsewhere: string | null = null;
-    if (token === cookieSession) {
-      try {
-        await api.post("/weir/v1/auth/logout");
-      } catch {
-        toast.error(t("login.logoutError"));
-        return;
-      }
-    } else if (token === wardSession) {
+    if (token === wardSession) {
       // Signing out goes through ward, or its sign-on would let the
       // browser straight back in.
       elsewhere = await ward.signOutURL();
@@ -182,14 +167,13 @@ function App() {
   if (config.isError) return <ErrorAlert error={config.error} className="mx-auto mt-24 max-w-md" />;
   if (token === wardSession && me.error instanceof ApiError && me.error.status === 403) return <NoAccess message={me.error.message} onSignOut={() => void signOut()} />;
   if (leaving || (token === "" && methods.isPending)) return <Leaving label={t("common.loading")} />;
-  const failed = (e: Error) => (rejected(e) ? t("login.rejected") : e instanceof ApiError && e.status === 429 ? t("login.throttled") : e === back.error ? t("login.wardFailed", { reason: e.message }) : e.message);
+  const failed = (e: Error) => (rejected(e) ? t("login.rejected") : e === back.error ? t("login.wardFailed", { reason: e.message }) : e.message);
   if (token === "" || me.isError) {
     return (
       <Suspense fallback={null}>
         <Login
           ward={!!methods.data?.ward}
           loading={methods.isPending}
-          passwordAvailable={methods.data?.password !== false && new URL(config.data.server).origin === window.location.origin && window.isSecureContext}
           pending={login.isPending}
           wardPending={wardLogin.isPending}
           error={failure ? failed(failure) : undefined}

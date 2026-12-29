@@ -235,7 +235,7 @@ Deploy Deck and the service APIs. Ward continues to serve OIDC and the end-user 
 
 ### Moving an existing deployment
 
-1. Register Deck's base URL and origin at Ward. A deployment can keep separate operator apps using the corresponding `<SERVICE>_APP`. Weir's browser session now uses Ward. Local Weir passwords and API keys remain available to API clients.
+1. Register Deck's base URL and origin at Ward. A deployment can keep separate operator apps using the corresponding `<SERVICE>_APP`. Weir's browser session now uses Ward. Weir has no passwords of its own after v0.37.0; its API keys remain available to API clients.
 2. Configure the service roots below, then check sign-in, access and callbacks for each service. Only grant operators the roles they need. The Fleet browser requires a Ward user with `fleet_admin`.
 3. Change old links to use the service prefix. For example, a payment at `#/payments/<id>` moves to `#/till/payments/<id>`, and an approval to `#/coffer/approvals/<id>`. Set Coffer's console URL to Deck's base URL.
 4. Retire the old management sites and their redirect URIs after testing the new addresses. Keep the Ward issuer and login pages available.
