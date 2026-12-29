@@ -20,7 +20,7 @@ export function SecretDialog({ value, title, description, onClose, children }: {
         </DialogHeader>
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <code className="flex-1 overflow-x-auto rounded-lg border bg-muted px-3 py-2.5 font-mono text-[13px] whitespace-pre">{value}</code>
+            <code className="max-h-[45svh] min-w-0 flex-1 overflow-auto rounded-lg border bg-muted px-3 py-2.5 font-mono text-[13px] whitespace-pre">{value}</code>
             <CopyButton value={value ?? ""} />
           </div>
           <p className="flex items-center gap-1.5 text-xs text-warning">

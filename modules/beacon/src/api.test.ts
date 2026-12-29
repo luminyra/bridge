@@ -112,3 +112,32 @@ test("a write invalidates scoped catalog pages and summary without expiring anot
   );
   api.client.clear();
 });
+
+test("invitation management keeps app, environment, cursor and one-time codes separate", async (t) => {
+  const api = new Beacon({ server: "https://deck.example/api/beacon/", bearer: async () => "operator", expired: () => {} });
+  const scope = { app_id: "shop", env: "dev" };
+  const calls: Request[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
+    calls.push(new Request(url, options));
+    assert.equal(url.searchParams.get("app_id"), scope.app_id);
+    assert.equal(url.searchParams.get("env"), scope.env);
+    return Response.json(options.method === "POST" ? { batchId: "a", items: [{ code: "fixture" }] } : { items: [] });
+  });
+  const spec = { count: 1, maxUses: 3, inviterId: "u", expiresAt: "2030-05-01T00:00:00Z" };
+  const batch = await api.issue(scope, spec);
+  assert.equal(batch.items[0].code, "fixture");
+  assert.equal(api.client.getQueryCache().getAll().length, 0);
+  assert.deepEqual(await calls[0].json(), spec);
+  await api.invitations(scope, "a", "next+/=");
+  await api.redemptions(scope, "invite/1", "older");
+  await api.revoke(scope, "invite/1");
+  assert.deepEqual(calls.map((req) => [req.method, new URL(req.url).pathname]), [
+    ["POST", "/api/beacon/v1/admin/invitations"],
+    ["GET", "/api/beacon/v1/admin/invitations"],
+    ["GET", "/api/beacon/v1/admin/invitations/invite%2F1/redemptions"],
+    ["POST", "/api/beacon/v1/admin/invitations/invite%2F1/revoke"],
+  ]);
+  assert.deepEqual(Object.fromEntries(new URL(calls[1].url).searchParams), { ...scope, batchId: "a", cursor: "next+/=", limit: "50" });
+  assert.equal(new URL(calls[2].url).searchParams.get("cursor"), "older");
+  assert.deepEqual(await calls[3].json(), {});
+});

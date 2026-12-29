@@ -27,6 +27,17 @@ export type Funnel = {
 };
 export type Report = { steps: { name: string; count: number; unique: number; reached: number }[] };
 
+export type Invitation = {
+  id: string; batchId: string; codeHint?: string; inviterId?: string; maxUses: number; usedCount: number; reservedCount: number;
+  status: "active" | "exhausted" | "expired" | "revoked"; createdAt: string; expiresAt?: string;
+};
+export type Redemption = {
+  reservationId: string; userId: string; status: "reserved" | "confirmed" | "released" | "expired";
+  createdAt: string; expiresAt: string; confirmedAt?: string;
+};
+export type IssuedBatch = { batchId: string; items: (Invitation & { code: string })[] };
+type Records<T> = { items: T[]; nextCursor?: string };
+
 export class Beacon {
   readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 10000 } } });
   private readonly connection: Pick<Connection, "server" | "bearer" | "expired">;
@@ -67,6 +78,21 @@ export class Beacon {
       items: data.items ?? [],
       related: { campaigns: data.related?.campaigns ?? [], channels: data.related?.channels ?? [], placements: data.related?.placements ?? [] },
     };
+  }
+  invitations(scope: Scope, batchId: string, cursor: string, signal?: AbortSignal) {
+    return this.request<Records<Invitation>>("invitations", { ...scope, limit: "50", ...(batchId && { batchId }), ...(cursor && { cursor }) }, signal);
+  }
+  redemptions(scope: Scope, id: string, cursor: string, signal?: AbortSignal) {
+    return this.request<Records<Redemption>>("invitations/" + encodeURIComponent(id) + "/redemptions", { ...scope, limit: "50", ...(cursor && { cursor }) }, signal);
+  }
+  async issue(scope: Scope, spec: { count: number; maxUses: number; inviterId?: string; expiresAt?: string }) {
+    const batch = await this.request<IssuedBatch>("invitations", scope, undefined, spec);
+    void this.client.invalidateQueries({ queryKey: ["beacon", scope, "invitations"] });
+    return batch;
+  }
+  async revoke(scope: Scope, id: string) {
+    await this.request("invitations/" + encodeURIComponent(id) + "/revoke", scope, undefined, {});
+    await this.client.invalidateQueries({ queryKey: ["beacon", scope, "invitations"] });
   }
   async exportLinks(scope: Scope, criteria: Criteria, signal: AbortSignal) {
     const links: Link[] = [],

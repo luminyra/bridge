@@ -27,28 +27,30 @@ function usePage(kind: Kind, criteria: Criteria, cursor: string, enabled: boolea
     api.client,
   );
 }
-export function useCatalog(kind: Kind, criteria: Criteria, enabled = true) {
-  const signature = JSON.stringify([kind, criteria]);
+export function useCursor(signature: string) {
   const [position, setPosition] = useState({ signature, cursors: [""] });
   if (position.signature !== signature) setPosition({ signature, cursors: [""] });
   const cursors = position.signature === signature ? position.cursors : [""];
-  const query = usePage(kind, criteria, cursors.at(-1)!, enabled);
-  const next = query.data?.next_cursor;
-  const error = useCatalogError(query.error);
   return {
-    query,
-    error,
-    number: cursors.length,
-    hasNext: !!next && !cursors.includes(next),
-    next: () => {
-      if (next && !cursors.includes(next)) setPosition({ signature, cursors: [...cursors, next] });
-    },
-    prev: () => {
-      if (cursors.length > 1) setPosition({ signature, cursors: cursors.slice(0, -1) });
-    },
+    cursor: cursors.at(-1)!,
+    page: (next?: string) => ({
+      number: cursors.length,
+      hasNext: !!next && !cursors.includes(next),
+      next: () => {
+        if (next && !cursors.includes(next)) setPosition({ signature, cursors: [...cursors, next] });
+      },
+      prev: () => {
+        if (cursors.length > 1) setPosition({ signature, cursors: cursors.slice(0, -1) });
+      },
+    }),
   };
 }
-export function Pager({ page }: { page: ReturnType<typeof useCatalog> }) {
+export function useCatalog(kind: Kind, criteria: Criteria, enabled = true) {
+  const { cursor, page } = useCursor(JSON.stringify([kind, criteria]));
+  const query = usePage(kind, criteria, cursor, enabled);
+  return { query, error: useCatalogError(query.error), ...page(query.data?.next_cursor) };
+}
+export function Pager({ page }: { page: ReturnType<ReturnType<typeof useCursor>["page"]> }) {
   const t = useText();
   if (page.number === 1 && !page.hasNext) return null;
   return (
