@@ -192,6 +192,14 @@ function answer(method: string, url: URL): unknown {
   if (kind === "routes") return rest === "/status" ? { status: statusOf(name), queued: name === "sonnet" ? 3 : 0, queue_limit: 20 } : routes.find((r) => r.name === name);
   if (kind === "mcp-servers") return rest === "/grants" ? { grants: [{ server_id: name, application_id: "app-reader", tools: ["search_books"], updated_at: at(4) }] } : { tools: [{ name: "search_books", title: "Search books", description: "Finds books by title, author or shelf mark", annotations: { readOnlyHint: true } }, { name: "reserve_copy", description: "Puts a copy aside for a patron", annotations: { destructiveHint: false } }], read_at: at(0.1), protocol_version: "2025-11-25" };
   const lists: Record<string, object> = {
+    gateways: {
+      mode: "control", revision: 2, draft: "demo", changes: { routes: ["sonnet"], providers: ["anthropic"] },
+      releases: [2, 1].map(revision => ({ revision, created_at: at(3 - revision), source: 0, routes: routes.length, providers: providers.length })),
+      nodes: ["relay-east", "relay-west"].map((id, i) => ({
+        id, version: "dev", revision: 2 - i, online: true, draining: !!i, applied_drain: false,
+        inflight: 3, requests: 2048, seen_at: at(0), error: false,
+      })),
+    },
     providers: { providers }, routes: { routes }, members: { members }, projects: { projects }, budgets: { budgets }, proxies: { proxies }, alerts: { endpoints: alerts }, "safety-policies": { policies }, "mcp-servers": { servers }, "mcp-calls": { calls: calls.filter((c) => !q.get("outcome") || c.outcome === q.get("outcome")) },
     models: { models }, presets: { presets }, audit: { entries: audit.filter((e) => ["action", "resource"].every((k) => !q.get(k) || e[k as "action"] === q.get(k)) && (!q.get("actor") || e.actor_member_id === q.get("actor")) && e.created_at >= (q.get("from") ?? "") && e.created_at < (q.get("to") ?? "9")) }, quota: { quotas }, status, catalog: { sources: [{ source: "models.dev", models: 1840, synced_at: at(0.3) }], models: 1840 }, capacity: { credentials: capacity, as_of: at(0) },
     keys: { keys: keys.filter((k) => !q.get("member") || k.member_id === q.get("member")) },
@@ -201,6 +209,7 @@ function answer(method: string, url: URL): unknown {
 
 // empty is what a weir that has just started answers.
 function empty(path: string, v: object): object {
+  if (path.endsWith("/gateways")) return { ...v, revision: 0, changes: { routes: [], providers: [] }, releases: [], nodes: [] };
   if (path.endsWith("/status")) return { ...v, routes: 0, problems: [], status: [] };
   if (path.endsWith("/presets")) return v;
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? [] : k === "total_requests" || k === "models" ? 0 : k === "total_cost" ? "0" : x]));
@@ -294,6 +303,7 @@ export function apiWithWard(hasWardApp: (id: string) => boolean): Connect.NextHa
     if (state === "slow" || (state === "partial" && path.endsWith("/quota"))) return;
     if (state === "error" || (state === "partial" && url.searchParams.get("by") === "route" && url.searchParams.get("split") === "day")) return json(res, { title: "the database did not answer" }, 500);
     if (state === "member" && path.startsWith("/weir/v1/admin/")) return json(res, { title: "an admin key is needed" }, 403);
+    if (req.method === "POST" && path.startsWith("/weir/v1/admin/gateways/")) return json(res, { title: "The gateway preview is read-only." }, 403);
     if (path === "/weir/v1/admin/apps" || path.startsWith("/weir/v1/admin/apps/")) return applications(req, res, url, state ?? "", hasWardApp);
     const found = answer(req.method ?? "GET", url);
     if (found === undefined) return json(res, { title: "not found" }, 404);

@@ -38,6 +38,7 @@ export const qk = {
   usageRecent: (...scope: string[]) => ["usage-recent", ...scope] as const,
   usageSample: (path: string, scope: string) => ["usage-sample", path, scope] as const,
   routingRecent: (route: string) => ["routing-recent", route] as const,
+  gateways: () => ["gateways"] as const,
   capacity: () => ["capacity"] as const,
   status: () => ["status"] as const,
   quota: () => ["quota"] as const,
