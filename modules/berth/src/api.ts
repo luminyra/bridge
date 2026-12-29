@@ -91,6 +91,17 @@ export type Audit = {
   reason: string;
   attrsJson: string;
 };
+export type HostedStatus = {
+  mode: string;
+  isolation: string;
+  network: string;
+  max_cells: number;
+  idle_seconds: number;
+  local_cells: number;
+  active_calls: number;
+  shared?: { cells: number; instances: number; busy_cells: number; jobs: number; healthy: boolean };
+};
+export type HostedReapResult = { local_cells: number; shared_cells: number };
 
 export function segment(id: string) {
   if (!id || id === "." || id === "..") throw new Error("Invalid ID");
@@ -174,6 +185,12 @@ export class Berth {
     const prefix = decidedBy ? "console/app/" : "";
     const result = await this.request<Approval>(prefix + "approvals/" + segment(id) + ":decide", "POST", { approve, reason, decidedBy });
     if (result?.state === "APPROVAL_STATE_FAILED") throw new Error(result.reason || result.state);
+  }
+  async hostedStatus(signal?: AbortSignal) {
+    return this.request<HostedStatus>("console/hosted", "GET", undefined, signal);
+  }
+  async reapHosted(signal?: AbortSignal) {
+    return this.request<HostedReapResult>("console/hosted:reap", "POST", {}, signal);
   }
   refresh() {
     return this.client.invalidateQueries();

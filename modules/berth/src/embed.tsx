@@ -4,7 +4,7 @@ import { HomeBody, type Module, useHost } from "@luminyra/console/embed";
 import { Todo } from "@luminyra/console/overview";
 import { NavGroups } from "@luminyra/console/sidebar";
 import { useIsFetching } from "@tanstack/react-query";
-import { Boxes, PackageCheck, ShieldCheck, RefreshCw, ScrollText, SlidersHorizontal, Library, ClipboardCheck } from "lucide-react";
+import { Boxes, PackageCheck, ShieldCheck, RefreshCw, ScrollText, SlidersHorizontal, Library, ClipboardCheck, ServerCog } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useSyncExternalStore } from "react";
 import { Button } from "@luminyra/console/ui/button";
@@ -12,6 +12,7 @@ import { Berth, type Identity, type ApprovalPage, type Install, type Plugin } fr
 import { Context, State, useRead, useText, muted, row } from "./shared";
 import { Catalog } from "./catalog";
 import { Approvals, Audit, Policies, Reviews, Sources } from "./operations";
+import { Hosted } from "./hosted";
 
 let api: Berth;
 function View() {
@@ -30,6 +31,7 @@ function View() {
       ? [
           { slug: "sources", icon: Library, label: t("插件源", "Sources") },
           { slug: "reviews", icon: ClipboardCheck, label: t("版本审核", "Reviews") },
+          { slug: "hosted", icon: ServerCog, label: t("运行环境", "Hosted runtime") },
         ]
       : []),
     ...(me?.admin
@@ -66,6 +68,8 @@ function View() {
           <Policies />
         ) : page.slug === "audit" ? (
           <Audit />
+        ) : page.slug === "hosted" ? (
+          <Hosted />
         ) : (
           <Catalog key={page.slug} me={me} installed={page.slug === "installs"} />
         )}
