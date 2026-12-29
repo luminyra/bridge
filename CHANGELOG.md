@@ -6,6 +6,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
+Released as `v0.7.0`.
+
+### Added
+
+- Operate Fleet's server-side batch queue from agent and worker views, including cross-page previews, progress, cancellation, failure details and retries.
+- Show persisted worker admission settings and batch audit references after Fleet restarts.
+
+
 ## [0.6.0] - 2026-12-29
 
 Released as `v0.6.0`.
