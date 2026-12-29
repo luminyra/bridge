@@ -11,7 +11,7 @@ import { kindPath } from "@/lib/kinds";
 
 import { FieldChanges } from "./field-changes";
 
-const icon = { route: "route", cluster: "cluster", provider: "credential" } as const;
+const icon = { route: "route", cluster: "cluster", provider: "credential", client_policy: "policy", site_set: "host" } as const;
 
 // ChangeList is each changed resource with what changed in it. action is what
 // may be done about one, at its right.

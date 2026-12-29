@@ -20,13 +20,13 @@ import { useSession } from "@/context/session";
 import { api, enc, type Item, type Kind } from "@/lib/api";
 import { kindIcon, kindKey, kindPath, newName } from "@/lib/kinds";
 import { resourcesQuery } from "@/lib/queries";
-import { objs, strs } from "@/lib/spec";
+import { objs, str, strs } from "@/lib/spec";
 import { targets } from "@/lib/topology";
 
 import { summary } from "./summary";
 
-// named are the clusters or providers that a route sends to or asks.
-const named = (kind: Kind, spec: Item["spec"]) => (kind === "provider" ? strs(spec, "plugins.auth.providers") : [...targets(spec).map((x) => x.cluster), ...objs(spec, "canary").map((x) => String(x.cluster ?? ""))]);
+// named are the resources that a route sends to or asks.
+const named = (kind: Kind, spec: Item["spec"]) => (kind === "client_policy" ? [str(spec, "plugins.client_policy")] : kind === "provider" ? strs(spec, "plugins.auth.providers") : [...targets(spec).map((x) => x.cluster), ...objs(spec, "canary").map((x) => String(x.cluster ?? ""))]);
 
 function ResourceList({ kind }: { kind: Kind }) {
   const { t } = useTranslation();
@@ -35,7 +35,7 @@ function ResourceList({ kind }: { kind: Kind }) {
   const routes = useQuery(resourcesQuery("route"));
   const navigate = useNavigate();
   const key = kindKey[kind];
-  // users are the routes of the draft that name a cluster or a provider.
+  // users are the routes of the draft that name a resource.
   const users = (name: string) => (routes.data ?? []).filter((r) => r.change !== "removed" && named(kind, r.spec).includes(name)).map((r) => r.name);
   const kept = (list.data ?? []).filter((r) => r.change !== "removed");
   const idle = kept.filter((r) => users(r.name).length === 0).length;
@@ -63,7 +63,7 @@ function ResourceList({ kind }: { kind: Kind }) {
       header: t(`${key}.summary`),
       cell: ({ getValue }) => <span className="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">{getValue()}</span>,
     }),
-    col.accessor((r) => users(r.name).length, {
+    ...(kind === "site_set" ? [] : [col.accessor((r) => users(r.name).length, {
       id: "users",
       header: ({ column }) => <DataTableColumnHeader column={column} title={t("resources.usedBy")} />,
       cell: ({ row: { original: r } }) => {
@@ -71,7 +71,7 @@ function ResourceList({ kind }: { kind: Kind }) {
         if (!routes.data) return <span className="text-muted-foreground">—</span>;
         return names.length ? <span title={names.join(", ")} className="whitespace-nowrap tabular-nums">{t("resources.routes", { count: names.length })}</span> : <span className="text-muted-foreground">{t("resources.unused")}</span>;
       },
-    }),
+    })]),
     col.accessor((r) => r.change ?? "", {
       id: "change",
       header: ({ column }) => <DataTableColumnHeader column={column} title={t("resources.change")} />,
@@ -126,7 +126,7 @@ function ResourceList({ kind }: { kind: Kind }) {
       />
       <Figures className="mb-5" columns={3}>
         <Figure icon={kindIcon[kind]} label={t(`nav.pages.${key}`)} loading={list.isPending} value={list.data ? kept.length : "—"} />
-        <Figure icon={Unplug} label={t("resources.idle")} loading={list.isPending || routes.isPending} value={list.data && routes.data ? idle : "—"} sub={list.data && routes.data && t(idle ? "resources.idleSome" : "resources.idleNone")} />
+        {kind === "site_set" ? <Figure icon={kindIcon.route} label={t("site_sets.summary")} loading={list.isPending} value={list.data ? kept.reduce((n, r) => n + objs(r.spec, "sites").length, 0) : "—"} /> : <Figure icon={Unplug} label={t("resources.idle")} loading={list.isPending || routes.isPending} value={list.data && routes.data ? idle : "—"} sub={list.data && routes.data && t(idle ? "resources.idleSome" : "resources.idleNone")} />}
         <Figure icon={FileDiff} label={t("resources.change")} loading={list.isPending} value={list.data ? changed : "—"} sub={list.data && t(changed ? "resources.toPublish" : "resources.asPublished")} />
       </Figures>
       <Card className="py-0">
@@ -157,4 +157,12 @@ export function ClustersList() {
 
 export function ProvidersList() {
   return <ResourceList kind="provider" />;
+}
+
+export function ClientPoliciesList() {
+  return <ResourceList kind="client_policy" />;
+}
+
+export function SiteSetsList() {
+  return <ResourceList kind="site_set" />;
 }

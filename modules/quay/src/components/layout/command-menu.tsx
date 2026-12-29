@@ -8,11 +8,9 @@ import { useTranslation } from "react-i18next";
 
 import { nav } from "@/components/layout/nav";
 import { useSession } from "@/context/session";
-import type { Kind } from "@/lib/api";
+import { kinds } from "@/lib/api";
 import { kindIcon, kindKey, kindPath, newName } from "@/lib/kinds";
 import { resourcesQuery } from "@/lib/queries";
-
-const order: Kind[] = ["route", "cluster", "provider"];
 
 // CommandMenu jumps to any page or resource, starts a new resource, and
 // changes the console's preferences, from the keyboard.
@@ -31,7 +29,7 @@ export default function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
         )))}
       </PaletteGroup>
 
-      {order.map((kind) => {
+      {kinds.map((kind) => {
         const items = live.filter((r) => r.kind === kind);
         const key = kindKey[kind];
         if (items.length === 0 && !can("editor")) return null;

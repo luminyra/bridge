@@ -29,6 +29,8 @@ const verb = (name: string, more: Spec = {}) => route(`ward-me-${name}`, "ward",
 // published is revision 6: 22 routes to 5 clusters, as many as one small
 // installation has.
 const published: Resource[] = [
+  { kind: "client_policy", name: "apps", spec: { name: "apps", platforms: { ios: { minimum: "2.0" } } } },
+  { kind: "site_set", name: "edge", spec: { name: "edge", sites: [{ host: site, action: "gateway" }, { action: "deny" }] } },
   { kind: "provider", name: "ward", spec: { name: "ward", ward: { issuer: `https://auth.${site}`, apps: ["console", "mobile"] } } },
   { kind: "provider", name: "service-keys", spec: { name: "service-keys", api_key: { prefix: "hbr", bearer: true, store: { url: `https://auth.${site}/v1/keys/{id}`, token: "${KEY_STORE_TOKEN}" }, cache_ttl: "30s" } } },
   { kind: "cluster", name: "ward", spec: { name: "ward", protocol: "http1", endpoints: [{ address: "10.20.0.11:8081", zone: "a" }, { address: "10.20.0.12:8081", zone: "b" }], health_check: { type: "http", path: "/healthz", interval: "5s" }, load_balancing: { policy: "least_request" } } },
@@ -86,8 +88,8 @@ let draft = new Map<string, Item>();
 let edits = 0;
 const id = (r: { kind: Kind; name: string }) => `${r.kind}/${r.name}`;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const plural = { provider: "auth.providers", cluster: "clusters", route: "routes" } as const;
-const toDocument = (rs: Resource[]) => (["provider", "cluster", "route"] as const).flatMap((k) => rs.filter((r) => r.kind === k).sort((a, b) => a.name.localeCompare(b.name)).map((r) => `[[${plural[k]}]]\n${stringify(r.spec)}`)).join("\n");
+const plural = { provider: "auth.providers", client_policy: "client_policies", site_set: "site_sets", cluster: "clusters", route: "routes" } as const;
+const toDocument = (rs: Resource[]) => (["provider", "client_policy", "cluster", "route", "site_set"] as const).flatMap((k) => rs.filter((r) => r.kind === k).sort((a, b) => a.name.localeCompare(b.name)).map((r) => `[[${plural[k]}]]\n${stringify(r.spec)}`)).join("\n");
 const revision = (number: number, message: string, author: string, resources: Resource[], at: string, restored_from?: number): Kept => ({ number, message, author, resources, document: toDocument(resources), sha256: sha(toDocument(resources)), created_at: at, ...(restored_from ? { restored_from } : {}) });
 const toDraft = (rs: Resource[], by: string, hours: number) => new Map(rs.map((r): [string, Item] => [id(r), { ...r, version: ++edits, updated_by: by, updated_at: ago(hours) }]));
 
@@ -186,7 +188,7 @@ function answer(method: string, url: URL, body: string, state: string): { status
   if (p === "/v1/overview") {
     const count = (k: Kind) => list.filter((r) => r.kind === k).length;
     const ns = empty ? [] : nodes();
-    return { json: { active: empty ? null : plain(active()), draft: { changes: changes(was, list).length }, resources: { providers: count("provider"), clusters: count("cluster"), routes: count("route") }, nodes: { total: ns.length, states: Object.fromEntries((["current", "behind", "failing", "offline"] as const).map((s) => [s, ns.filter((n) => n.state === s).length])) as Overview["nodes"]["states"] }, consul: null } satisfies Overview };
+    return { json: { active: empty ? null : plain(active()), draft: { changes: changes(was, list).length }, resources: { site_sets: count("site_set"), client_policies: count("client_policy"), providers: count("provider"), clusters: count("cluster"), routes: count("route") }, nodes: { total: ns.length, states: Object.fromEntries((["current", "behind", "failing", "offline"] as const).map((s) => [s, ns.filter((n) => n.state === s).length])) as Overview["nodes"]["states"] }, consul: null } satisfies Overview };
   }
   if (p === "/v1/resources") {
     const change = new Map(changes(was, list).map((c) => [id(c), c.change]));

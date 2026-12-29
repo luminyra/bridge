@@ -82,7 +82,7 @@ export const share = (w: Way): number => w.percent ?? Math.round(w.value * 100);
 export function difference(was: Named[], is: Named[], changes: Changed[]): Difference {
   const touched = new Map(changes.map((c) => [`${c.kind}/${c.name}`, c.change]));
   const has = (kind: Kind, name: string) => touched.has(`${kind}/${name}`);
-  const concerned = new Set([...was, ...is].filter((r) => r.kind === "route" && (has("route", r.name) || clustersOf(r).some((c) => has("cluster", c)) || strs(r.spec, "plugins.auth.providers").some((p) => has("provider", p)))).map((r) => r.name));
+  const concerned = new Set([...was, ...is].filter((r) => r.kind === "route" && (has("route", r.name) || has("client_policy", str(r.spec, "plugins.client_policy")) || clustersOf(r).some((c) => has("cluster", c)) || strs(r.spec, "plugins.auth.providers").some((p) => has("provider", p)))).map((r) => r.name));
   const used = new Set([...was, ...is].filter((r) => r.kind === "route" && concerned.has(r.name)).flatMap(clustersOf));
   const part = (rs: Named[]) => topology(rs.filter((r) => (r.kind === "route" ? concerned.has(r.name) : r.kind === "cluster" && (used.has(r.name) || has("cluster", r.name)))).map((r): Item => ({ kind: r.kind, name: r.name, spec: r.spec, version: 0 })));
   const [a, b] = [part(was), part(is)];

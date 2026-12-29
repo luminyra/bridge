@@ -182,8 +182,8 @@ export interface LoginInfo {
   ward: { issuer: string; client_id: string } | null;
 }
 
-export type Kind = "provider" | "cluster" | "route";
-export const kinds: Kind[] = ["provider", "cluster", "route"];
+export const kinds = ["route", "cluster", "provider", "client_policy", "site_set"] as const;
+export type Kind = (typeof kinds)[number];
 
 export type Change = "added" | "modified" | "removed";
 
@@ -251,7 +251,7 @@ export interface GatewayNode {
 export interface Overview {
   active: Revision | null;
   draft: { changes: number };
-  resources: { providers: number; clusters: number; routes: number };
+  resources: { providers: number; clusters: number; routes: number; client_policies: number; site_sets: number };
   nodes: { total: number; states: Record<NodeState, number> };
   consul: { key: string; revision: number; error?: string; at?: string } | null;
 }
@@ -262,7 +262,7 @@ export interface AuditEntry {
   actor: string;
   action: string;
   // kind may be one that this console has no pages for.
-  kind?: Kind | "client_policy";
+  kind?: Kind;
   name?: string;
   revision?: number;
   detail?: Record<string, unknown>;

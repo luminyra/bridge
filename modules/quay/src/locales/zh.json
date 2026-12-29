@@ -14,7 +14,8 @@
     "route": "路由",
     "cluster": "集群",
     "provider": "认证方式",
-    "client_policy": "客户端策略"
+    "client_policy": "客户端策略",
+    "site_set": "站点集合"
   },
   "changes": {
     "added": "新增",
@@ -41,7 +42,9 @@
       "draft": "草稿",
       "revisions": "修订版本",
       "gateways": "网关",
-      "audit": "审计日志"
+      "audit": "审计日志",
+      "client_policies": "客户端策略",
+      "site_sets": "站点集合"
     },
     "signOut": "退出登录",
     "breadcrumb": "面包屑导航",
@@ -262,7 +265,8 @@
     "corsMethods": "允许的方法",
     "corsHeaders": "允许的请求头",
     "corsMaxAge": "缓存时长",
-    "corsCredentials": "允许携带凭据"
+    "corsCredentials": "允许携带凭据",
+    "noPolicy": "不绑定客户端策略"
   },
   "clusters": {
     "description": "路由所发往的上游服务，以及 quay 如何连接它们。",
@@ -393,7 +397,7 @@
     "messagePlaceholder": "把 /v1/orders 切到 orders-next",
     "published": "已发布修订版本 {{number}}。",
     "importTitle": "导入 TOML 文档",
-    "importNote": "用文档中的 auth.providers、clusters 和 routes（写法与 quay 配置相同）替换整个草稿。发布之前不会影响网关。",
+    "importNote": "使用文档中的 auth.providers、client_policies、clusters、routes 和 site_sets 替换整个草稿。发布后网关才会收到变更。",
     "chooseFile": "选择文件",
     "replace": "替换草稿",
     "imported_other": "已导入。草稿现在有 {{count}} 处更改。",
@@ -422,7 +426,9 @@
       "removed": "移除{{kind}} {{names}}",
       "join": "；",
       "names": "、",
-      "more_other": "{{names}} 等另外 {{count}} 个"
+      "more_other": "{{names}} 等另外 {{count}} 个",
+      "client_policy": "客户端策略",
+      "site_set": "站点集合"
     }
   },
   "revisions": {
@@ -564,5 +570,61 @@
     "newTo": "新建指向它的路由",
     "newAt": "为它新建路由",
     "other": "{{methods}} 请求由 {{name}} 接收。"
+  },
+  "client_policies": {
+    "description": "路由按平台检查客户端版本。",
+    "add": "添加策略",
+    "new": "新建客户端策略",
+    "newNote": "在路由上绑定策略后，网关会按策略检查客户端版本。",
+    "empty": "暂无客户端策略。",
+    "summary": "平台",
+    "tomlNote": "编辑单个策略，每个平台使用独立的表，例如 [platforms.ios]。",
+    "platform": "平台名称",
+    "minimum": "最低版本",
+    "recommended": "推荐版本",
+    "upgrade_url": "升级地址",
+    "platform_header": "平台请求头",
+    "version_header": "版本请求头",
+    "platform_query": "平台查询参数",
+    "version_query": "版本查询参数",
+    "unversioned": "缺少平台或无法解析版本",
+    "unknown_platform": "未知平台",
+    "allow": "放行",
+    "refuse": "拒绝",
+    "defaultAllow": "默认放行",
+    "addPlatform": "添加平台",
+    "duplicate": "平台名称不能重复。",
+    "source": "客户端识别",
+    "sourceNote": "留空使用网关默认值。版本由客户端自行上报。"
+  },
+  "site_sets": {
+    "description": "HTTP 监听器通过本地 site_set 配置按名称引用站点集合。",
+    "add": "添加站点集合",
+    "new": "新建站点集合",
+    "newNote": "在网关监听器上按名称绑定。引用的集合缺失时将拒绝请求。",
+    "empty": "暂无站点集合。",
+    "summary": "有序规则",
+    "tomlNote": "编辑单个站点集合，按匹配顺序填写 [[sites]]，响应头写在 sites.headers 中。",
+    "order": "首条命中的规则生效。匹配条件全部留空时匹配所有请求。",
+    "host": "主机名",
+    "path": "路径正则表达式",
+    "method": "HTTP 方法",
+    "action": "动作",
+    "gateway": "进入网关路由",
+    "deny": "拒绝",
+    "redirect": "重定向",
+    "status": "响应状态码",
+    "target": "重定向目标",
+    "max": "请求体上限（字节）",
+    "append_path": "追加路径",
+    "trim_slash": "移除末尾斜杠",
+    "drop_query": "丢弃查询参数",
+    "up": "上移",
+    "down": "下移",
+    "addRule": "添加规则",
+    "invalidStatus": "拒绝使用 400–599，重定向使用 301、302、303、307 或 308。",
+    "rewrite": "改写请求主机名",
+    "prefix": "添加路径前缀",
+    "strip": "移除路径前缀"
   }
 }

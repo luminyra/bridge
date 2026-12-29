@@ -22,7 +22,7 @@ import { Hosts } from "./hosts";
 import { Standing } from "./standing";
 import { lateStates, Waiting, waiting } from "./waiting";
 
-const resources = ["routes", "clusters", "providers"] as const;
+const resources = ["routes", "clusters", "providers", "client_policies", "site_sets"] as const;
 const tones = { current: "ok", behind: "warn", failing: "bad", offline: "off" } as const;
 
 // Overview is where the configuration stands: its figures, how far it
@@ -101,7 +101,7 @@ export function Overview() {
                   <Picture />
                   <p className="text-xs text-pretty text-muted-foreground">{t("overview.noTraffic")}</p>
                 </div>
-                <Facts align="end" items={resources.map((k) => [<Link to={`/${k}`} className="text-link">{t(`nav.pages.${k}`)}</Link>, <span className="font-medium tabular-nums">{d ? d.resources[k] : "—"}</span>])} />
+                <Facts align="end" items={resources.map((k) => [<Link to={`/${k}`} className="text-link">{t(`nav.pages.${k}`)}</Link>, <span className="font-medium tabular-nums">{d?.resources[k] ?? "—"}</span>])} />
               </Section>
               {d?.consul && <Consul consul={d.consul} />}
             </>

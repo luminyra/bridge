@@ -14,7 +14,8 @@
     "route": "Route",
     "cluster": "Cluster",
     "provider": "Provider",
-    "client_policy": "Client policy"
+    "client_policy": "Client policy",
+    "site_set": "Site set"
   },
   "changes": {
     "added": "Added",
@@ -41,7 +42,9 @@
       "draft": "Draft",
       "revisions": "Revisions",
       "gateways": "Gateways",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "client_policies": "Client policies",
+      "site_sets": "Site sets"
     },
     "signOut": "Sign out",
     "breadcrumb": "Breadcrumb",
@@ -269,7 +272,8 @@
     "corsMethods": "Allowed methods",
     "corsHeaders": "Allowed headers",
     "corsMaxAge": "Max age",
-    "corsCredentials": "Allow credentials"
+    "corsCredentials": "Allow credentials",
+    "noPolicy": "No client policy"
   },
   "clusters": {
     "description": "The upstream services routes send requests to, and how quay reaches them.",
@@ -405,7 +409,7 @@
     "messagePlaceholder": "Send /v1/orders to orders-next",
     "published": "Published revision {{number}}.",
     "importTitle": "Import a TOML document",
-    "importNote": "Replaces the whole draft with the document's auth.providers, clusters and routes, written as in quay's configuration. Nothing reaches the gateways until you publish.",
+    "importNote": "Replace the entire draft with auth.providers, client_policies, clusters, routes and site_sets from this document. Gateways receive changes after publication.",
     "chooseFile": "Choose a file",
     "replace": "Replace the draft",
     "imported_one": "Imported. The draft now has {{count}} change.",
@@ -436,7 +440,9 @@
       "join": "; ",
       "names": ", ",
       "more_one": "{{names}} and {{count}} more",
-      "more_other": "{{names}} and {{count}} more"
+      "more_other": "{{names}} and {{count}} more",
+      "client_policy": "client policy",
+      "site_set": "site set"
     }
   },
   "revisions": {
@@ -583,5 +589,61 @@
     "newTo": "New route to it",
     "newAt": "Make a route for it",
     "other": "{{methods}} goes to {{name}}."
+  },
+  "client_policies": {
+    "description": "Routes use these policies to check client versions by platform.",
+    "add": "Add policy",
+    "new": "New client policy",
+    "newNote": "Bind the policy to a route to enforce its version requirements.",
+    "empty": "No client policies yet.",
+    "summary": "Platforms",
+    "tomlNote": "Edit one policy. Use a table such as [platforms.ios] for each platform.",
+    "platform": "Platform name",
+    "minimum": "Minimum version",
+    "recommended": "Recommended version",
+    "upgrade_url": "Upgrade URL",
+    "platform_header": "Platform header",
+    "version_header": "Version header",
+    "platform_query": "Platform query parameter",
+    "version_query": "Version query parameter",
+    "unversioned": "Missing platform or unreadable version",
+    "unknown_platform": "Unknown platform",
+    "allow": "Allow",
+    "refuse": "Refuse",
+    "defaultAllow": "Default (allow)",
+    "addPlatform": "Add platform",
+    "duplicate": "Platform names must be unique.",
+    "source": "Client identification",
+    "sourceNote": "Blank fields use gateway defaults. Clients report their own versions."
+  },
+  "site_sets": {
+    "description": "HTTP listeners select a set by name in their local site_set setting.",
+    "add": "Add site set",
+    "new": "New site set",
+    "newNote": "Bind the set by name on the gateway listener. A missing set denies traffic.",
+    "empty": "No site sets yet.",
+    "summary": "Ordered rules",
+    "tomlNote": "Edit one site set with [[sites]] rules in match order. Use sites.headers for response headers.",
+    "order": "The first match wins. Leave match fields blank to match all requests.",
+    "host": "Host",
+    "path": "Path expression",
+    "method": "HTTP method",
+    "action": "Action",
+    "gateway": "Route through gateway",
+    "deny": "Deny",
+    "redirect": "Redirect",
+    "status": "Response status",
+    "target": "Redirect target",
+    "max": "Body limit in bytes",
+    "append_path": "Append path",
+    "trim_slash": "Trim trailing slash",
+    "drop_query": "Drop query string",
+    "up": "Move up",
+    "down": "Move down",
+    "addRule": "Add rule",
+    "invalidStatus": "Use 400–599 for denial or 301, 302, 303, 307, 308 for redirects.",
+    "rewrite": "Override request host",
+    "prefix": "Prepend to request path",
+    "strip": "Remove path prefix"
   }
 }

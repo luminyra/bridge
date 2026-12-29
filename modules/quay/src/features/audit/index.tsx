@@ -15,7 +15,8 @@ import { useTranslation } from "react-i18next";
 
 import type { AuditEntry } from "@/lib/api";
 import { span } from "@/lib/days";
-import { auditKinds, kindPath } from "@/lib/kinds";
+import { kinds } from "@/lib/api";
+import { kindPath } from "@/lib/kinds";
 import { auditQuery } from "@/lib/queries";
 
 const route = getRouteApi("/audit");
@@ -61,7 +62,7 @@ export function Audit() {
         ) : e.kind && e.name ? (
           <span>
             <span className="text-muted-foreground">{t(`kinds.${e.kind}`)} </span>
-            {e.action === "delete" || e.kind === "client_policy" ? (
+            {e.action === "delete" ? (
               <span className="font-mono text-[13px]">{e.name}</span>
             ) : (
               <Link to={`${kindPath[e.kind]}/$name`} params={{ name: e.name }} className="font-mono text-[13px] text-link">
@@ -92,7 +93,7 @@ export function Audit() {
         <Filters active={active} onClear={clear}>
           <TextFilter icon={<UserRound />} label={t("audit.actor")} value={search.actor} onChange={set("actor")} />
           <PickFilter icon={<History />} label={t("audit.action")} value={search.action} items={actions.map((a) => ({ value: a, icon: actionIcon(a), label: t(`audit.actions.${a}`) }))} onChange={set("action")} />
-          <PickFilter icon={<Shapes />} label={t("audit.kind")} value={search.kind} items={auditKinds.map((k) => ({ value: k, icon: <EntityIcon kind={k === "client_policy" ? "policy" : k} className="size-5" />, label: t(`kinds.${k}`) }))} onChange={set("kind")} />
+          <PickFilter icon={<Shapes />} label={t("audit.kind")} value={search.kind} items={kinds.map((k) => ({ value: k, icon: <EntityIcon kind={k === "client_policy" ? "policy" : k === "site_set" ? "host" : k} className="size-5" />, label: t(`kinds.${k}`) }))} onChange={set("kind")} />
           <TextFilter icon={<Tag />} label={t("audit.name")} value={search.name} onChange={set("name")} />
           <RangeFilter label={t("filters.dates")} from={from} to={to} onChange={(from, to) => put({ from, to })} />
         </Filters>

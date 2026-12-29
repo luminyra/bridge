@@ -1,4 +1,4 @@
-import { Boxes, KeyRound, type LucideIcon, Route } from "lucide-react";
+import { Globe, ShieldCheck, Boxes, KeyRound, type LucideIcon, Route } from "lucide-react";
 
 import type { Kind } from "@/lib/api";
 
@@ -7,12 +7,8 @@ import type { Kind } from "@/lib/api";
 export const newName = "~new";
 
 // The page of each kind of resource, and the key of its strings.
-export const kindPath = { route: "/routes", cluster: "/clusters", provider: "/providers" } as const satisfies Record<Kind, string>;
-export const kindKey = { route: "routes", cluster: "clusters", provider: "providers" } as const satisfies Record<Kind, string>;
+export const kindPath = { route: "/routes", cluster: "/clusters", provider: "/providers", client_policy: "/client_policies", site_set: "/site_sets" } as const satisfies Record<Kind, string>;
+export const kindKey = { route: "routes", cluster: "clusters", provider: "providers", client_policy: "client_policies", site_set: "site_sets" } as const satisfies Record<Kind, string>;
 
 // kindIcon stands for a kind in the menu, the search and at the head of its page.
-export const kindIcon: Record<Kind, LucideIcon> = { route: Route, cluster: Boxes, provider: KeyRound };
-
-// auditKinds are the kinds the audit log knows. Client policies have no pages
-// here yet.
-export const auditKinds = ["route", "cluster", "provider", "client_policy"] as const;
+export const kindIcon: Record<Kind, LucideIcon> = { route: Route, cluster: Boxes, provider: KeyRound, client_policy: ShieldCheck, site_set: Globe };

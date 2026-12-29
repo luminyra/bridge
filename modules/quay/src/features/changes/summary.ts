@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import type { Change, Changed, Kind } from "@/lib/api";
+import { kinds, type Change, type Changed } from "@/lib/api";
 
-const kinds: Kind[] = ["route", "cluster", "provider"];
 const order: Change[] = ["modified", "added", "removed"];
 
 // useSummary says what a set of changes does in a line, as the message of a

@@ -1,5 +1,5 @@
 import type { Item } from "@/lib/api";
-import { get, objs, str, strs } from "@/lib/spec";
+import { get, isObj, objs, str, strs } from "@/lib/spec";
 
 import { providerKind } from "./provider-form";
 
@@ -19,5 +19,7 @@ export function summary(r: Item): string {
     const where = discovery ? `${str(s, "discovery.discoverer")}:${str(s, "discovery.service")}` : objs(s, "endpoints").map((e) => String(e.address)).join(", ");
     return `${protocol} · ${where}`;
   }
+  if (r.kind === "client_policy" && isObj(s.platforms)) return Object.keys(s.platforms).join(", ");
+  if (r.kind === "site_set") return objs(s, "sites").map((x) => [x.method, x.host || "*", x.path, "→", x.action].filter(Boolean).join(" ")).join(", ");
   return providerKind(s) ?? "";
 }

@@ -8,7 +8,8 @@ import { z } from "zod";
 import { AuthenticatedLayout } from "@/components/layout/authenticated-layout";
 import type { Session } from "@/context/session";
 import type { Asking } from "@/features/resources/form-def";
-import { auditKinds, newName } from "@/lib/kinds";
+import { kinds } from "@/lib/api";
+import { newName } from "@/lib/kinds";
 
 interface RouterContext {
   session: Session;
@@ -77,6 +78,32 @@ const providerRoute = createRoute({
   ...record(lazyRouteComponent(() => import("@/features/resources/pages"), "ProviderPage")),
 });
 
+const clientPoliciesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/client_policies",
+  component: withRecords(lazyRouteComponent(() => import("@/features/resources/lists"), "ClientPoliciesList")),
+});
+
+const clientPolicyRoute = createRoute({
+  getParentRoute: () => clientPoliciesRoute,
+  path: "$name",
+  beforeLoad: editorsOnly,
+  ...record(lazyRouteComponent(() => import("@/features/resources/pages"), "ClientPolicyPage")),
+});
+
+const siteSetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/site_sets",
+  component: withRecords(lazyRouteComponent(() => import("@/features/resources/lists"), "SiteSetsList")),
+});
+
+const siteSetRoute = createRoute({
+  getParentRoute: () => siteSetsRoute,
+  path: "$name",
+  beforeLoad: editorsOnly,
+  ...record(lazyRouteComponent(() => import("@/features/resources/pages"), "SiteSetPage")),
+});
+
 const draftRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/draft",
@@ -109,11 +136,11 @@ const day = z.iso.date().optional().catch(undefined);
 const auditRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/audit",
-  validateSearch: z.object({ actor: text, action: text, kind: z.enum(auditKinds).optional().catch(undefined), name: text, from: day, to: day }),
+  validateSearch: z.object({ actor: text, action: text, kind: z.enum(kinds).optional().catch(undefined), name: text, from: day, to: day }),
   component: lazyRouteComponent(() => import("@/features/audit"), "Audit"),
 });
 
-const routeTree = rootRoute.addChildren([overviewRoute, routesRoute.addChildren([routeRoute]), clustersRoute.addChildren([clusterRoute]), providersRoute.addChildren([providerRoute]), draftRoute, revisionsRoute.addChildren([revisionRoute]), gatewaysRoute, auditRoute]);
+const routeTree = rootRoute.addChildren([overviewRoute, routesRoute.addChildren([routeRoute]), clustersRoute.addChildren([clusterRoute]), providersRoute.addChildren([providerRoute]), clientPoliciesRoute.addChildren([clientPolicyRoute]), siteSetsRoute.addChildren([siteSetRoute]), draftRoute, revisionsRoute.addChildren([revisionRoute]), gatewaysRoute, auditRoute]);
 
 // makeRouter makes the router of these pages, for a history and the part of the
 // address before them.

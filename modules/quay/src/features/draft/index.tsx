@@ -156,7 +156,7 @@ function PublishDialog({ draft, onStale }: { draft: Draft; onStale: () => void }
 }
 
 // ImportDialog replaces the whole draft with a TOML document, pasted or
-// read from a file: auth.providers, clusters and routes, as quay's own
+// read from a file: all managed resources, as quay's own
 // configuration has them.
 function ImportDialog() {
   const { t } = useTranslation();

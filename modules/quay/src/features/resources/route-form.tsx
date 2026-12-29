@@ -25,6 +25,7 @@ const schema = (t: TFunction) =>
     targetMode: z.enum(["cluster", "split"]),
     cluster: z.string(),
     split: z.array(z.object({ cluster: z.string(), weight: number(t) })),
+    clientPolicy: z.string(),
     authMode: z.enum(["providers", "public"]),
     providers: z.array(z.string()),
     scopes: listText,
@@ -57,6 +58,7 @@ function values(s: Obj): RouteValues {
     targetMode: objs(s, "split").length > 0 ? "split" : "cluster",
     cluster: str(s, "cluster"),
     split: objs(s, "split").map((x) => ({ cluster: String(x.cluster ?? ""), weight: x.weight === undefined ? "" : String(x.weight) })),
+    clientPolicy: str(s, "plugins.client_policy"),
     authMode: get(s, "plugins.auth.public") === true ? "public" : "providers",
     providers: strs(s, "plugins.auth.providers"),
     scopes: strs(s, "plugins.auth.scopes").join(", "),
@@ -87,6 +89,7 @@ function patch(v: RouteValues, s: Obj): Record<string, unknown> {
     "match.methods": splitList(v.methods).map((m) => m.toUpperCase()),
     cluster: v.targetMode === "cluster" ? v.cluster : undefined,
     split: v.targetMode === "split" ? mergeRows(objs(s, "split"), v.split.filter((x) => x.cluster).map((x) => compact({ cluster: x.cluster, weight: num(x.weight) })), "cluster") : undefined,
+    "plugins.client_policy": v.clientPolicy,
     "plugins.auth.public": v.authMode === "public" ? true : undefined,
     "plugins.auth.providers": v.authMode === "providers" ? v.providers : undefined,
     "plugins.auth.scopes": v.authMode === "providers" ? splitList(v.scopes) : undefined,
@@ -117,6 +120,9 @@ function RouteFields({ control, others, creating }: FormProps<RouteValues>) {
   const [targetMode, authMode, cors] = useWatch({ control, name: ["targetMode", "authMode", "cors"] });
   const split = useFieldArray({ control, name: "split" });
   const clusters = others.filter((r) => r.kind === "cluster" && r.change !== "removed").map((r) => r.name);
+  const policy = useWatch({ control, name: "clientPolicy" });
+  const policies = others.filter((r) => r.kind === "client_policy" && r.change !== "removed").map((r) => r.name);
+  if (policy && !policies.includes(policy)) policies.push(policy);
   const providers = others.filter((r) => r.kind === "provider" && r.change !== "removed").map((r) => r.name);
   const clusterItems = (current: string) => [...new Set([...clusters, ...(current ? [current] : [])])].map((n) => ({ value: n, label: n }));
   const cluster = useWatch({ control, name: "cluster" });
@@ -165,6 +171,7 @@ function RouteFields({ control, others, creating }: FormProps<RouteValues>) {
       <Row title={t("routes.auth")} description={t("routes.authNote")}>
         <FieldGroup className="gap-5">
           <ChoiceField control={control} name="authMode" label={t("routes.callers")} items={[{ value: "providers", icon: <ShieldCheck />, label: t("routes.authenticated") }, { value: "public", icon: <Globe />, label: t("routes.public") }]} />
+          <SelectField control={control} name="clientPolicy" label={t("kinds.client_policy")} items={[{ value: "", label: t("routes.noPolicy") }, ...policies.map((value) => ({ value, label: value }))]} />
           {authMode === "providers" && (
             <>
               <PickField control={control} name="providers" label={t("routes.providers")} description={t("routes.providersNote")} items={providers} empty={t("routes.noProviders")} />
@@ -247,6 +254,7 @@ export const routeForm: FormDef<RouteValues> = {
     "match.methods": "methods",
     cluster: "cluster",
     split: "targetMode",
+    "plugins.client_policy": "clientPolicy",
     "plugins.auth": "providers",
     "plugins.auth.scopes": "scopes",
     timeout: "timeout",

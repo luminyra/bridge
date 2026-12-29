@@ -31,6 +31,7 @@ import { specToTOML, tomlToSpec } from "@/lib/toml";
 
 import { clusterForm } from "./cluster-form";
 import { type Asking, fieldOf, type FormDef } from "./form-def";
+import { clientPolicyForm, siteSetForm } from "./managed-forms";
 import { providerForm } from "./provider-form";
 import { routeForm } from "./route-form";
 import { summary } from "./summary";
@@ -124,10 +125,12 @@ function ResourceEditor<V extends FieldValues>({ kind, def }: { kind: Kind; def:
     at?.scrollIntoView({ block: "center" });
     at?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
   };
-  const switchTab = (next: Tab) => {
+  const switchTab = async (next: Tab) => {
     if (next === tab) return;
     if (isDirty) setEdited(true);
     if (next === "toml") {
+      // Duplicate platform names would collapse into a single TOML table.
+      if (kind === "client_policy" && form.getValues().platforms.length > 1 && !(await form.trigger("platforms" as Path<V>))) return;
       setTOML(specToTOML(fromForm(form.getValues())));
       setTOMLError("");
     } else {
@@ -361,4 +364,12 @@ export function ClusterPage() {
 
 export function ProviderPage() {
   return <Page kind="provider" def={providerForm} />;
+}
+
+export function ClientPolicyPage() {
+  return <Page kind="client_policy" def={clientPolicyForm} />;
+}
+
+export function SiteSetPage() {
+  return <Page kind="site_set" def={siteSetForm} />;
 }
