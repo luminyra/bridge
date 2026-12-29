@@ -6,8 +6,10 @@ const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
 const notes = "01a2a202-8d51-76f5-a2d8-edf9261bb394";
 const made = "01a2a202-0000-7000-8000-00000000aaaa";
 
-for (const legacy of [false, true]) {
-  test(legacy ? "an old Ward must close sign-up before any services are provisioned" : "sign-up closes as part of creating the app", async (t) => {
+for (const version of ["legacy", "identifiers", "admission"]) {
+  const legacy = version === "legacy";
+  const followUp = version !== "identifiers";
+  test(version === "admission" ? "provider admission closes before provisioning" : legacy ? "an old Ward must close sign-up before any services are provisioned" : "sign-up closes as part of creating the app", async (t) => {
     const sent: string[] = [];
     const page = await openDeck(t, "apps");
     let refuse = true;
@@ -18,8 +20,9 @@ for (const legacy of [false, true]) {
       sent.push(path);
       if (path === "ward/v1/apps") {
         assert.equal(req.postDataJSON().closeSignUp, true);
-        return route.fulfill({ json: { appId: made, name: "Fresh", signUp: legacy ? ["email"] : [] } });
+        return route.fulfill({ json: { appId: made, name: "Fresh", signUp: legacy ? ["email"] : [], admission: version === "admission" ? "open" : undefined } });
       }
+      if (path.endsWith(":setSignUp")) assert.deepEqual(req.postDataJSON(), legacy ? { identifiers: [] } : { identifiers: [], admission: "closed" });
       if (refuse && path.endsWith(":setSignUp")) return route.fulfill({ status: 503, json: { detail: "not yet" } });
       return route.fulfill({ json: path.endsWith("/secretKeys") ? { secret: "rk_look" } : {} });
     });
@@ -29,14 +32,14 @@ for (const legacy of [false, true]) {
     await form.getByRole("checkbox", { name: /^Payments/ }).click();
     await form.getByRole("button", { name: "Create" }).click();
     const close = `ward/v1/apps/${made}:setSignUp`;
-    if (legacy) {
+    if (followUp) {
       await page.getByText("Sign-up may still be open.", { exact: false }).waitFor();
       assert.deepEqual(sent, ["ward/v1/apps", close]);
       refuse = false;
       await page.getByRole("button", { name: "Try again" }).click();
     }
     await page.getByText("Everything is set up.").waitFor();
-    assert.deepEqual(sent, ["ward/v1/apps", ...(legacy ? [close, close] : []), `ward/v1/apps/${made}/secretKeys`, "till/v1/admin/apps", `till/v1/admin/apps/${made}:setWardKey`]);
+    assert.deepEqual(sent, ["ward/v1/apps", ...(followUp ? [close, close] : []), `ward/v1/apps/${made}/secretKeys`, "till/v1/admin/apps", `till/v1/admin/apps/${made}:setWardKey`]);
   });
 }
 

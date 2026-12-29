@@ -1,3 +1,4 @@
+import { admission } from "@/lib/admission";
 import { AppAudienceSwitch } from "@luminyra/console/app-audience";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Copyable } from "@luminyra/console/facts";
@@ -30,7 +31,7 @@ export function Overview() {
   const apps = list.data ?? [];
   const { machines, more, error, unread: none, keys, settings, ...read } = useWaiting(apps);
   const waiting = list.isPending || read.loading;
-  const open = apps.filter((a) => a.signUp.length > 0).length;
+  const open = apps.filter((a) => admission(a) === "open").length;
   const off = machines.filter((m) => m.disabled).length;
   const unread = !list.data || none;
   const count = (n: number) => `${n}${more ? "+" : ""}`;

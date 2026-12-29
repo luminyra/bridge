@@ -1,3 +1,4 @@
+import { needsClosure } from "@luminyra/console/lib/registration";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckList } from "@luminyra/console/check-list";
 import { FormDialog } from "@luminyra/console/form-dialog";
@@ -59,7 +60,7 @@ export function NewApp({ apps, visibleApps }: { apps: App[]; visibleApps: App[] 
           });
           // Older servers may ignore closeSignUp. Unless the reply confirms
           // that sign-up is closed, close it before provisioning anything.
-          const close = !v.open && app.signUp?.length !== 0;
+          const close = !v.open && needsClosure(app);
           if (!close && !v.services.length && !v.icon) show(app.appId);
           else setJob({ app, close, icon: v.icon, legacyTill: services.some((s) => s.legacyTill), services: v.services as KeeperName[] });
         }}

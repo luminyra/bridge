@@ -15,6 +15,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { signUpRequest } from "@/lib/admission";
 import { api, type App, appPath } from "@/lib/api";
 import { useConsoleWays } from "@/lib/console-ways";
 import { lines } from "@/lib/lines";
@@ -74,9 +75,28 @@ function Methods({ app }: { app: App }) {
 
 function SignUp({ app }: { app: App }) {
   const { t } = useTranslation();
-  const form = useForm({ values: { identifiers: app.signUp } });
+  const form = useForm({ values: { identifiers: app.signUp, admission: app.admission } });
+  const modes = [
+    { value: "open", label: t("signIn.admissionOpen") },
+    { value: "invite_only", label: t("apps.signUpInvite") },
+    { value: "closed", label: t("signIn.admissionClosed") },
+  ];
   return (
-    <FormSection form={form} title={t("signIn.signUpTitle")} description={t(app.signUp.length === 0 ? "signIn.signUpClosed" : "signIn.signUpHint")} onSubmit={(v) => api.post(appPath(app.appId, ":setSignUp"), v)}>
+    <FormSection
+      form={form}
+      title={t("signIn.signUpTitle")}
+      description={t(app.admission ? "signIn.admissionHint" : app.signUp.length === 0 ? "signIn.signUpClosed" : "signIn.signUpHint")}
+      ask={(v) => v.admission !== app.admission ? {
+        description: t("signIn.admissionConfirm", { mode: modes.find((m) => m.value === v.admission)?.label }),
+        confirmLabel: t("common.save"),
+      } : undefined}
+      onSubmit={(v) => api.post(appPath(app.appId, ":setSignUp"), signUpRequest(app, v.identifiers, v.admission))}
+    >
+      {app.admission && (
+        <FormField control={form.control} name="admission" label={t("signIn.admission")} description={t("signIn.identifierHint")}>
+          {(field) => <SelectDropdown id={field.id} items={modes} value={field.value} onChange={field.onChange} />}
+        </FormField>
+      )}
       <FormField control={form.control} name="identifiers">
         {(field) => (
           <CheckList

@@ -58,7 +58,7 @@ export function SetUp({ job, onClose }: { job: Job; onClose: () => void }) {
   const [run] = useState(() =>
     runner<KeeperName>(
       {
-        close: () => closeSignUp(config, app),
+        close: () => closeSignUp(config, job.app),
         makeKey: () => makeReadKey(config, app),
         serve: (name) => serve(config, name, app, i18n.language.startsWith("zh") ? "zh-CN" : "en", job.legacyTill),
         giveKey: (name, key) => giveKey(config, name, app, key, job.legacyTill),

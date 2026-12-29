@@ -1,3 +1,4 @@
+import { admission, signUpLabel } from "@/lib/admission";
 import { AppMark } from "@luminyra/console/app-mark";
 import { EntityIcon } from "@luminyra/console/entity-icon";
 import { FlowEmpty } from "@luminyra/console/flow-empty";
@@ -37,7 +38,7 @@ export function SignInFlow({ apps, allPools }: { apps: App[]; allPools: Pool[] }
       const ink = color(p.slot);
       for (const a of p.apps) {
         const [hint] = hints(a);
-        nodes.push({ id: `a:${a.appId}`, column: 0, group: `a:${p.id}`, label: a.name, sub: t(a.signUp.length > 0 ? "overview.signUpOpen" : "overview.signUpClosed"), icon: <AppMark {...markOf(a)} size="sm" beside />, tone: hint ? "warn" : "ok", state: hint && t(`overview.hintsShort.${hint}`) });
+        nodes.push({ id: `a:${a.appId}`, column: 0, group: `a:${p.id}`, label: a.name, sub: t(signUpLabel(a)), icon: <AppMark {...markOf(a)} size="sm" beside />, tone: hint ? "warn" : "ok", state: hint && t(`overview.hintsShort.${hint}`) });
       }
       for (const { way, apps: by } of p.ways) {
         const id = `w:${p.id} ${way.id}`;
@@ -66,7 +67,7 @@ export function SignInFlow({ apps, allPools }: { apps: App[]; allPools: Pool[] }
       toolbar={apps.length > few}
       search={t("ways.search")}
       filters={[
-        { id: "open", label: t("overview.figures.open"), icon: <UserPlus />, test: (n) => (byApp.get(n.id)?.signUp.length ?? 0) > 0 },
+        { id: "open", label: t("overview.figures.open"), icon: <UserPlus />, test: (n) => admission(byApp.get(n.id)) === "open" },
         { id: "hint", label: t("ways.withHint"), icon: <TriangleAlert />, test: (n) => n.tone === "warn" },
       ]}
       detail={(n, close) => {
@@ -192,7 +193,7 @@ function AppsTable({ apps, pools }: { apps: App[]; pools: Pool[] }) {
                   <Link to="/apps/$app/sign-in" params={{ app: a.appId }} className="text-link font-medium break-words">
                     {a.name}
                   </Link>
-                  <span className="text-xs text-muted-foreground">{t(a.signUp.length > 0 ? "overview.signUpOpen" : "overview.signUpClosed")}</span>
+                  <span className="text-xs text-muted-foreground">{t(signUpLabel(a))}</span>
                   {hints(a).slice(0, 1).map((h) => (
                     <span key={h} className="mt-0.5 inline-flex items-center gap-1 text-xs text-warning">
                       <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />

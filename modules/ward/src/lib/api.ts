@@ -117,6 +117,7 @@ export interface App {
   loginPolicy?: LoginPolicy;
   poolId: string;
   signUp: string[];
+  admission?: "open" | "invite_only" | "closed";
   signIn: string[];
   passkeyRpId: string;
   passkeyOrigins: string[];

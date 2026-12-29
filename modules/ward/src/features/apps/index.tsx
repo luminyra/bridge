@@ -1,3 +1,5 @@
+import { closeRegistration, needsClosure } from "@luminyra/console/lib/registration";
+import { admission, signUpLabel } from "@/lib/admission";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useHost } from "@luminyra/console/embed";
 import { AppAudienceSwitch } from "@luminyra/console/app-audience";
@@ -73,7 +75,7 @@ export function Apps() {
       meta: { className: "@max-[52rem]/table:hidden" },
       cell: ({ row: { original: a } }) => <SharesWith pool={pools.find((p) => p.id === a.poolId)} app={a} />,
     }),
-    col.display({ id: "signUp", header: t("signIn.signUpTitle"), meta: { className: "whitespace-nowrap max-sm:hidden" }, cell: ({ row: { original: a } }) => <Badge variant={a.signUp.length > 0 ? "success" : "secondary"}>{t(a.signUp.length > 0 ? "apps.signUpOpen" : "apps.signUpClosed")}</Badge> }),
+    col.display({ id: "signUp", header: t("signIn.signUpTitle"), meta: { className: "whitespace-nowrap max-sm:hidden" }, cell: ({ row: { original: a } }) => <Badge variant={admission(a) === "open" ? "success" : "secondary"}>{t(signUpLabel(a))}</Badge> }),
     col.accessor("createTime", { header: ({ column }) => <DataTableColumnHeader column={column} title={t("common.created")} />, sortFn: "datetime", meta: { align: "right" }, cell: ({ getValue }) => <When value={getValue()} ago /> }),
   ]);
   return (
@@ -138,7 +140,7 @@ function CreateApp({ apps, visibleApps }: { apps: App[]; visibleApps: App[] }) {
         // settings for retry so a failed update cannot create a second app.
         let target: "/apps/$app/sign-in" | "/apps/$app/settings" = "/apps/$app/sign-in";
         try {
-          if (!v.open && app.signUp?.length !== 0) await api.post(appPath(app.appId, ":setSignUp"), { identifiers: [] });
+          if (!v.open && needsClosure(app)) await api.post(appPath(app.appId, ":setSignUp"), closeRegistration(app));
           if (v.icon) {
             target = "/apps/$app/settings";
             await api.post(appPath(app.appId, ":setIcon"), { image: v.icon.split(",")[1] });

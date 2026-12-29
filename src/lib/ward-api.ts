@@ -1,3 +1,4 @@
+import { closeRegistration } from "@luminyra/console/lib/registration";
 import { call, CallError } from "./call";
 import type { Config } from "./config";
 import type { Ask } from "./people";
@@ -6,6 +7,7 @@ import type { Ask } from "./people";
 // what it has ward do for a new app.
 
 export interface App {
+  admission?: "open" | "invite_only" | "closed";
   appId: string;
   name: string;
   createTime: string;
@@ -54,7 +56,7 @@ export const createApp = (config: Config, name: string, shareUsersWith: string, 
 
 export const setAppIcon = (config: Config, app: string, image: string) => call<App>(config, "ward", `/v1/apps/${enc(app)}:setIcon`, {}, { method: "POST", body: { image: image.split(",")[1] } });
 
-export const closeSignUp = (config: Config, app: string) => call(config, "ward", `/v1/apps/${enc(app)}:setSignUp`, {}, { method: "POST", body: { identifiers: [] } });
+export const closeSignUp = (config: Config, app: App) => call(config, "ward", `/v1/apps/${enc(app.appId)}:setSignUp`, {}, { method: "POST", body: closeRegistration(app) });
 
 // makeReadKey makes a key of the app that only reads. ward shows it this once.
 export const makeReadKey = (config: Config, app: string) => call<{ secret: string }>(config, "ward", `/v1/apps/${enc(app)}/secretKeys`, {}, { method: "POST", body: { readOnly: true } }).then((r) => r.secret);

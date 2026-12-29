@@ -1,3 +1,4 @@
+import { admission, signUpLabel } from "@/lib/admission";
 import { HomeBody, Unserved, useHost } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +18,7 @@ export function Home() {
   const { machines, more, loading, error, unread, keys, settings } = useWaiting(apps);
   if (only && list.data && !apps.length) return <Unserved />;
   const count = (n: number) => `${n.toLocaleString(i18n.resolvedLanguage)}${more ? "+" : ""}`;
-  const open = apps.filter((a) => a.signUp.length > 0).length;
+  const open = apps.filter((a) => admission(a) === "open").length;
   const held = { label: t("overview.figures.machines"), value: count(machines.length) };
   return (
     <>
@@ -28,7 +29,7 @@ export function Home() {
         figures={
           only
             ? [
-                { label: t("signIn.signUpTitle"), value: t(open ? "apps.signUpOpen" : "apps.signUpClosed") },
+                { label: t("signIn.signUpTitle"), value: t(signUpLabel(apps[0])) },
                 held,
                 { label: t("embedded.expiring"), value: count(keys.length), tone: keys.length ? "warn" : undefined },
               ]
