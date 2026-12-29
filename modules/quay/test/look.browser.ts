@@ -17,7 +17,7 @@ import { type Browser, type BrowserContextOptions, chromium, type Page } from "p
 import { build, preview, type PreviewServer } from "vite";
 
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const pages = ["", "routes", "routes/weir-models", "routes/~new", "clusters", "clusters/weir", "providers", "providers/ward", "draft", "revisions", "revisions/6", "revisions/1", "gateways", "audit", "audit?kind=route&from=2026-01-01", "nowhere"];
+const pages = ["", "routes", "routes/weir-models", "routes/~new", "clusters", "clusters/weir", "providers", "providers/ward", "client_policies", "client_policies/apps", "site_sets", "site_sets/edge", "draft", "revisions", "revisions/6", "revisions/1", "gateways", "audit", "audit?kind=route&from=2026-01-01", "nowhere"];
 const looks = [
   { locale: "en-US", colorScheme: "light", viewport: { width: 1440, height: 900 } },
   { locale: "zh-CN", colorScheme: "light", viewport: { width: 1024, height: 768 } },
@@ -78,7 +78,7 @@ async function audit(page: Page): Promise<string[]> {
 
 async function sound({ page, problems }: { page: Page; problems: string[] }) {
   // An address of a record opens it over its list.
-  if (/#\/(routes|clusters|providers|revisions)\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
+  if (/#\/(routes|clusters|providers|client_policies|site_sets|revisions)\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side");
   assert.equal(await page.locator("h1").count(), 1, "one h1");
   assert.deepEqual(await audit(page), []);
@@ -162,6 +162,46 @@ describe("what people come to do", () => {
     await close();
   });
 
+  test("client policies and ordered site rules publish with a route binding", async () => {
+    const { page, problems, close } = await open("client_policies/~new");
+    const save = async (resource: string) => {
+      const response = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/resources/" + resource));
+      await page.getByRole("button", { name: "Save to draft" }).click();
+      const result = await response;
+      assert.ok(result.ok());
+      return (await result.json()).spec;
+    };
+    try {
+      await page.getByLabel("Name", { exact: true }).fill("mobile");
+      await page.getByLabel("Platform name").fill("android");
+      await page.getByLabel("Minimum version").fill("2.1");
+      assert.deepEqual((await save("client_policy/mobile")).platforms, { android: { minimum: "2.1" } });
+      await page.waitForURL("**/#/client_policies/mobile");
+      await page.goto(`${base}/#/site_sets/~new`);
+      await page.getByLabel("Name", { exact: true }).fill("public");
+      await page.getByLabel("Host", { exact: true }).fill("blocked.example.org");
+      await page.getByRole("button", { name: "Add rule" }).click();
+      await page.getByRole("combobox", { name: "Action" }).last().click();
+      await page.getByRole("option", { name: "Route through gateway" }).click();
+      assert.deepEqual((await save("site_set/public")).sites, [{ action: "deny", host: "blocked.example.org" }, { action: "gateway" }]);
+      await page.waitForURL("**/#/site_sets/public");
+      await page.goto(`${base}/#/routes/weir-models`);
+      await page.getByRole("combobox", { name: "Client policy" }).click();
+      await page.getByRole("option", { name: "mobile" }).click();
+      assert.equal((await save("route/weir-models")).plugins.client_policy, "mobile");
+      await page.goto(`${base}/#/draft`);
+      await page.getByRole("button", { name: "Publish", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      assert.match(await dialog.getByLabel("Message").inputValue(), /Add client policy mobile.*Add site set public/);
+      await dialog.getByRole("button", { name: "Publish" }).click();
+      await page.getByRole("heading", { name: "Revision 7" }).waitFor();
+      assert.deepEqual(problems, []);
+    } finally {
+      await page.request.get(`${base}/look/reset`);
+      await close();
+    }
+  });
+
   // This one changes what the server keeps, and puts it back.
   test("a draft is published with a message made of its changes, and rolled back from the list", async () => {
     const { page, problems, close } = await open("draft");
@@ -222,8 +262,9 @@ describe("what people come to do", () => {
     await page.getByText("No matches").waitFor();
     await page.getByRole("button", { name: "Clear" }).click();
     await shown(8);
-    // A client policy has no page here: its name leads nowhere.
-    assert.equal(await rows.filter({ hasText: "Client policy" }).getByRole("link").count(), 0);
+    await rows.filter({ hasText: "Client policy" }).getByRole("link", { name: "apps" }).click();
+    await page.waitForURL("**/client_policies/apps");
+    await page.getByLabel("Platform name").waitFor();
     // A day asks for its first moment and for that of the day after.
     const [asked] = await Promise.all([page.waitForRequest((r) => r.url().includes("/v1/audit") && r.url().includes("from=")), page.goto(`${base}/#/audit?from=2026-03-01&to=2026-03-01`)]);
     const q = new URL(asked.url()).searchParams;
