@@ -6,6 +6,14 @@
 // most is how much text lark takes, in bytes.
 export const most = 1 << 20;
 
+// A textarea normalizes line endings to LF. Each UTF-16 code unit needs at
+// most three UTF-8 bytes, so ordinary keystrokes need no encoding.
+export function oversizedInsert(text: string): boolean {
+  if (text.length * 3 <= most) return false;
+  const normalized = text.replaceAll("\r\n", "\n");
+  return normalized.length > most || new TextEncoder().encode(normalized).length > most;
+}
+
 // Fault is what is wrong with a line. lark finds those of "empty" alone, a word
 // of nothing but signs.
 export type Fault = "section" | "columns" | "allow" | "empty" | "other";

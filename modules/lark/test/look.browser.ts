@@ -609,6 +609,11 @@ describe("the settings of an app", () => {
     await file("x".repeat(1_048_577));
     await page.getByText("This file is too large").waitFor();
     await box.fill(`${"一".repeat(99)}\n`.repeat(3600));
+    await page.getByText("This text exceeds 1 MB").waitFor();
+    assert.equal(await box.inputValue(), body.words);
+    // A small edit can still take the complete list over the limit.
+    await box.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(0, 0));
+    await page.keyboard.insertText("一".repeat(200));
     await page.getByText("and 1 MB is the most").waitFor();
     await close();
   });

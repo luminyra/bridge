@@ -489,6 +489,7 @@
       "goTo": "跳到第 {{line}} 行",
       "file": "从文件载入",
       "tooLong": "词表有 {{size}}，最多 1 MB。",
+      "insertTooLarge": "输入的文本超过 1 MB，已保留原词表。",
       "faults": {
         "section": "第 {{line}} 行以 [ 开头，但末尾没有 ]。",
         "columns": "第 {{line}} 行有多个制表符。一个词最多带一个，后面写分类。",

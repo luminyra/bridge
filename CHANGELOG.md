@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-30
+
+Released as `v0.9.1`.
+
+### Fixed
+
+- Reject oversized Lark word list insertions before the browser lays out the text. Keep the previous list intact and show the size limit.
+
 ## [0.9.0] - 2026-12-30
 
 Released as `v0.9.0`.

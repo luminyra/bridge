@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { faultOf, lineAt, most, readWords } from "./words.ts";
+import { faultOf, lineAt, most, oversizedInsert, readWords } from "./words.ts";
+
+test("insertions are limited by UTF-8 bytes after textarea newline normalization", () => {
+  const exact = "一".repeat(Math.floor(most / 3)) + "\r\n";
+  assert.equal(oversizedInsert(exact), false);
+  assert.equal(oversizedInsert(exact + "x"), true);
+  assert.equal(oversizedInsert("🌊".repeat(most / 4)), false);
+  assert.equal(oversizedInsert("x".repeat(most + 1)), true);
+});
 
 test("words, exceptions and size are counted as comb reads them", () => {
   assert.deepEqual(readWords("# note\n[ads]\n 加微信 \nspam\tfraud\n\n[allow]\nspam box\n[]\nmore"), { words: 3, exceptions: 1, bytes: 61 });

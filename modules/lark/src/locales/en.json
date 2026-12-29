@@ -519,6 +519,7 @@
       "goTo": "Go to line {{line}}",
       "file": "Load from a file",
       "tooLong": "The list has {{size}}, and 1 MB is the most.",
+      "insertTooLarge": "This text exceeds 1 MB. The word list was left unchanged.",
       "faults": {
         "section": "Line {{line}} starts with [ and has no ] at its end.",
         "columns": "Line {{line}} has more than one tab. A word may have one, before its category.",

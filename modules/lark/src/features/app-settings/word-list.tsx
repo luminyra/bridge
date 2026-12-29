@@ -12,7 +12,7 @@ import { Spinner } from "@luminyra/console/ui/spinner";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -25,7 +25,7 @@ import { bytes, count } from "@/lib/format";
 import { wordListQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
 import { refusalOf } from "@/lib/refusal";
-import { faultOf, lineAt, most, readWords, type Words } from "@/lib/words";
+import { faultOf, lineAt, most, oversizedInsert, readWords, type Words } from "@/lib/words";
 
 import { Labelled } from "./fields";
 import { FileButton } from "./file-button";
@@ -187,6 +187,20 @@ function Editor({ app, list, save }: { app: string; list: WordList; save: (mode:
 // was not typed there: at first, and when lark has something new.
 function Filled({ box, value, readOnly, onType, ...control }: { box: React.RefObject<HTMLTextAreaElement | null>; value: string; readOnly: boolean; onType: (text: string) => void; id: string; "aria-invalid": boolean; "aria-describedby": string | undefined }) {
   const typed = useRef("");
+  const { t } = useTranslation();
+  // Chromium can spend seconds laying out a large multiline insertion before
+  // input fires. Reject text that cannot fit even in an empty list.
+  useEffect(() => {
+    const area = box.current;
+    if (!area || readOnly) return;
+    const check = (event: InputEvent) => {
+      if (!event.cancelable || event.isComposing || !event.data || !oversizedInsert(event.data)) return;
+      event.preventDefault();
+      toast.error(t("settings.words.insertTooLarge"));
+    };
+    area.addEventListener("beforeinput", check);
+    return () => area.removeEventListener("beforeinput", check);
+  }, [box, readOnly, t]);
   return (
     <Textarea
       {...control}
