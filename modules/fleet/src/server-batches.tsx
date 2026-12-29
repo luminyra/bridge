@@ -52,8 +52,8 @@ function Failures({ fleet, batch }: { fleet: Fleet; batch: Batch }) {
   </div>;
 }
 
-function BatchRow({ fleet, batch: b, busy, cancel, retry }: {
-  fleet: Fleet; batch: Batch; busy: boolean; cancel: () => void; retry: () => void;
+function BatchRow({ fleet, batch: b, busy, disabled, cancel, retry }: {
+  fleet: Fleet; batch: Batch; busy: boolean; disabled: boolean; cancel: () => void; retry: () => void;
 }) {
   const t = useText();
   const [expanded, expand] = useState(false);
@@ -73,9 +73,9 @@ function BatchRow({ fleet, batch: b, busy, cancel, retry }: {
     {b.status === "interrupted" && <p>{t("仅显示最后保存的结果，中断命令不会自动重放。", "Last saved results only. Interrupted commands are not replayed.")}</p>}
     <div className="flex flex-wrap items-center gap-2">
       <span className="break-all text-xs text-muted-foreground">{b.id}{b.retryOf && " ← " + b.retryOf}</span>
-      {active(b) && b.status !== "canceling" && <Button size="sm" variant="outline" disabled={busy} onClick={cancel}>{t("停止后续派发", "Stop dispatching")}</Button>}
+      {active(b) && b.status !== "canceling" && <Button size="sm" variant="outline" disabled={disabled || busy} onClick={cancel}>{t("停止后续派发", "Stop dispatching")}</Button>}
       {b.failed > 0 && <Button size="sm" variant="outline" aria-expanded={expanded} onClick={() => expand(!expanded)}>{expanded ? t("收起失败项", "Hide failures") : t("查看失败项", "View failures")}</Button>}
-      {b.failed > 0 && !active(b) && <Button size="sm" variant="outline" disabled={busy} onClick={retry}>{t("重试失败项", "Retry failures")}</Button>}
+      {b.failed > 0 && !active(b) && <Button size="sm" variant="outline" disabled={disabled || busy} onClick={retry}>{t("重试失败项", "Retry failures")}</Button>}
     </div>
     {expanded && <Failures fleet={fleet} batch={b} />}
   </div>;
@@ -117,11 +117,12 @@ export function ServerBatches({ fleet, rows, disabled, q, status, assignedNode }
   const items = batches.data?.items.filter(b => !assignedNode || b.assignedNode === assignedNode) ?? [];
   const error = preview.error || command.error || batches.error;
   function row(b: Batch) {
-    return <BatchRow key={b.id} fleet={fleet} batch={b} busy={command.isPending || preview.isPending || !!plan}
+    return <BatchRow key={b.id} fleet={fleet} batch={b} busy={command.isPending || preview.isPending || !!plan} disabled={disabled}
       cancel={() => command.mutate({ cancel: b.id })} retry={() => prepare({ retryOf: b.id })} />;
   }
   return <>
     {error && <ErrorAlert error={error} />}
+    {disabled && <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{t("当前无法执行批次写入，已有批次仍可查看。", "Batch writes are currently unavailable. Existing batches remain readable.")}</p>}
     {preview.isPending ? <p role="status" className="p-4">{t("正在核对可操作项…", "Checking eligible agents…")}</p>
       : plan && selection ? <div ref={focusPreview} tabIndex={-1} role="group" aria-label={t("批次预览", "Batch preview")} className="space-y-2 border-y bg-muted/30 p-4 text-sm">
         <p className="break-all">{("retryOf" in selection ? t("仅重试原批次失败项", "Retry failures only") + " · " + selection.retryOf

@@ -1,8 +1,11 @@
 import type { Connection } from "@luminyra/console/embed";
 import { keepPreviousData, QueryClient } from "@tanstack/react-query";
-import { i18n } from "@/lib/text";
+import { i18n } from "../../../src/lib/text.ts";
+import type { ControlPlane } from "./control-plane";
 import { type AgentPage, pageFromArray, pageSize } from "./agent-page";
 import { Berth } from "../../berth/src/api";
+
+export { controlPlaneUnavailable, type ControlPlane } from "./control-plane";
 
 export const machinePattern = "machine_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export type Config = { name: string; workspace: string; model: string; node?: string; template?: string; berthMachineId?: string };
@@ -45,7 +48,15 @@ export function slots(n: WorkerNode) {
   if (!n.online || n.admission?.paused) return 0;
   return Math.max(0, Math.min(n.capacity, n.admission?.limit || n.capacity) - n.active);
 }
-export type Info = { batches?: boolean; storage?: "memory" | "postgres"; root: string; models: string[]; nodes?: WorkerNode[]; templates?: string[] };
+export type Info = {
+  batches?: boolean;
+  storage?: "memory" | "postgres";
+  root: string;
+  models: string[];
+  nodes?: WorkerNode[];
+  templates?: string[];
+  controlPlane?: ControlPlane;
+};
 export type Action = "start" | "stop" | "restart" | "abort" | "prompt" | "delete";
 export const agentPath = (id: string) => "agents/" + encodeURIComponent(id);
 
@@ -72,6 +83,7 @@ const errors: Record<string, string> = {
   "batch storage unavailable": "批次存储暂时不可用，请刷新检查结果。",
   "batch not found": "此批次已不在最近记录中。",
   "invalid JSON or request too large": "请求格式有误，或内容超过 64 KiB。",
+  "control plane unavailable": "Fleet 控制面暂不可用，写入操作已暂停。",
 };
 
 type FleetConnection = Pick<Connection, "server" | "bearer" | "expired"> & {
@@ -79,13 +91,21 @@ type FleetConnection = Pick<Connection, "server" | "bearer" | "expired"> & {
 };
 
 export class FleetError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
 export class Fleet {
   readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 1000 } } });
   readonly berth?: Berth;
-  constructor(private readonly connection: FleetConnection) {
+  private readonly connection: FleetConnection;
+
+  constructor(connection: FleetConnection) {
+    this.connection = connection;
     if (connection.berth) this.berth = new Berth(connection.berth);
   }
 

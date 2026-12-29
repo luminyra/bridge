@@ -8,7 +8,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bot, ChevronRight, CircleAlert, Database, Plus, RefreshCw, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { agentPath, FleetError, type Action, type Agent, type Config, type Fleet } from "./api";
+import { agentPath, controlPlaneUnavailable, FleetError, type Action, type Agent, type Config, type Fleet } from "./api";
 import { isAgentStatus, pageSize } from "./agent-page";
 import { Detail } from "./detail";
 import { Editor, type Dialog } from "./editor";
@@ -52,6 +52,8 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
   }
   const [modal, setModal] = useState<Dialog>();
   const info = useFleetInfo(fleet);
+  const controlPlaneLost = controlPlaneUnavailable(info.data);
+  const writesDisabled = !info.data || !!info.error || controlPlaneLost;
   const list = useQuery({ ...fleet.agents(query, page * pageSize, pageSize, 2500, status), enabled: !requested }, fleet.client);
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   const reading = query !== draft.trim() || list.isPlaceholderData;
@@ -83,6 +85,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
     setModal(dialog);
   }
   function act(agent: Agent, action: Action, text?: string, done?: () => void) {
+    if (writesDisabled) return;
     if (action === "stop" || action === "restart" || action === "delete") return open({ action, agent });
     change.mutate(async () => {
       await fleet.request(agentPath(agent.id) + "/" + action, "POST", text ? { text } : undefined);
@@ -90,6 +93,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
     });
   }
   function save(dialog: Dialog, body?: Config) {
+    if (writesDisabled) return;
     change.mutate(async () => {
       const create = dialog.action === "create";
       const path = create ? "agents" : agentPath(dialog.agent.id);
@@ -145,7 +149,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
             <RefreshCw />
           </Button>
           {!requested && (
-            <Button disabled={change.isPending || !info.data || !!info.error} onClick={() => open({ action: "create" })}>
+          <Button disabled={change.isPending || writesDisabled} onClick={() => open({ action: "create" })}>
               <Plus />
               {t("新建 Agent", "New agent")}
             </Button>
@@ -158,6 +162,9 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
           {error.message}
         </p>
       )}
+      {controlPlaneLost && <p role="status" className="rounded-md border border-warning bg-warning/10 px-3 py-2 text-sm text-warning-foreground">
+        {t("控制面不可用，Fleet 仍可读取状态，但所有写入操作已暂停。", "The control plane is unavailable. Fleet remains readable, but all write operations are paused.")}
+      </p>}
       {requested ? (
         <>
           {missing && <p role="status">{t("未找到此 Agent，请返回目录重新选择。", "Agent not found. Return to the directory to choose another agent.")}</p>}
@@ -169,7 +176,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
               agent={current.data}
               tab={tab}
               tabHref={(v) => "#" + address(directory, requested, v)}
-              pending={change.isPending || !info.data || !!info.error}
+              pending={change.isPending || writesDisabled}
               act={act}
               edit={() => open({ action: "edit", agent: current.data! })}
             />
@@ -203,8 +210,8 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
             </div>
           </div>
           {info.data?.batches
-            ? <ServerBatches key={address(directory)} fleet={fleet} rows={list.data?.items ?? []} disabled={!!(reading || error || info.error)} q={query} status={status} />
-            : <BatchControls fleet={fleet} rows={reading || error || !info.data ? [] : list.data?.items ?? []} scope={address(directory)} />}
+            ? <ServerBatches key={address(directory)} fleet={fleet} rows={list.data?.items ?? []} disabled={!!(reading || error) || writesDisabled} q={query} status={status} />
+            : <fieldset disabled={writesDisabled} className="min-w-0"><BatchControls fleet={fleet} rows={reading || error || !info.data ? [] : list.data?.items ?? []} scope={address(directory)} /></fieldset>}
           {(list.isPending || reading) && !list.error && (
             <p role="status" className="p-4 text-sm text-muted-foreground">
               {t("正在读取 Agent…", "Loading agents…")}

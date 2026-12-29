@@ -6,10 +6,10 @@ import { StateBar } from "@luminyra/console/charts/state-bar";
 import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Bot, CircleCheck, Cpu, MemoryStick, RefreshCw, Server, Layers } from "lucide-react";
+import { Activity, Bot, CircleAlert, CircleCheck, Cpu, MemoryStick, RefreshCw, Server, Layers } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AgentPage } from "./agent-page";
-import { slots, type Fleet, type WorkerNode } from "./api";
+import { controlPlaneUnavailable, slots, type Fleet, type WorkerNode } from "./api";
 import { MiB } from "./resources";
 import { useText } from "./text";
 import { useFleetInfo } from "./use-fleet-info";
@@ -80,6 +80,27 @@ function Resources({ data }: { data: Summary }) {
   </Section>;
 }
 
+function ControlPlaneStatus({ info }: { info: ReturnType<typeof useFleetInfo> }) {
+  const t = useText();
+  const state = info.data?.controlPlane;
+  if (!state) return <Section title={t("控制面", "Control plane")}><p className={emptyStyle}>{t("当前 Fleet 未上报控制面状态，按兼容模式显示。", "This Fleet does not report control-plane state. Showing compatibility mode.")}</p></Section>;
+  const unavailable = controlPlaneUnavailable(info.data);
+  const reason = state.reason === "lost coordinator lock"
+    ? t("协调器锁已丢失", "Coordinator lock was lost")
+    : t("控制面不可用", "Control plane unavailable");
+  return <Section title={t("控制面", "Control plane")}>
+    <div role="status" className={unavailable ? "flex items-start gap-2 text-sm text-warning-foreground" : "flex items-start gap-2 text-sm"}>
+      {unavailable ? <CircleAlert className="mt-0.5 size-4 shrink-0" /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" />}
+      <div>
+        <p className="font-medium">{unavailable ? reason : t("主控在线", "Control plane ready")}</p>
+        <p className="text-muted-foreground">{unavailable
+          ? t("Fleet 仍可读取有限状态，所有写入操作已暂停。", "Fleet can still show limited read-only state. All write operations are paused.")
+          : t("当前实例持有调度协调权。", "This instance holds scheduler coordination.")}</p>
+      </div>
+    </div>
+  </Section>;
+}
+
 export function FleetOverview({ fleet }: { fleet: Fleet }) {
   const t = useText();
   const agents = useQuery(fleet.agents("", 0, 1, 5000), fleet.client);
@@ -96,6 +117,7 @@ export function FleetOverview({ fleet }: { fleet: Fleet }) {
         <Figure icon={Server} label={t("在线节点", "Workers online")} value={nodes && online ? online.length + " / " + nodes.length : "—"} loading={info.isPending} />
         <Figure icon={Layers} label={t("在线节点空闲名额", "Available worker slots")} value={online?.reduce((n, w) => n + slots(w), 0) ?? "—"} loading={info.isPending} />
       </Figures>
+      <ControlPlaneStatus info={info} />
       {agents.error && <ErrorAlert error={t("无法读取 Agent 摘要：", "Cannot read the agent summary. ") + agents.error.message} />}
       {info.error && <ErrorAlert error={t("无法读取执行节点：", "Cannot read workers. ") + info.error.message} />}
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
