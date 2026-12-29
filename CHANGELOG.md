@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
+Released as `v0.4.0`.
+
 ### Added
 
 - The Parley workspace shows each delegated app’s open room quota and daily usage. Operators can search and filter room history and inspect microphone, camera and screen activity in open rooms.
