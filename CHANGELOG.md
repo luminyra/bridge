@@ -12,6 +12,8 @@ Released as `v0.9.0`.
 
 ### Added
 
+- Issue and revoke Beacon invitations and review redemption history.
+- Configure Ward registration policies per application.
 - Expose Fleet control-plane state and keep reads available while pausing writes when coordination is unavailable.
 - Show Berth hosted runtime capacity and allow operators to reclaim idle cells.
 - Display safe Parley RTC node aliases in room details.
