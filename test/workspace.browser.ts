@@ -33,8 +33,10 @@ test("workspace opens on pending work and alerts, combines scope and status, and
   const scope = main.getByRole("combobox", { name: "Scope" });
   await scope.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("listbox").waitFor();
+  const focusedOption = page.getByRole("option").and(page.locator(":focus"));
+  await focusedOption.filter({ hasText: "All scopes" }).waitFor();
   await page.keyboard.press("End");
+  await focusedOption.filter({ hasText: "Platform" }).waitFor();
   await page.keyboard.press("Enter");
   await page.getByRole("listbox").waitFor({ state: "hidden" });
   assert.equal(await scope.innerText(), "Platform");
