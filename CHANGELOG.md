@@ -6,6 +6,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
+Released as `v0.8.0`.
+
+### Added
+
+- Manage Quay client version policies and bind them to routes.
+- Edit and reorder gateway, deny and redirect rules in Quay site sets.
+- Follow both resources through search, draft review, publication and audit history.
+
 ## [0.7.0] - 2026-12-29
 
 Released as `v0.7.0`.
