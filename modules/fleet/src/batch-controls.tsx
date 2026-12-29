@@ -7,7 +7,7 @@ import { useText } from "./text";
 type Plan = { action: "start" | "stop"; scope: string; candidates: Agent[] };
 type Progress = { done: number; total: number; errors: string[]; finished: boolean };
 
-export function BatchControls({ fleet, rows, scope, stopOnly }: { fleet: Fleet; rows: Agent[]; scope: string; stopOnly?: boolean }) {
+export function BatchControls({ fleet, rows, scope, stopOnly, onPreview }: { fleet: Fleet; rows: Agent[]; scope: string; stopOnly?: boolean; onPreview?: (action: Plan["action"], ids?: string[]) => void }) {
   const t = useText();
   const [plan, setPlan] = useState<Plan>();
   const [selected, select] = useState<string[]>([]);
@@ -39,22 +39,22 @@ export function BatchControls({ fleet, rows, scope, stopOnly }: { fleet: Fleet; 
       : <Button size="sm" variant="outline" onClick={() => controller.current?.abort()}>{t("停止后续派发", "Stop dispatching")}</Button>}
   </div>;
   if (!plan || plan.scope !== scope) {
-    if (!stop.length && (stopOnly || !start.length)) return null;
+    if (!onPreview && !stop.length && (stopOnly || !start.length)) return null;
     function open(action: Plan["action"], candidates: Agent[]) {
       select([]);
       setPlan({ action, candidates, scope });
     }
     return <div className="flex flex-wrap gap-2 px-4 py-2">
-      {!stopOnly && <Button size="sm" variant="outline" disabled={!start.length} onClick={() => open("start", start)}>{t("批量启动", "Batch start")}</Button>}
-      <Button size="sm" variant="outline" disabled={!stop.length} onClick={() => open("stop", stop)}>{t("批量停止", "Batch stop")}</Button>
+      {!stopOnly && <Button size="sm" variant="outline" disabled={!onPreview && !start.length} onClick={() => open("start", start)}>{t("批量启动", "Batch start")}</Button>}
+      <Button size="sm" variant="outline" disabled={!onPreview && !stop.length} onClick={() => open("stop", stop)}>{t("批量停止", "Batch stop")}</Button>
     </div>;
   }
   const stopping = plan.action === "stop";
   const invalid = selected.some(id => !(stopping ? stop : start).some(a => a.id === id));
   return <div className="space-y-3 border-y bg-muted/30 p-4 text-sm">
-    <p>{t("仅限当前页，最多同时发送 4 个请求。", "Current page only, up to 4 concurrent requests.")}
+    <p>{onPreview ? t("勾选本页，或预览所有页面的匹配项。", "Select on this page or preview matches across all pages.") : t("仅限当前页，最多同时发送 4 个请求。", "Current page only, up to 4 concurrent requests.")}
       {stopping && t("停止会中断任务并释放关联沙箱。", " Stopping interrupts work and releases attached sandboxes.")}</p>
-    <label className="flex items-center gap-2"><input type="checkbox" checked={selected.length === plan.candidates.length} onChange={e => select(e.target.checked ? plan.candidates.map(a => a.id) : [])} />{t("全选本页可操作项", "Select all eligible on this page")}</label>
+    <label className="flex items-center gap-2"><input type="checkbox" disabled={!plan.candidates.length} checked={!!selected.length && selected.length === plan.candidates.length} onChange={e => select(e.target.checked ? plan.candidates.map(a => a.id) : [])} />{t("全选本页可操作项", "Select all eligible on this page")}</label>
     <div className="grid max-h-56 gap-2 overflow-auto sm:grid-cols-2">
       {plan.candidates.map(a => <label className="flex min-w-0 items-center gap-2" key={a.id}>
         <input type="checkbox" checked={selected.includes(a.id)} onChange={e => select(e.target.checked ? [...selected, a.id] : selected.filter(id => id !== a.id))} />
@@ -62,10 +62,11 @@ export function BatchControls({ fleet, rows, scope, stopOnly }: { fleet: Fleet; 
       </label>)}
     </div>
     {invalid && <p role="alert">{t("所选 Agent 已变化，请重新选择。", "Selection changed. Please reselect.")}</p>}
-    <div className="flex gap-2">
-      <Button size="sm" variant={stopping ? "destructive" : "default"} disabled={!selected.length || invalid} onClick={() => void submit(plan)}>
-        {stopping ? t("确认停止", "Confirm stop") : t("确认启动", "Confirm start")} ({selected.length})
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant={stopping ? "destructive" : "default"} disabled={!selected.length || invalid} onClick={() => onPreview ? onPreview(plan.action, selected) : void submit(plan)}>
+        {onPreview ? t("预览所选", "Preview selection") : stopping ? t("确认停止", "Confirm stop") : t("确认启动", "Confirm start")} ({selected.length})
       </Button>
+      {onPreview && <Button size="sm" variant="outline" onClick={() => onPreview(plan.action)}>{t("预览跨页全部匹配项", "Preview all matching pages")}</Button>}
       <Button size="sm" variant="outline" onClick={() => setPlan(undefined)}>{t("取消", "Cancel")}</Button>
     </div>
   </div>;

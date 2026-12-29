@@ -1,3 +1,4 @@
+import { ServerBatches } from "./server-batches";
 import { BatchControls } from "./batch-controls";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
@@ -201,7 +202,9 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
               ))}
             </div>
           </div>
-          <BatchControls fleet={fleet} rows={reading || error || !info.data ? [] : list.data?.items ?? []} scope={address(directory)} />
+          {info.data?.batches
+            ? <ServerBatches key={address(directory)} fleet={fleet} rows={list.data?.items ?? []} disabled={!!(reading || error || info.error)} q={query} status={status} />
+            : <BatchControls fleet={fleet} rows={reading || error || !info.data ? [] : list.data?.items ?? []} scope={address(directory)} />}
           {(list.isPending || reading) && !list.error && (
             <p role="status" className="p-4 text-sm text-muted-foreground">
               {t("正在读取 Agent…", "Loading agents…")}

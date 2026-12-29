@@ -12,6 +12,7 @@ import { Server } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { pageSize } from "./agent-page";
 import { slots, type Fleet, type WorkerNode } from "./api";
+import { ServerBatches } from "./server-batches";
 import { BatchControls } from "./batch-controls";
 import { nodeHref, NodeCommands } from "./node-scheduler";
 import { State } from "./state";
@@ -74,7 +75,7 @@ function Admission({ fleet, node, state }: { fleet: Fleet; node: WorkerNode; sta
     [t("启动失败", "Failed starts"), state.failures],
     [t("其中超时", "Of which timed out"), state.timeouts],
   ] as const;
-  return <Section title={t("调度控制", "Scheduling controls")} description={t("暂停和限额只影响新分配，包括固定节点。已启动和启动中的 Agent 不受影响。共享任务并发由 Worker 的 -max-runs 设置。Hub 重启后设置和计数清零。", "Pauses and limits affect new placements, including pinned agents. Running and starting agents continue. Worker -max-runs sets shared run concurrency. Settings and counters reset on hub restart.")}
+  return <Section title={t("调度控制", "Scheduling controls")} description={t("暂停和限额只影响新分配，包括固定节点。已启动和启动中的 Agent 不受影响。共享任务并发由 Worker 的 -max-runs 设置。", "Pauses and limits affect new placements, including pinned agents. Running and starting agents continue. Worker -max-runs sets shared run concurrency.") + (state.persistent ? t("Hub 重启后保留暂停和限额，计数清零。", " Pauses and limits survive hub restarts. Counters reset.") : t("Hub 重启后设置和计数清零。", " Settings and counters reset on hub restart."))}
     action={<Button size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate(state.paused ? "resume" : "pause")}>{state.paused ? t("恢复调度", "Resume scheduling") : t("暂停调度", "Pause scheduling")}</Button>}>
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{facts.map(([label, v]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 font-medium tabular-nums">{v}</dd></div>)}</dl>
     <form className="mt-4 flex flex-wrap items-center gap-2" onSubmit={e => {
@@ -92,7 +93,7 @@ function Admission({ fleet, node, state }: { fleet: Fleet; node: WorkerNode; sta
   </Section>;
 }
 
-function AssignedAgents({ fleet, node, exact }: { fleet: Fleet; node: string; exact: boolean }) {
+function AssignedAgents({ fleet, node, exact, batches }: { fleet: Fleet; node: string; exact: boolean; batches: boolean }) {
   const t = useText(), [page, setPage] = useState(0);
   // Fleet's q is a full-text search over several fields. Only an exact
   // reported assignment on a candidate confirms its association to this node.
@@ -102,7 +103,9 @@ function AssignedAgents({ fleet, node, exact }: { fleet: Fleet; node: string; ex
   const pages = data && Math.max(1, Math.ceil(data.total / pageSize));
   useEffect(() => { if (pages && page >= pages) setPage(pages - 1); }, [page, pages]);
   return <Section flush title={t("关联 Agent", "Assigned agents")} description={t("按 Fleet 上报的实际执行节点匹配；已停止的 Agent 展示上次分配。", "Matched by the worker reported by Fleet. Stopped agents retain their last assignment.")}>
-    <BatchControls fleet={fleet} rows={result.error ? [] : rows} scope={node + "/" + page} stopOnly />
+    {batches
+      ? <ServerBatches key={node + "/" + page} fleet={fleet} rows={rows} disabled={!data} assignedNode={node} />
+      : <BatchControls fleet={fleet} rows={result.error ? [] : rows} scope={node + "/" + page} stopOnly />}
     {result.error ? <ErrorAlert error={result.error} className="m-4" /> : <List loading={!data} empty={data && !rows.length && t("本页没有分配给此节点的 Agent。", "No agents on this page are assigned to this worker.")}>
       {rows.map(a => <ListItem key={a.id}><a href={"#/fleet/agents?agent=" + encodeURIComponent(a.id)} className="min-w-0 hover:underline"><TitleCell title={a.name} sub={a.model} /></a><State agent={a} /></ListItem>)}
     </List>}
@@ -124,7 +127,7 @@ export function FleetNodes({ fleet }: { fleet: Fleet }) {
     <PageHeader title={command ? t("命令详情", "Command details") : node || t("执行节点", "Execution nodes")} titleClassName="wrap-anywhere" description={command ? t("执行节点 · ", "Worker · ") + (node || "—") : t("查看节点容量、实际分配及调度状态。", "Inspect worker capacity, assignments and scheduling status.")} />
     {info.error ? <ErrorAlert error={info.error} /> : !info.data ? <p role="status">{t("正在读取节点…", "Loading workers…")}</p> :
       !node && !command ? <Nodes nodes={workers} /> : !selected ? <p role="status">{t("此节点不在 Fleet 当前返回的节点列表中。", "This worker is not in Fleet’s current node list.")}</p> :
-        <div className="grid min-w-0 gap-4">{!command && <><NodeInfo node={selected} />{selected.admission && <Admission key={selected.id} fleet={fleet} node={selected} state={selected.admission} />}<AssignedAgents exact={!!selected.admission} key={selected.id} fleet={fleet} node={selected.id} /></>}
+        <div className="grid min-w-0 gap-4">{!command && <><NodeInfo node={selected} />{selected.admission && <Admission key={selected.id} fleet={fleet} node={selected} state={selected.admission} />}<AssignedAgents batches={!!info.data.batches} exact={!!selected.admission} key={selected.id} fleet={fleet} node={selected.id} /></>}
           <NodeCommands node={selected.id} command={command} />
         </div>}
   </>;

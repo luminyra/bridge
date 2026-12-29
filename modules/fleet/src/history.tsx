@@ -43,6 +43,10 @@ const labels: Record<string, [string, string]> = {
   "agent.restart": ["重启", "Restart"],
   "agent.prompt": ["提交任务", "Submit task"],
   "agent.abort": ["取消任务", "Abort task"],
+  "batch.start": ["批量启动", "Batch start"],
+  "batch.stop": ["批量停止", "Batch stop"],
+  "batch.cancel": ["取消批次", "Cancel batch"],
+  "batch.retry": ["重试失败项", "Retry failures"],
   "node.pause": ["暂停调度", "Pause scheduling"],
   "node.resume": ["恢复调度", "Resume scheduling"],
   "node.limit": ["设置容量上限", "Set capacity limit"],
@@ -114,6 +118,7 @@ function AuditLine({ row }: { row: AuditRecord }) {
         <p className="break-all">
           {word(t, row.actorKind)} · {row.actorId || "—"}
         </p>
+        {row.batchId && <span className="break-all">{t("批次", "Batch")} · {row.batchId}</span>}
         {row.nodeId && <a href={"#/fleet/nodes?node=" + encodeURIComponent(row.nodeId)} className={moreLink}>{t("节点", "Worker")} · {row.nodeId}</a>}
         {row.agentId && (
           <a href={"#/fleet/agents?agent=" + encodeURIComponent(row.agentId)} className="break-all text-xs text-brand-ink hover:underline">

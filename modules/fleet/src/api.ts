@@ -36,7 +36,7 @@ export type WorkerNode = {
   capacity: number;
   shared?: boolean;
   maxRuns?: number;
-  admission?: { paused: boolean; limit: number; starting: number; failures: number; timeouts: number };
+  admission?: { persistent?: boolean; paused: boolean; limit: number; starting: number; failures: number; timeouts: number };
   models: string[] | null;
   templates: string[] | null;
   lastSeen: string;
@@ -45,7 +45,7 @@ export function slots(n: WorkerNode) {
   if (!n.online || n.admission?.paused) return 0;
   return Math.max(0, Math.min(n.capacity, n.admission?.limit || n.capacity) - n.active);
 }
-export type Info = { storage?: "memory" | "postgres"; root: string; models: string[]; nodes?: WorkerNode[]; templates?: string[] };
+export type Info = { batches?: boolean; storage?: "memory" | "postgres"; root: string; models: string[]; nodes?: WorkerNode[]; templates?: string[] };
 export type Action = "start" | "stop" | "restart" | "abort" | "prompt" | "delete";
 export const agentPath = (id: string) => "agents/" + encodeURIComponent(id);
 
@@ -67,6 +67,10 @@ const errors: Record<string, string> = {
   "operation conflicts with current state": "Agent 状态已变更，请刷新后再试。",
   "agent not found": "未找到此 Agent，请刷新列表。",
   "agent operation failed": "操作失败，请检查事件记录和服务日志。",
+  "batch changed, preview expired or queue full": "批次状态已变化、预览已过期或队列已满，请重新预览。",
+  "batch exceeds 10000 agents; narrow the filter": "匹配超过 10,000 个 Agent，请缩小筛选范围。",
+  "batch storage unavailable": "批次存储暂时不可用，请刷新检查结果。",
+  "batch not found": "此批次已不在最近记录中。",
   "invalid JSON or request too large": "请求格式有误，或内容超过 64 KiB。",
 };
 
