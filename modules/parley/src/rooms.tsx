@@ -35,6 +35,7 @@ import {
 import { ServiceResponseError } from "@/lib/service-client";
 
 import { RoomPeople, type Access } from "./people";
+import { safeRtcAlias } from "./rtc-node";
 
 type Kind = "guest" | "audio" | "video";
 type Room = {
@@ -46,6 +47,8 @@ type Room = {
   createdAt: string;
   expiresAt: string;
   endedAt: string | null;
+  /** Public node alias. Older Parley versions omit this field. */
+  rtcNode?: string;
 };
 type Page = { sessions: Room[]; next: string };
 type Source = keyof typeof sources;
@@ -179,6 +182,7 @@ function RoomDetails({
   trigger,
 }: Access & { room: Room; trigger: RefObject<HTMLButtonElement | null> }) {
   const { t, i18n } = useTranslation();
+  const rtcNode = safeRtcAlias(room.rtcNode);
   const live = useQuery(
     {
       queryKey: ["presence", scope, app, room.id],
@@ -223,6 +227,7 @@ function RoomDetails({
           room.endedAt
             ? [t("meetings.endedAt"), date(room.endedAt)]
             : [t("meetings.expiresAt"), date(room.expiresAt)],
+          ...(rtcNode ? [["RTC", rtcNode]] : []),
         ].map(([label, value]) => (
           <div key={label} className="flex flex-wrap justify-between gap-x-3">
             <dt className="text-muted-foreground">{label}</dt>
@@ -408,6 +413,7 @@ export function Rooms(access: Access & { user?: string }) {
         >
           {rows.map((s) => {
             const Icon = icons[s.kind];
+            const rtcNode = safeRtcAlias(s.rtcNode);
             return (
               <ListItem key={s.id}>
                 <div className="flex min-w-0 items-center gap-3">
@@ -431,6 +437,7 @@ export function Rooms(access: Access & { user?: string }) {
                       <time dateTime={s.createdAt}>
                         {new Date(s.createdAt).toLocaleString(i18n.language)}
                       </time>
+                      {rtcNode && <> · RTC {rtcNode}</>}
                     </p>
                   </div>
                 </div>

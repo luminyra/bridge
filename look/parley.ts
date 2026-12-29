@@ -12,6 +12,7 @@ const rooms = Array.from({ length: 24 }, (_, i) => {
     kind: ["video", "guest", "audio"][i % 3],
     status,
     capacity: [12, 2, 8][i % 3],
+    rtcNode: ["rtc-east", "rtc-west", "default"][i % 3],
     createdAt: new Date(created).toISOString(),
     expiresAt: new Date(status === "expired" ? created + 3600000 : created + 86400000).toISOString(),
     endedAt: status === "ended" ? new Date(created + 1800000).toISOString() : null,
