@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
+Released as `v0.5.0`.
+
 ### Removed
 
 - The Weir pages no longer set or change passwords: Weir has none after v0.37.0. Deck never showed these forms, since its operators sign in at Ward.
