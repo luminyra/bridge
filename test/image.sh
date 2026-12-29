@@ -43,7 +43,10 @@ for op in 'GET v1/admin/sessions/ab-cd/user-links?app_id=x' 'PUT v1/admin/sessio
 done
 same "Parley enrollment" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/api/parley/v1/admin/enrollments")" 200
 same "Pier operator status" "$(curl -fsS "$web/api/pier/v1/admin/status" -H 'Authorization: Bearer operator' -H 'Cookie: session=local' -H 'Origin: https://deck.example.com')" 'GET /v1/admin/status host=echo:8081 auth=Bearer operator origin=undefined cookie=undefined'
-for op in 'POST v1/admin/status' 'PUT v1/admin/status' 'DELETE v1/admin/status' 'OPTIONS v1/admin/status' 'GET status' 'GET metrics' 'GET readyz' 'GET livez' 'GET v1/admin/commands' 'GET v1/admin/status/raw' 'GET v1/admin/status?app_id=shop'; do
+for op in 'GET cluster' 'GET audit' 'GET devices?node=us%2Bwest&offset=100' 'POST drain' 'POST publish' 'POST rollback' 'POST kick'; do
+    same "Pier $op" "$(curl -s --path-as-is -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/pier/v1/admin/${op#* }")" 200
+done
+for op in 'GET v1/admin/kick' 'POST v1/admin/audit' 'GET v1/admin/devices?node=x&offset=0&run=yes' 'POST v1/admin/status' 'PUT v1/admin/status' 'DELETE v1/admin/status' 'OPTIONS v1/admin/status' 'GET status' 'GET metrics' 'GET readyz' 'GET livez' 'GET v1/admin/commands' 'GET v1/admin/status/raw' 'GET v1/admin/status?app_id=shop'; do
     same "Pier $op" "$(curl -s --path-as-is -X "${op%% *}" -o /dev/null -w '%{http_code}' "$web/api/pier/${op#* }")" 404
 done
 same "Pier HEAD" "$(curl -sI -o /dev/null -w '%{http_code}' "$web/api/pier/v1/admin/status")" 404

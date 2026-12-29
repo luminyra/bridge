@@ -26,7 +26,7 @@ export const places = {
   crew: { under: "/api/crew", who: "/api/crew" },
   tide: { under: "/api/tide", who: "/api/tide" },
   tug: { under: "/api/tug", who: "/api/tug" },
-  pier: { under: "/v1/admin/status", who: "/v1/admin/status" },
+  pier: { under: "/v1/admin/", who: "/v1/admin/status" },
 } as const;
 
 export type Name = keyof typeof places;

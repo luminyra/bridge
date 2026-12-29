@@ -457,7 +457,7 @@
     },
     "pier": {
       "name": "Connection gateway",
-      "about": "Inspect node readiness, client connections, NATS connectivity and service routes."
+      "about": "Inspect nodes and connections, manage service routes and limits, and drain gateways."
     },
     "tug": {
       "name": "Services",

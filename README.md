@@ -31,7 +31,7 @@ Enable each page separately by setting its server to the **service root**. These
 | Crew `#/crew` | `CREW_SERVER` → Fleet | Inspect executor sessions and the oldest 200 outstanding commands. |
 | Tide `#/tide` | `TIDE_SERVER` → Fleet | Inspect scheduling intervals and up to 100 committed transitions observed since Fleet started. |
 | Tug `#/tug` | `TUG_SERVER` → Fleet | Browse local processes and dependencies at the displayed observation time. |
-| Pier `#/pier` | `PIER_SERVER` → Pier admin listener | Read a single gateway node’s health, messaging connection, admission counts and service registrations. |
+| Pier `#/pier` | `PIER_SERVER` → Pier admin listener | Inspect a single gateway or manage cluster routes, rate limits, draining and connected devices. |
 
 Once the latest 100 leases are full, Deck also requests `GET /v1/leases?active=true`. Deploy the updated Atoll API to include older active leases. A limited-coverage label appears when the server omits the filter marker or the active list reaches 100. The two pages never share the contents of responses across sessions.
 
@@ -41,11 +41,20 @@ Crew, Tide and Tug use Fleet's read-only admin endpoints. For a separate Fleet a
 
 ### Pier
 
-At `#/pier`, a human operator can inspect the configured gateway node. The snapshot includes its name, version, readiness, NATS connection, identity-signing status, connection counts and registered services. This platform-wide view stays on the same node when the selected Ward business app changes. It does not aggregate a cluster or modify gateways, routing or tenant settings.
+Point `services.pier.upstream` (or `PIER_SERVER`) at the private Pier admin **listener root**. Pier defaults to `127.0.0.1:9901`, so a separate container needs a private address accessible from the Deck proxy. Keep `admin.allow_remote` off to restrict raw status to loopback. Deck never proxies raw `/status`, metrics, probes or gateway commands.
 
-Upgrade Pier to a version with the authenticated status endpoint. On Pier, set `admin.console_app` to the Ward operator app ID and grant authorized users `admin.console_role` (default `pier.viewer`) in that app. Pier verifies the operator token with its configured Ward issuer and keys. The gateway’s client audience list stays unchanged. Leaving `console_app` unset disables the endpoint.
+Set Pier’s `admin.console_app` to the Ward operator app ID. This audience is independent of gateway clients. If the operator app differs from Deck’s, set `services.pier.client_id` (or `PIER_APP`) to its ID. Grant human users the appropriate role in that app.
 
-In Deck, point `services.pier.upstream` (or `PIER_SERVER`) at the private Pier admin **listener root** reachable from Deck. Pier defaults to `127.0.0.1:9901`, so a separate container needs a private address accessible from the Deck proxy. Keep `admin.allow_remote` disabled for raw status. When Pier uses a different Ward operator app from Deck, set `services.pier.client_id` (or `PIER_APP`) to that ID. Vite and nginx pass only `GET /api/pier/v1/admin/status` to `/v1/admin/status`, with the operator’s bearer token. Raw `/status`, `/metrics`, health probes and gateway commands stay outside Deck. Omitting the service keeps its page and proxy disabled.
+- A standalone gateway exposes read-only node status to `admin.console_role` (default `pier.viewer`).
+- With `pier control`, `#/pier` detects cluster mode. Viewers can inspect node traffic, configuration and release history. Grant `admin.operator_role` (default `pier.operator`) separately for changes, device lists and audit events. Operators can review and publish service routes and rate limits, roll back to an earlier configuration, drain or resume a node and disconnect a specific connection.
+
+A successful write records the target state. Check node heartbeats for the applied revision and drain state. If another operator published first, review the new baseline before retrying. A reconnect invalidates the old disconnect request.
+
+### Weir gateways
+
+Point `services.weir.upstream` (or `WEIR_SERVER`) at `weir control` or `weir serve`. The optional `services.weir.public_url` (or `WEIR_PUBLIC_URL`) is the client address used in setup instructions. Admins use `#/weir/gateways` to review draft route and provider changes, publish a snapshot to independent gateways, check traffic and revision acknowledgements, drain or resume nodes and open the audit log.
+
+The built-in gateway in `serve` uses edits immediately and does not appear in the independent node list. Rolling back publishes a new revision and leaves the draft intact. Changing a provider’s endpoint, headers, proxy or platform options can stop forwarding on older snapshots until the next publication. Weir rejects rollbacks with mismatched provider bindings.
 
 ### Parley
 
@@ -181,7 +190,7 @@ All services take the operators of one ward app, deck's. It needs:
 | beacon | `beacon_admin` by default, configurable per app |
 | mast | `mast.viewer`, `mast.editor`, `mast.publisher` |
 | quay | `quay.viewer`, `quay.editor`, `quay.publisher` |
-| pier | Human user with `pier.viewer` (or the configured role) in Pier’s operator app |
+| pier | Human user in Pier’s operator app with `pier.viewer` or, on the control process, `pier.operator` (configurable) |
 | fleet, crew, tide, tug | `fleet_admin` in the operator app |
 | berth | Ward users can manage their own plugins. The configured `berth_operator` and `berth_admin` roles grant additional access. |
 | atoll, isle | The caller's own leases. Creating and extending require `sandbox_builder` as described under Operations |
@@ -266,7 +275,7 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 | `CRATE_FILES`, `LARK_FILES` | Space-separated origins serving Crate files and Lark attachments. The image allows those image sources in its content security policy. |
 | `LOOK_DOMAIN` | `look_domain` |
 
-- **Only the console API is passed on** under `/api/<service>/`. Operations routes allow specific methods and paths for leases, templates, stats and the three Fleet reads (`GET /api/crew`, `GET /api/tide`, `GET /api/tug`). Pier forwards only `GET /v1/admin/status`. The worker endpoint `/crew/` and sandbox commands, files and previews stay private.
+- **Only the console API is passed on** under `/api/<service>/`. Operations routes allow specific methods and paths for leases, templates, stats and the three Fleet reads (`GET /api/crew`, `GET /api/tide`, `GET /api/tug`). Under `/v1/admin/` Pier allows GET for `status`, `cluster`, `audit` and paged `devices` queries, and POST for `publish`, `rollback`, `drain` and `kick`. The worker endpoint `/crew/` and sandbox commands, files and previews stay private.
 - Other consoles use `/v1/admin/` for bell, crate, murmur and lark, `/weir/v1/` for weir, `/api/` for Fleet and `/v1/` for the rest. For example, `/api/fleet/api/info` reaches Fleet's `/api/info`.
 - The `Origin` and `Cookie` headers are dropped on the way, so no service needs CORS for deck. Tokens travel in `Authorization` alone.
 - **Addresses are resolved as the container starts.** Restart it when a service's name leads elsewhere.
