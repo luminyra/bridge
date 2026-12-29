@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { createServer as createVite } from "vite";
 import { proxyFor } from "../../deploy/dev-proxy.ts";
 
-test("Pier's development proxy forwards only the status read, preserving the bearer and removing browser cookies", async (t) => {
+test("Pier's development proxy forwards only approved control operations, preserving the bearer and removing browser cookies", async (t) => {
   const seen: string[] = [];
   const upstream = createServer((req, res) => {
     seen.push(req.method + " " + req.url);
@@ -26,10 +26,17 @@ test("Pier's development proxy forwards only the status read, preserving the bea
   const status = await fetch(base + "v1/admin/status", { headers: { Authorization: "Bearer operator", Cookie: "session=private", Origin: "https://deck.example" } });
   assert.equal(status.status, 200);
   assert.deepEqual(await status.json(), { token: "Bearer operator" });
-  for (const [path, method] of [["status", "GET"], ["metrics", "GET"], ["readyz", "GET"], ["v1/admin/command", "GET"], ["v1/admin/status/details", "GET"], ["v1/admin/status?app_id=shop", "GET"], ["v1/admin/status", "POST"], ["v1/admin/status", "HEAD"]]) {
+  const allowed = ["GET cluster", "GET audit", "GET devices?node=us%2Bwest&offset=100", "POST drain", "POST publish", "POST rollback", "POST kick"];
+  for (const item of allowed) {
+    const [method, path] = item.split(" ");
+    const res = await fetch(base + "v1/admin/" + path, { method });
+    assert.equal(res.status, 200, item);
+    await res.arrayBuffer();
+  }
+  for (const [path, method] of [["v1/admin/devices", "GET"], ["v1/admin/devices?node=x&offset=0&node=y", "GET"], ["v1/admin/audit", "POST"], ["v1/admin/kick", "GET"], ["v1/admin/drain?node=x", "POST"], ["status", "GET"], ["metrics", "GET"], ["readyz", "GET"], ["v1/admin/command", "GET"], ["v1/admin/status/details", "GET"], ["v1/admin/status?app_id=shop", "GET"], ["v1/admin/status", "POST"], ["v1/admin/status", "HEAD"]]) {
     const denied = await fetch(base + path, { method });
     assert.equal(denied.status, 404, method + " " + path);
     await denied.arrayBuffer();
   }
-  assert.deepEqual(seen, ["GET /v1/admin/status"]);
+  assert.deepEqual(seen, ["GET /v1/admin/status", ...allowed.map(item => item.replace(" ", " /v1/admin/"))]);
 });

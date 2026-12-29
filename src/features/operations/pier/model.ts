@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const count = z.int().nonnegative();
 const wireStatus = z.object({
+  control: z.boolean().optional(), can_write: z.boolean().optional(),
   live: z.boolean(), ready: z.boolean(), nats_connected: z.boolean(), identity_signing: z.boolean(),
   node: z.string().min(1), version: z.string(), connections: count, pending: count,
   admission: z.object({ total: count, waiting: count, sources: count, users: count }), services: z.array(z.string()),

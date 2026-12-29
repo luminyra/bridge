@@ -14,6 +14,7 @@ import { CircleAlert } from "lucide-react";
 import { lazy, Suspense, type ReactNode } from "react";
 
 import { type Api, operationFrame, polling } from "../operation";
+import { Cluster } from "./cluster";
 import { parseStatus, type ServiceRoute, type Status } from "./model";
 
 const statusPath = "/v1/admin/status";
@@ -36,7 +37,7 @@ export const pier = operationFrame("pier", {
     const alerts = d ? issues(d, zh) : [];
     return <HomeBody loading={q.isPending} error={q.error} count={alerts.length} warning={alerts.length > 0}
       figures={d ? [
-        { label: zh ? "节点就绪" : "Readiness", value: d.ready ? (zh ? "就绪" : "Ready") : (zh ? "未就绪" : "Not ready"), tone: d.ready ? undefined : "warn" },
+        { label: zh ? (d.control ? "控制面就绪" : "节点就绪") : "Readiness", value: d.ready ? (zh ? "就绪" : "Ready") : (zh ? "未就绪" : "Not ready"), tone: d.ready ? undefined : "warn" },
         { label: zh ? "已接入连接" : "Connections", value: d.connections },
         { label: zh ? "服务路由" : "Service routes", value: d.routes.length },
       ] : []} done={d ? d.node + " · " + (d.nats_connected ? (zh ? "NATS 已连接" : "NATS connected") : (zh ? "NATS 已断开" : "NATS disconnected")) : ""}>
@@ -47,6 +48,7 @@ export const pier = operationFrame("pier", {
     const q = useStatus(api, false, zh);
     if (q.error) return <div className="grid justify-items-start gap-3"><ErrorAlert error={q.error} /><Button variant="outline" size="sm" disabled={q.isFetching} onClick={() => void q.refetch()}>{zh ? "重试" : "Try again"}</Button></div>;
     if (!q.data) return <Skeleton role="status" aria-label={zh ? "正在读取节点状态" : "Loading node status"} className="h-48 rounded-xl" />;
+    if (q.data.control) return <Cluster key={String(q.data.can_write === true)} api={api} zh={zh} writable={q.data.can_write === true} status={q.data} />;
     return <Snapshot data={q.data} zh={zh} readAt={q.dataUpdatedAt} />;
   },
 });

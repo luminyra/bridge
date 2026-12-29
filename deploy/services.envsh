@@ -133,7 +133,7 @@ service isle /v1/leases ISLE
 service crew /api/crew CREW
 service tide /api/tide TIDE
 service tug /api/tug TUG
-service pier /v1/admin/status PIER
+service pier /v1/admin/ PIER
 [ -n "$services" ] || { echo "name at least one service, such as TILL_SERVER=http://till:8081" >&2; exit 1; }
 
 printf '{"issuer":"%s","client_id":"%s","look_domain":"%s",%s"services":{%s}}\n' "$WARD_ISSUER" "$DECK_APP" "${LOOK_DOMAIN:-}" "${internal_apps:+\"internal_app_ids\":[$internal_apps],}" "$services" > /usr/share/nginx/html/config.json
