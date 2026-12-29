@@ -6,6 +6,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+Released as `v0.9.0`.
+
+### Added
+
+- Expose Fleet control-plane state and keep reads available while pausing writes when coordination is unavailable.
+- Show Berth hosted runtime capacity and allow operators to reclaim idle cells.
+- Display safe Parley RTC node aliases in room details.
+- Manage Atoll lease previews from the sandbox operation view.
+- Inspect and operate Pier gateway clusters, including routes, rate limits, releases, draining and connected devices.
+- Add independent Weir gateway management with snapshot publication, rollback, node draining and audit history.
+
 ## [0.8.0] - 2026-12-29
 
 Released as `v0.8.0`.
