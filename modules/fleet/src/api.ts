@@ -34,15 +34,24 @@ export type WorkerNode = {
   online: boolean;
   active: number;
   capacity: number;
+  shared?: boolean;
+  maxRuns?: number;
+  admission?: { paused: boolean; limit: number; starting: number; failures: number; timeouts: number };
   models: string[] | null;
   templates: string[] | null;
   lastSeen: string;
 };
+export function slots(n: WorkerNode) {
+  if (!n.online || n.admission?.paused) return 0;
+  return Math.max(0, Math.min(n.capacity, n.admission?.limit || n.capacity) - n.active);
+}
 export type Info = { storage?: "memory" | "postgres"; root: string; models: string[]; nodes?: WorkerNode[]; templates?: string[] };
 export type Action = "start" | "stop" | "restart" | "abort" | "prompt" | "delete";
 export const agentPath = (id: string) => "agents/" + encodeURIComponent(id);
 
 const errors: Record<string, string> = {
+  "invalid worker capacity limit": "请确认节点在线，且限额不超过节点容量",
+  "worker control unavailable": "执行节点控制暂不可用",
   "invalid Berth machine ID": "请填写 machine_ 开头的 Ward 机器 ID（小写 UUID）。",
   "Berth machine already assigned": "这台机器已关联其他 Agent，请使用独立的 Ward 机器 ID。",
   "invalid name": "名称不能为空或超过 120 字节。",
@@ -52,7 +61,7 @@ const errors: Record<string, string> = {
   "template not allowed": "本机未启用此沙箱模板。",
   "template not available on worker": "执行节点未提供此模板。",
   "invalid relative worker workspace": "请使用节点根目录下的相对路径，不要包含 .. 或多余的分隔符。",
-  "no matching worker available": "没有符合模型、模板和容量要求的在线节点，请检查节点列表。",
+  "no matching worker available": "没有可分配的在线节点，请检查模型、模板、调度暂停状态和容量上限。",
   "invalid workspace": "工作目录必须存在，并且位于指定的根目录内。",
   "model not allowed": "模型不可用，请刷新模型列表。",
   "operation conflicts with current state": "Agent 状态已变更，请刷新后再试。",
@@ -100,15 +109,17 @@ export class Fleet {
     return response.status === 204 ? (undefined as T) : response.json();
   }
 
-  agents(q = "", offset = 0, limit = pageSize, interval = 2500, status = "") {
+  agents(q = "", offset = 0, limit = pageSize, interval = 2500, status = "", assignedNode = "") {
     return {
-      queryKey: ["agents", q, offset, limit, status],
+      queryKey: ["agents", q, offset, limit, status, assignedNode],
       queryFn: async ({ signal }: { signal: AbortSignal }) => {
         const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+        if (assignedNode) params.set("assignedNode", assignedNode);
         if (q) params.set("q", q);
         if (status) params.set("status", status);
         const data = await this.request<AgentPage | Agent[]>("agents?" + params, "GET", undefined, signal);
-        if (Array.isArray(data)) return { ...pageFromArray(data, q, offset, limit, status), legacy: true };
+        if (Array.isArray(data)) return { ...pageFromArray(data, q, offset, limit, status, assignedNode), legacy: true };
+        if (assignedNode && data.assignedNode !== assignedNode) throw new Error(i18n.language.startsWith("zh") ? "无法确认节点分配，请刷新。" : "Could not verify worker assignments. Refresh and try again.");
         if (status && data.status !== status) throw new Error(i18n.language.startsWith("zh") ? "此 Fleet 版本不支持精确状态筛选。请清除状态筛选，或升级 Fleet。" : "This Fleet version does not support exact status filters. Clear the status filter or upgrade Fleet.");
         return { ...data, legacy: false };
       },

@@ -80,6 +80,7 @@ export function fleetHistory(empty = false) {
     read,
     finish,
     submit: (a: Agent) => tasks.unshift(started(a, ago(0))),
+    node: (nodeId: string, action: string) => audit.unshift({ ...entry("", "node." + action, ago(0)), nodeId }),
     log: (id: string, action: string) => audit.unshift(entry(id, "agent." + action, ago(0))),
   };
 }

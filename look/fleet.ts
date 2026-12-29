@@ -48,6 +48,7 @@ export function fleet(): Connect.NextHandleFunction {
       return { id: "regression-" + batch, name: "离线巡检 " + batch, model: models[1], workspace: "/work/checks/" + batch, pid: 0, status: "stopped", events: [] };
     }),
   ];
+  const admission = { paused: false, limit: 0, starting: 0, failures: 0, timeouts: 0 };
   const histories = { normal: fleetHistory(), empty: fleetHistory(true) };
   const empty: Agent[] = [];
   let serial = 0;
@@ -56,15 +57,30 @@ export function fleet(): Connect.NextHandleFunction {
       res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
     };
     const url = new URL(req.url ?? "/", "http://localhost");
-    const [, state, path, id, action] = /^(?:\/look-(\w+))?\/api\/(info|agents|tasks|audit)(?:\/([^/]+)(?:\/([^/]+))?)?$/.exec(url.pathname) ?? [];
+    const [, state, path, id, action] = /^(?:\/look-(\w+))?\/api\/(info|agents|tasks|audit|nodes)(?:\/([^/]+)(?:\/([^/]+))?)?$/.exec(url.pathname) ?? [];
     if (req.headers.authorization !== "Bearer look") return json({ error: "unauthorized" }, 401);
     if (state === "denied") return json({ error: "forbidden" }, 403);
     const history = histories[state === "empty" ? "empty" : "normal"];
     const list = state === "empty" ? empty : agents;
     const active = list.filter((a) => a.pid && a.node).length;
+    if (path === "nodes") {
+      if (req.method !== "POST" || id !== "worker-east" || !["pause", "resume", "limit", "reset"].includes(action ?? "")) return json({ error: "unknown node" }, 404);
+      if (action === "limit") {
+        let raw = "";
+        for await (const chunk of req) raw += chunk;
+        let limit: unknown;
+        try { limit = JSON.parse(raw).limit; } catch { return json({ error: "invalid JSON" }, 400); }
+        if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > capacity) return json({ error: "invalid worker capacity limit" }, 400);
+        admission.limit = limit;
+      } else if (action === "reset") admission.limit = 0;
+      else admission.paused = action === "pause";
+      history.node(id, action!);
+      res.writeHead(204).end();
+      return;
+    }
     if (path === "info") {
       const nodes = [
-        { id: "worker-east", online: true, active, capacity, models, templates, lastSeen: ago(2) },
+        { id: "worker-east", online: true, active, capacity, admission, shared: false, models, templates, lastSeen: ago(2) },
         { id: "worker-west", online: false, active: 0, capacity: 2, models, templates, lastSeen: ago(600) },
       ];
       return json({ root: "/work", storage: "postgres", models, templates, nodes });
@@ -83,12 +99,12 @@ export function fleet(): Connect.NextHandleFunction {
       if (agent) return json(reading(agent));
       const rows = list.map(reading).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
       const params = url.searchParams;
-      if (!["q", "status", "offset", "limit"].some(k => params.has(k))) return json(rows);
+      if (!["q", "status", "assignedNode", "offset", "limit"].some(k => params.has(k))) return json(rows);
       const status = params.get("status") ?? "";
       if (status && !isAgentStatus(status)) return json({ error: "unknown agent status" }, 400);
       const limit = Number(params.get("limit") ?? pageSize), offset = Number(params.get("offset") ?? 0);
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0) return json({ error: "invalid pagination" }, 400);
-      const page = pageFromArray(rows, params.get("q") ?? "", offset, limit, status);
+      const page = pageFromArray(rows, params.get("q") ?? "", offset, limit, status, params.get("assignedNode") ?? "");
       return json({ ...page, items: page.items.map(({ events: _events, samples, ...item }) => ({ ...item, samples: samples?.slice(-1) })) });
     }
 
@@ -113,7 +129,7 @@ export function fleet(): Connect.NextHandleFunction {
     if (!agent) return json({ error: "agent not found" }, 404);
     if (req.method === "DELETE") list.splice(list.indexOf(agent), 1);
     else if (action === "start" || action === "restart") {
-      if (agent.node && !agent.pid && active >= capacity) return json({ error: "no matching worker available" }, 503);
+      if (agent.node && !agent.pid && (admission.paused || active >= (admission.limit || capacity))) return json({ error: "no matching worker available" }, 503);
       agent.pid = 2000 + ++serial;
       agent.status = "running";
       agent.events.push(event("ready"));

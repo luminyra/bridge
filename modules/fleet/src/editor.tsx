@@ -5,7 +5,7 @@ import { Input } from "@luminyra/console/ui/input";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Dialog as Modal, DialogContent, DialogFooter, DialogTitle } from "@luminyra/console/ui/dialog";
 import { useState } from "react";
-import { machinePattern, type Agent, type Config, type Info } from "./api";
+import { slots, machinePattern, type Agent, type Config, type Info } from "./api";
 
 export type Dialog = { action: "create" } | { action: "edit" | "stop" | "restart" | "delete"; agent: Agent };
 
@@ -100,7 +100,7 @@ export function Editor({
                       { value: "", icon: <Monitor />, label: t("本机", "Local") },
                       { value: "auto", icon: <Workflow />, label: t("自动调度 · 远程节点", "Automatic · Remote workers") },
                       ...(node && node !== "auto" && !nodes.some((n) => n.id === node) ? [{ value: node, disabled: true, label: node + t(" · 不可用", " · Unavailable") }] : []),
-                      ...nodes.map((n) => ({ value: n.id, icon: n.online ? <Server /> : <ServerOff />, disabled: !n.online, label: n.id + " · " + (n.online ? n.active + " / " + n.capacity : t("离线", "Offline")) })),
+                      ...nodes.map((n) => ({ value: n.id, icon: n.online ? <Server /> : <ServerOff />, disabled: !n.online, label: n.id + " · " + (n.online ? n.active + " / " + n.capacity + (n.admission?.paused ? t(" · 已暂停调度", " · Paused") : n.admission?.limit ? t(" · 限额 ", " · Limit ") + n.admission.limit : "") : t("离线", "Offline")) })),
                     ]} />
                 </label>
               )}
@@ -167,8 +167,8 @@ export function Editor({
                   <p className="text-xs text-muted-foreground">
                     {eligible.length === 0 && keepPlacement
                       ? t("节点离线，可保存配置，启动前请等待节点上线。", "Worker offline. You can save settings and start the agent when the worker reconnects.")
-                      : t(`匹配 ${eligible.length} 个在线节点 · ${eligible.filter((n) => n.active < n.capacity).length} 个有空位`,
-                          `Matching online workers: ${eligible.length} · With capacity: ${eligible.filter((n) => n.active < n.capacity).length}`)}
+                      : t(`匹配 ${eligible.length} 个在线节点 · ${eligible.filter((n) => slots(n) > 0).length} 个有空位`,
+                          `Matching online workers: ${eligible.length} · With capacity: ${eligible.filter((n) => slots(n) > 0).length}`)}
                   </p>
                 )
               )}

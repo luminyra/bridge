@@ -11,6 +11,7 @@ export const auditActions = [
   "agent.prompt",
   "agent.abort",
   "agent.import",
+  "node.pause", "node.resume", "node.limit", "node.reset",
 ] as const;
 export const outcomes = ["success", "failed"] as const;
 const task = z.object({
@@ -28,6 +29,7 @@ const audit = z.object({
   actorId: z.string(),
   actorKind: z.string(),
   agentId: z.string().optional(),
+  nodeId: z.string().optional(),
   action: z.string().min(1),
   outcome: z.enum(outcomes),
 });

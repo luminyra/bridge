@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, Bot, CircleCheck, Cpu, MemoryStick, RefreshCw, Server, Layers } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AgentPage } from "./agent-page";
-import type { Fleet, WorkerNode } from "./api";
+import { slots, type Fleet, type WorkerNode } from "./api";
 import { MiB } from "./resources";
 import { useText } from "./text";
 import { useFleetInfo } from "./use-fleet-info";
@@ -94,7 +94,7 @@ export function FleetOverview({ fleet }: { fleet: Fleet }) {
         <Figure icon={Bot} label={t("已登记 Agent", "Registered agents")} value={data?.total ?? "—"} loading={agents.isPending} />
         <Figure icon={Activity} label={t("在线 Agent", "Agents online")} value={data?.online ?? "—"} loading={agents.isPending} sub={data && t(data.busy + " 个正在执行任务", data.busy + " running a task")} />
         <Figure icon={Server} label={t("在线节点", "Workers online")} value={nodes && online ? online.length + " / " + nodes.length : "—"} loading={info.isPending} />
-        <Figure icon={Layers} label={t("在线节点空闲名额", "Available worker slots")} value={online?.reduce((n, w) => n + Math.max(0, w.capacity - w.active), 0) ?? "—"} loading={info.isPending} />
+        <Figure icon={Layers} label={t("在线节点空闲名额", "Available worker slots")} value={online?.reduce((n, w) => n + slots(w), 0) ?? "—"} loading={info.isPending} />
       </Figures>
       {agents.error && <ErrorAlert error={t("无法读取 Agent 摘要：", "Cannot read the agent summary. ") + agents.error.message} />}
       {info.error && <ErrorAlert error={t("无法读取执行节点：", "Cannot read workers. ") + info.error.message} />}
@@ -103,7 +103,7 @@ export function FleetOverview({ fleet }: { fleet: Fleet }) {
         {data ? <ActivityChart data={data} /> : agents.isPending && <Skeleton className="h-28" />}
       </div>
       {nodes && <Section title={t("执行节点", "Workers")} action={<a className={moreLink} href="#/fleet/nodes">{t("查看全部", "View all")}</a>}>
-        {nodes.length ? <ul className="divide-y">{nodes.slice(0,4).map(n => <Entry key={n.id} title={n.id} description={[t(n.online ? "在线" : "离线", n.online ? "Online" : "Offline"), ...(n.models ?? [])].join(" · ")}>
+        {nodes.length ? <ul className="divide-y">{nodes.slice(0,4).map(n => <Entry key={n.id} title={n.id} description={[n.admission?.paused ? t("已暂停接入", "Admission paused") : t(n.online ? "在线" : "离线", n.online ? "Online" : "Offline"), ...(n.models ?? [])].join(" · ")}>
           <a className={moreLink} href={nodeLink(n.id)}>{t("节点详情", "Node details")}</a>
         </Entry>)}</ul> : <p className={emptyStyle}>{t("未配置远程执行节点。Agent 仍可在本机运行。", "No remote workers configured. Agents can still run locally.")}</p>}
       </Section>}

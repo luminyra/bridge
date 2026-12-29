@@ -6,10 +6,10 @@ export const isAgentStatus = (value: string): value is Agent["status"] => agentS
 
 // Older Fleet versions return a sorted array even when pagination is requested.
 // Look uses this same adapter for its in-memory catalog.
-export function pageFromArray(agents: Agent[], q: string, offset: number, limit: number, status = "") {
+export function pageFromArray(agents: Agent[], q: string, offset: number, limit: number, status = "", assignedNode = "") {
   const query = q.trim().toLowerCase();
   const labels = { stopped: "已停止", starting: "启动中", running: "运行中", busy: "执行中", stopping: "停止中", failed: "异常" };
-  const matches = agents.filter(a => (!status || a.status === status) && (!query || [a.id, a.name, a.model, a.workspace, a.status, labels[a.status],
+  const matches = agents.filter(a => (!assignedNode || a.assignedNode === assignedNode) && (!status || a.status === status) && (!query || [a.id, a.name, a.model, a.workspace, a.status, labels[a.status],
     !a.node || a.node === "local" ? "本机 local" : a.node === "auto" ? "自动调度 automatic" : a.node, a.assignedNode, a.template, a.sandboxId,
   ].some(v => v?.toLowerCase().includes(query))));
   const online = agents.filter(a => a.pid > 0);
@@ -21,6 +21,7 @@ export function pageFromArray(agents: Agent[], q: string, offset: number, limit:
   const failed = agents.filter(a => a.status === "failed");
   return {
     ...(status && { status }),
+    ...(assignedNode && { assignedNode }),
     items: matches.slice(offset, offset + limit), total: matches.length,
     summary: {
       total: agents.length, online: online.length, busy: online.filter(a => a.status === "busy").length,
