@@ -169,13 +169,13 @@ describe("what people come to do", () => {
       await page.getByRole("button", { name: "Save to draft" }).click();
       const result = await response;
       assert.ok(result.ok());
-      return (await result.json()).spec;
+      return result.json();
     };
     try {
       await page.getByLabel("Name", { exact: true }).fill("mobile");
       await page.getByLabel("Platform name").fill("android");
       await page.getByLabel("Minimum version").fill("2.1");
-      assert.deepEqual((await save("client_policy/mobile")).platforms, { android: { minimum: "2.1" } });
+      assert.deepEqual((await save("client_policy/mobile")).spec.platforms, { android: { minimum: "2.1" } });
       await page.waitForURL("**/#/client_policies/mobile");
       await page.goto(`${base}/#/site_sets/~new`);
       await page.getByLabel("Name", { exact: true }).fill("public");
@@ -183,12 +183,14 @@ describe("what people come to do", () => {
       await page.getByRole("button", { name: "Add rule" }).click();
       await page.getByRole("combobox", { name: "Action" }).last().click();
       await page.getByRole("option", { name: "Route through gateway" }).click();
-      assert.deepEqual((await save("site_set/public")).sites, [{ action: "deny", host: "blocked.example.org" }, { action: "gateway" }]);
+      assert.deepEqual((await save("site_set/public")).spec.sites, [{ action: "deny", host: "blocked.example.org" }, { action: "gateway" }]);
       await page.waitForURL("**/#/site_sets/public");
       await page.goto(`${base}/#/routes/weir-models`);
       await page.getByRole("combobox", { name: "Client policy" }).click();
       await page.getByRole("option", { name: "mobile" }).click();
-      assert.equal((await save("route/weir-models")).plugins.client_policy, "mobile");
+      const route = await save("route/weir-models");
+      assert.equal(route.spec.plugins.client_policy, "mobile");
+      await page.getByText(`Version ${route.version}`, { exact: true }).waitFor();
       await page.goto(`${base}/#/draft`);
       await page.getByRole("button", { name: "Publish", exact: true }).click();
       const dialog = page.getByRole("dialog");
