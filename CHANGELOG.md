@@ -6,6 +6,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+Released as `v0.10.0`.
+
+### Added
+
+- Services can declare an entry in the console, shown with an example of an order service.
+
+### Changed
+
+- Dialogs, forms and lists use the controls of Deck instead of those of the browser.
+- Complete the Chinese translation.
+
 ### Fixed
 
 - Pass Atoll port previews and Berth's hosted runtime on in the image, which answered both with 404.
