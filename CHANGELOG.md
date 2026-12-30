@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Pass Atoll port previews and Berth's hosted runtime on in the image, which answered both with 404.
+- List the port previews of a lease, so that they can be revoked. The list always said that there were none.
 - Refuse in the development proxy and in `pnpm look` the service calls that the image refuses.
 
 ## [0.9.1] - 2026-12-30

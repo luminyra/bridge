@@ -126,7 +126,7 @@ export function Previews({ client, zh, refresh, lease }: Props) {
           <a className="min-w-0 truncate text-brand-ink hover:underline" href={url} target="_blank" rel="noreferrer">{url}</a>
           <Button size="icon" variant="ghost" aria-label={zh ? "清除链接" : "Clear link"} onClick={() => setURL(undefined)}><X /></Button>
         </div>}
-        {query.error ? <ErrorAlert error={query.error} /> : <List loading={query.isPending} empty={zh ? "还没有预览链接。" : "No preview links yet."}>
+        {query.error ? <ErrorAlert error={query.error} /> : <List loading={query.isPending} empty={!linkCount && (zh ? "还没有预览链接。" : "No preview links yet.")}>
           {query.data?.previews.map((preview) => <ListItem key={preview.id}>
             <div className="grid min-w-0 gap-1">
               <span className="font-medium">{zh ? "端口" : "Port"} {preview.port}</span>
