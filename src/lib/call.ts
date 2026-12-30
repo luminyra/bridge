@@ -27,6 +27,12 @@ async function said(res: Response): Promise<string> {
   return String(v?.detail || v?.message || "").slice(0, 300);
 }
 
+// Chromium can keep an unread no-store response in flight until the request
+// times out. Release its body when only the status matters.
+function discard(res: Response) {
+  void res.body?.cancel().catch(() => undefined);
+}
+
 // call reads something of a service that deck asks for itself, without the
 // service's console: who the operator is there, and ward's apps and users. A
 // token that is refused is renewed once, as it may have been revoked. change
@@ -47,11 +53,15 @@ export async function call<T>(config: Config, name: Name, path: string, query: R
   try {
     let res = await send();
     if (res.status === 401) {
+      discard(res);
       await session.renewed();
       res = await send();
     }
     if (!res.ok && change && res.status !== 401 && res.status !== 403) throw new CallError(res.status, (await said(res)) || i18n.t("services.answered", { status: res.status }));
-    if (!res.ok) throw new CallError(res.status === 401 ? 0 : res.status, i18n.t(res.status === 401 ? "services.refusesToken" : res.status === 403 ? "services.forbidden" : "services.answered", { status: res.status }));
+    if (!res.ok) {
+      discard(res);
+      throw new CallError(res.status === 401 ? 0 : res.status, i18n.t(res.status === 401 ? "services.refusesToken" : res.status === 403 ? "services.forbidden" : "services.answered", { status: res.status }));
+    }
     return (await res.json()) as T;
   } catch (e) {
     if (!(e instanceof SessionOver)) throw e;

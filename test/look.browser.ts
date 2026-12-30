@@ -230,6 +230,17 @@ describe("the services", { concurrency: 3 }, () => {
     const { page, close } = await open("");
     // The made-up ward gives no refresh token, but answers whoever has one.
     await page.evaluate(() => sessionStorage.setItem("deck.session", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("deck.session")!), refresh_token: "look" })));
+    // Keep the refusals so we can check their bodies without timing the network.
+    await page.addInitScript(() => {
+      const refused: Response[] = [];
+      Object.assign(window, { refused });
+      const send = window.fetch;
+      window.fetch = async (...args) => {
+        const res = await send(...args);
+        if (res.status === 401 && res.url.includes("/api/bell/")) refused.push(res);
+        return res;
+      };
+    });
     await page.route("**/api/bell/**", (route) => route.fulfill({ status: 401, json: { status: 401 } }));
     const renewal = page.waitForRequest((r) => /oauth2\/token/.test(r.url()) && !!r.postData()?.includes("refresh_token="));
     let left = false;
@@ -239,6 +250,8 @@ describe("the services", { concurrency: 3 }, () => {
     await card(page, "Notices").getByRole("alert").filter({ hasText: "does not accept this sign-in" }).waitFor();
     await page.getByRole("link", { name: "See disputes" }).first().waitFor();
     await page.waitForLoadState("networkidle");
+    const released = await page.evaluate(() => (window as typeof window & { refused: Response[] }).refused.map((res) => res.bodyUsed));
+    assert.ok(released.length >= 2 && released.every(Boolean), "the original and retried responses are released");
     assert.equal(left, false, "nobody is sent to sign in again");
     assert.ok(await page.evaluate(() => sessionStorage.getItem("deck.session")));
     await close();
