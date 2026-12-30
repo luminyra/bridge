@@ -4,6 +4,7 @@ import { Filters, TextFilter } from "@luminyra/console/filters";
 import { time, when } from "@luminyra/console/lib/format";
 import { List, Section } from "@luminyra/console/section";
 import { Segmented } from "@luminyra/console/segmented";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { useLocation } from "@tanstack/react-router";
 import { ChevronRight, Network } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import { operation } from "../operation";
 import { dependents, matching, snapshot, type Snapshot, type State } from "./model";
 
 export const tug = operation("tug", {
-  load: async (api) => snapshot.parse(await api<unknown>("/api/tug")),
+  load: async ({ api }) => snapshot.parse(await api<unknown>("/api/tug")),
   figures: (data, zh) => {
     const running = data.services.filter((s) => s.pid > 0).length;
     return [
@@ -72,7 +73,7 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
               onChange={setState}
             />
           }
-          search={<TextFilter search label={zh ? "搜索服务、PID 或地址" : "Search service, PID or address"} value={search} onChange={setSearch} />}
+          search={<TextFilter search label={zh ? "搜索服务、进程号或地址" : "Search service, PID or address"} value={search} onChange={setSearch} />}
           active={!!search || state !== "all" || (!target && !!dependency)}
           onClear={() => {
             setSearch(undefined);
@@ -83,16 +84,15 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
         <List empty={!rows.length && empty}>
           {rows.map(({ name, pid, address, after }) => (
             <li key={name}>
-              <details className="group">
-                <summary className="flex min-w-0 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+              <Disclosure className="group" summary={<span className="flex min-w-0 items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50 sm:px-5">
                   <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-open:rotate-90" />
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate font-medium">{name}</strong>
                     {address && <span className="block truncate text-xs text-muted-foreground" title={address}>{address}</span>}
                   </span>
-                  {!!pid && <span className="text-xs text-muted-foreground tabular-nums">PID {pid}</span>}
+                  {!!pid && <span className="text-xs text-muted-foreground tabular-nums">{zh ? "进程号" : "PID"} {pid}</span>}
                   <StatusPill tone={pid ? "ok" : "off"}>{pid ? (zh ? "运行中" : "Running") : (zh ? "已停止" : "Stopped")}</StatusPill>
-                </summary>
+                </span>}>
                 <dl className="grid gap-3 px-4 pb-4 text-sm sm:grid-cols-2 sm:pl-12">
                   <div>
                     <dt className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><Network aria-hidden="true" className="size-3.5" />{zh ? "启动前需要" : "Starts after"}</dt>
@@ -104,7 +104,7 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
                   </div>
                 </dl>
                 {available.some((s) => s.name === name) && <a className="mb-4 ml-12 inline-block text-sm underline" href={`#/${name}`}>{zh ? "打开管理页面" : "Open console"} · {name}</a>}
-              </details>
+              </Disclosure>
             </li>
           ))}
         </List>

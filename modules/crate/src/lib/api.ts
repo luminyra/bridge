@@ -1,3 +1,4 @@
+import { platformFetch } from "../../../../src/lib/sdk.ts";
 import type { Connection } from "@luminyra/console/embed";
 import { shareLook } from "@luminyra/console/lib/look";
 import { serverURL } from "@luminyra/console/lib/server";
@@ -69,7 +70,7 @@ async function request<T>(method: string, path: string, { body, query }: { body?
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await reach(url, { method, headers, credentials: "omit", body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await reach(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
   if (!res.ok) throw refusal(res.status, text || res.statusText);
   return (text ? JSON.parse(text) : {}) as T;
@@ -80,7 +81,7 @@ async function request<T>(method: string, path: string, { body, query }: { body?
 // status, as whether crate got the request is not known.
 async function reach(url: URL, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, init);
+    return await platformFetch(settings.server, url, init, i18n.language || "en");
   } catch (e) {
     throw new Error(i18n.t("errors.unreachable"), { cause: e });
   }

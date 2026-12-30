@@ -1,3 +1,4 @@
+import { platformFetch } from "../../../../src/lib/sdk.ts";
 import type { Connection } from "@luminyra/console/embed";
 import { shareLook } from "@luminyra/console/lib/look";
 import { serverURL } from "@luminyra/console/lib/server";
@@ -67,11 +68,11 @@ async function request<T>(method: string, path: string, { body, query }: { body?
   }
   const url = new URL(`v1/admin/${path}`, settings.server);
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, "Accept-Language": i18n.language?.startsWith("zh") ? "zh-CN" : "en" };
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(url, { method, headers, credentials: "omit", body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await platformFetch(settings.server, url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, i18n.language || "en");
   } catch (e) {
     throw new ApiError(0, i18n.t("errors.unreachable"), "", String(e));
   }

@@ -1,7 +1,7 @@
 import type { Cursor } from "@luminyra/console/data-table/data-table";
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery } from "@tanstack/react-query";
 
-import { api, type AuditEvent, type Credential, enc, type Grant, type Invocation, type Page, type Provider, type Query } from "@/lib/api";
+import { api, type AuditEvent, type Credential, type Grant, type Invocation, type Page } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
 import { organizations } from "@/lib/ward";
 
@@ -14,11 +14,11 @@ const often = 15_000;
 
 // coffer's lists come in pages, each with the cursor of the next. The audit
 // calls its entries events.
-function pages<T>(key: readonly unknown[], path: string, query?: Query, refetchInterval?: number, limit = pageSize) {
+function pages<T>(key: readonly unknown[], load: (page: { cursor?: string; limit?: number }) => Promise<{ items?: T[]; events?: T[]; next?: string }>, refetchInterval?: number, limit = pageSize) {
   return infiniteQueryOptions({
     queryKey: key,
     queryFn: async ({ pageParam }) => {
-      const r = await api.get<{ items?: T[]; events?: T[]; next?: string }>(path, { ...query, limit, cursor: pageParam });
+      const r = await load({ limit, cursor: pageParam || undefined });
       return { items: r.items ?? r.events ?? [], next: r.next ?? "" };
     },
     initialPageParam: "",
@@ -42,31 +42,37 @@ export function usePages<T>(options: ReturnType<typeof pages<T>>): { cursor: Cur
 // The most that a page of the API holds, for what the forms offer to pick.
 export const most = 200;
 
-export const organizationsQuery = queryOptions({ queryKey: qk.organizations(), queryFn: organizations, staleTime: 60_000 });
-export const providersQuery = queryOptions({ queryKey: qk.providers(), queryFn: () => api.get<Provider[]>("/v1/providers"), staleTime: 300_000 });
+type Filter = Record<string, string | undefined>;
 
-export const approvalsQuery = pages<Invocation>(qk.approvals(), "/v1/approvals", undefined, often);
-export const invocationsQuery = (filter: Record<string, string | undefined>) => pages<Invocation>(qk.invocations(filter), "/v1/invocations", filter);
-export const unreviewedQuery = queryOptions({ queryKey: qk.unreviewed(), queryFn: () => api.get<Page<Invocation>>("/v1/invocations", { state: "unknown", reviewed: "false", limit: 5 }), refetchInterval: 60_000 });
+function filters(filter: Filter) {
+  return Object.fromEntries(Object.entries(filter).filter(([, value]) => value !== ""));
+}
+
+export const organizationsQuery = queryOptions({ queryKey: qk.organizations(), queryFn: organizations, staleTime: 60_000 });
+export const providersQuery = queryOptions({ queryKey: qk.providers(), queryFn: () => api((c) => c.providers()), staleTime: 300_000 });
+
+export const approvalsQuery = pages<Invocation>(qk.approvals(), (page) => api((c) => c.approvals(page)), often);
+export const invocationsQuery = (filter: Filter) => pages<Invocation>(qk.invocations(filter), (page) => api((c) => c.invocations({ ...filters(filter), ...page })));
+export const unreviewedQuery = queryOptions({ queryKey: qk.unreviewed(), queryFn: () => api((c) => c.invocations({ state: "unknown", reviewed: false, limit: 5 })), refetchInterval: 60_000 });
 
 // The newest calls that failed, for a glance at the last few days.
-export const failedQuery = queryOptions({ queryKey: qk.failed(), queryFn: () => api.get<Page<Invocation>>("/v1/invocations", { state: "failed", limit: pageSize }), refetchInterval: 60_000 });
+export const failedQuery = queryOptions({ queryKey: qk.failed(), queryFn: () => api((c) => c.invocations({ state: "failed", limit: pageSize })), refetchInterval: 60_000 });
 
 // An invocation that may still change is read again while it is in view.
 export const invocationQuery = (id: string) =>
   queryOptions({
     queryKey: qk.invocation(id),
-    queryFn: () => api.get<Invocation>(`/v1/invocations/${enc(id)}`),
+    queryFn: () => api((c) => c.invocation(id)),
     refetchInterval: (q) => (["waiting", "approved", "pending"].includes(q.state.data?.state ?? "") ? often : false),
   });
 
-export const credentialsQuery = pages<Credential>(qk.credentials(), "/v1/credentials");
-export const credentialChoicesQuery = pages<Credential>([...qk.credentials(), "choices"], "/v1/credentials", undefined, undefined, most);
-export const credentialSampleQuery = queryOptions({ queryKey: qk.allCredentials(), queryFn: () => api.get<Page<Credential>>("/v1/credentials", { limit: most }) });
+export const credentialsQuery = pages<Credential>(qk.credentials(), (page) => api((c) => c.credentials(page)));
+export const credentialChoicesQuery = pages<Credential>([...qk.credentials(), "choices"], (page) => api((c) => c.credentials(page)), undefined, most);
+export const credentialSampleQuery = queryOptions({ queryKey: qk.allCredentials(), queryFn: () => api((c) => c.credentials({ limit: most })) });
 export const allCredentialsQuery = { ...credentialSampleQuery, select: (page: Page<Credential>) => page.items };
-export const credentialQuery = (id: string) => queryOptions({ queryKey: qk.credential(id), queryFn: () => api.get<Credential>(`/v1/credentials/${enc(id)}`) });
+export const credentialQuery = (id: string) => queryOptions({ queryKey: qk.credential(id), queryFn: () => api((c) => c.credential(id)) });
 
-export const grantsQuery = (filter: Record<string, string | undefined>) => pages<Grant>(qk.grants(filter), "/v1/grants", filter);
-export const allGrantsQuery = queryOptions({ queryKey: qk.allGrants(), queryFn: () => api.get<Page<Grant>>("/v1/grants", { limit: most }).then((p) => p.items), staleTime: 60_000 });
+export const grantsQuery = (filter: Filter) => pages<Grant>(qk.grants(filter), (page) => api((c) => c.grants({ ...filters(filter), ...page })));
+export const allGrantsQuery = queryOptions({ queryKey: qk.allGrants(), queryFn: () => api((c) => c.grants({ limit: most })).then((p) => p.items), staleTime: 60_000 });
 
-export const auditQuery = (filter: Record<string, string | undefined>) => pages<AuditEvent>(qk.audit(filter), "/v1/audit", filter);
+export const auditQuery = (filter: Filter) => pages<AuditEvent>(qk.audit(filter), (page) => api((c) => c.audit({ ...filters(filter), ...page })));

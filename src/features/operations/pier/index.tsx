@@ -22,7 +22,7 @@ const ConnectionDonut = lazy(async () => ({ default: (await import("@luminyra/co
 function useStatus(api: Api, summary: boolean, zh: boolean) {
   return useQuery({ queryKey: ["operations", "pier"], ...polling(summary), queryFn: async () => {
     const data = parseStatus(await api(statusPath));
-    if (!data) throw new Error(zh ? "无法识别 Pier 状态响应，请检查服务版本。" : "Pier returned an invalid status response. Check the service version.");
+    if (!data) throw new Error(zh ? "无法识别长连接网关状态响应，请检查服务版本。" : "Pier returned an invalid status response. Check the service version.");
     return data;
   } });
 }
@@ -65,7 +65,7 @@ function Snapshot({ data: d, zh, readAt }: { data: Status; zh: boolean; readAt: 
     <Section title={zh ? "网关节点" : "Gateway node"} description={zh ? "以下状态与连接数均来自当前响应的单个节点。" : "Status and connection counts describe the single node that answered."}
       action={<span className="text-xs text-muted-foreground">{zh ? "读取于 " : "Read at "}<time dateTime={received}>{time(received)}</time></span>}>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-5 text-sm lg:grid-cols-3">
-        <Fact title={zh ? "节点 ID" : "Node ID"}><code>{d.node}</code></Fact>
+        <Fact title={zh ? "节点标识" : "Node ID"}><code>{d.node}</code></Fact>
         <Fact title={zh ? "版本" : "Version"}>{d.version || (zh ? "未提供" : "Not reported")}</Fact>
         <Fact title={zh ? "存活状态" : "Liveness"}><StatusPill tone={d.live ? "ok" : "bad"}>{d.live ? (zh ? "存活" : "Live") : (zh ? "未存活" : "Not live")}</StatusPill></Fact>
         <Fact title={zh ? "就绪状态" : "Readiness"}><StatusPill tone={d.ready ? "ok" : "warn"}>{d.ready ? (zh ? "就绪" : "Ready") : (zh ? "未就绪" : "Not ready")}</StatusPill></Fact>
@@ -92,11 +92,11 @@ function Routes({ rows, zh }: { rows: ServiceRoute[]; zh: boolean }) {
   const col = columns<ServiceRoute>();
   const cols = col.columns([
     col.accessor("name", { header: zh ? "服务名称" : "Service name", meta: { className: "min-w-0" }, cell: ({ getValue }) => <strong className="break-words font-medium [overflow-wrap:anywhere]">{getValue()}</strong> }),
-    col.accessor(row => String(row.id), { id: "id", header: zh ? "服务 ID" : "Service ID", cell: ({ getValue }) => <code>{getValue()}</code> }),
+    col.accessor(row => String(row.id), { id: "id", header: zh ? "服务标识" : "Service ID", cell: ({ getValue }) => <code>{getValue()}</code> }),
     col.accessor("subject", { header: zh ? "NATS 主题" : "NATS subject", cell: ({ getValue }) => <code className="break-all">{getValue()}</code> }),
   ]);
-  return <Section title={zh ? "服务路由" : "Service routes"} description={zh ? "服务 ID 对应命令的高 16 位。主题不包含全局 RPC 前缀。" : "The service ID is the high 16 bits of a command. Subjects exclude the global RPC prefix."}
+  return <Section title={zh ? "服务路由" : "Service routes"} description={zh ? "服务标识对应命令的高 16 位。主题不包含全局 RPC 前缀。" : "The service ID is the high 16 bits of a command. Subjects exclude the global RPC prefix."}
     action={<span className="text-xs text-muted-foreground">{zh ? "已配置 " + rows.length + " 条" : rows.length + " configured"}</span>} flush>
-    <DataTable columns={cols} rowId={row => String(row.id)} data={rows} pageSize={10} search={zh ? "搜索名称、ID 或 NATS 主题" : "Search name, ID or NATS subject"} empty={zh ? "该节点没有配置服务路由。" : "No service routes are configured on this node."} />
+    <DataTable columns={cols} rowId={row => String(row.id)} data={rows} pageSize={10} search={zh ? "搜索名称、标识或 NATS 主题" : "Search name, ID or NATS subject"} empty={zh ? "该节点没有配置服务路由。" : "No service routes are configured on this node."} />
   </Section>;
 }

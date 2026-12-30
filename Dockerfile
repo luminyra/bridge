@@ -4,7 +4,9 @@ WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
+COPY scripts ./scripts
 COPY console/package.json ./console/
+RUN node scripts/prepare-platform-sdks.mjs
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && node --input-type=module -e 'import {names} from "./src/places.ts"; console.log(JSON.stringify(names))' > /tmp/deck-service-names.json

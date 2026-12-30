@@ -2,19 +2,23 @@ import type { Connection } from "@luminyra/console/embed";
 import { shareLook } from "@luminyra/console/lib/look";
 import { serverURL } from "@luminyra/console/lib/server";
 import type { WardProvider } from "@luminyra/console/lib/ward";
+import { HttpError, type WardClient } from "@luminyra/ward";
 
-import { failureOf, saidBy } from "./failure";
+import { platformFetch } from "../../../../src/lib/sdk.ts";
+import { createWardClient } from "../../../../src/lib/platform-clients.ts";
+import { failureOf, saidBy } from "./failure.ts";
 import { i18n } from "./text.ts";
-import { SessionOver, ward } from "./ward";
+import { SessionOver, ward } from "./ward.ts";
 
 export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    // raw is what was answered, where message says it in the console's words.
-    readonly raw?: string,
-  ) {
+  readonly status: number;
+  // raw is what was answered, where message says it in the console's words.
+  readonly raw?: string;
+
+  constructor(status: number, message: string, raw?: string) {
     super(message);
+    this.status = status;
+    this.raw = raw;
   }
 }
 
@@ -55,6 +59,8 @@ export async function config(): Promise<ConsoleConfig> {
 
 type Query = Record<string, string | number | undefined>;
 
+const language = () => i18n.language?.startsWith("zh") ? "zh-CN" : "en";
+
 // request calls ward's API as the signed-in user. ward holds a browser to
 // the allowed origins of the app in X-Ward-App, the console's; app is the
 // one to act for, in X-Ward-For-App, in the calls an app's backend makes.
@@ -67,10 +73,10 @@ async function request<T>(method: string, path: string, { body, query, app }: { 
   }
   const url = new URL(path.replace(/^\//, ""), settings.server);
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, "X-Ward-App": settings.client_id, "Accept-Language": i18n.language?.startsWith("zh") ? "zh-CN" : "en" };
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, "X-Ward-App": settings.client_id };
   if (app) headers["X-Ward-For-App"] = app;
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(url, { method, headers, credentials: "omit", body: body === undefined ? undefined : JSON.stringify(body) }).catch((e: unknown) => {
+  const res = await platformFetch(settings.server, url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, language()).catch((e: unknown) => {
     throw failure(0, e instanceof Error ? e.message : String(e));
   });
   const text = await res.text();
@@ -98,8 +104,65 @@ export const enc = encodeURIComponent;
 // appPath is a path of an app's own API.
 export const appPath = (app: string, rest = "") => `/v1/apps/${enc(app)}${rest}`;
 
-// me is who signed in.
-export const me = () => api.get<User>("/v1/me");
+// The Ward SDK covers the signed-in account. The query client handles 401
+// once, except during the initial sign-in probe, just as for the admin API.
+async function self<T>(call: (client: WardClient) => Promise<T>): Promise<T> {
+  const client = createWardClient({ server: settings.server, bearer, expired: () => {} }, settings.client_id, language);
+  try {
+    return await call(client);
+  } catch (e) {
+    if (e instanceof SessionOver) throw new ApiError(401, e.message);
+    if (e instanceof HttpError) {
+      if (e.code === "INVALID_JSON" && e.status < 400) throw failure(502, "");
+      throw failure(e.status, JSON.stringify(e.details) ?? "", e.message);
+    }
+    if (e instanceof TypeError) throw failure(0, e.message);
+    throw e;
+  }
+}
+
+// Proto JSON can omit fields with default values.
+export async function me(): Promise<User> {
+  const user = await self((client) => client.getProfile());
+  if (!user?.userId) throw failure(502, "");
+  return { email: "", emailVerified: false, displayName: "", createTime: "", disabled: false, username: "", phone: "", phoneVerified: false, ...user, userId: user.userId };
+}
+
+export const account = {
+  changePassword: (currentPassword: string, newPassword: string) => self((client) => client.changePassword({ currentPassword, newPassword })),
+  async factors() {
+    const result = await self((client) => client.getFactors());
+    if (!result) throw failure(502, "");
+    return result;
+  },
+  disableTotp: (password: string) => self((client) => client.disableTotp({ password })),
+  async enrollTotp(password: string) {
+    const result = await self((client) => client.enrollTotp({ password }));
+    if (!result?.secret || !result.uri) throw failure(502, "");
+    return { secret: result.secret, uri: result.uri };
+  },
+  async confirmTotp(code: string) {
+    const result = await self((client) => client.confirmTotp({ code }));
+    if (!result?.codes?.length) throw failure(502, "");
+    return result.codes;
+  },
+  async events(): Promise<Event[]> {
+    const result = await self((client) => client.listEvents({ pageSize: 20 }));
+    return (result?.events ?? []).map((event) => ({ type: "", time: "", ipAddress: "", userAgent: "", ...event }));
+  },
+  async sessions(): Promise<OpenSession[]> {
+    const result = await self((client) => client.listSessions());
+    return (result?.sessions ?? []).map(({ device, ...session }) => {
+      if (!session.sessionId) throw failure(502, "");
+      return {
+        createTime: "", expireTime: "", current: false, lastUsedTime: "", ipAddress: "", userAgent: "", appId: "", singleSignOn: false,
+        ...session, sessionId: session.sessionId, device: device && { platform: "", name: "", ...device },
+      };
+    });
+  },
+  revokeSession: (sessionId: string) => self((client) => client.revokeSession({ sessionId })),
+  revokeAllSessions: () => self((client) => client.revokeAllSessions()),
+};
 
 // --- shapes of ward's API, as api/proto defines them ---
 

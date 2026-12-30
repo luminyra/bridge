@@ -11,11 +11,10 @@ import { Link, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { ServiceResponseError } from "@/lib/service-client";
-import type { Api } from "../operation";
+import { type AtollClient, HttpError } from "@luminyra/atoll";
 import { type Lease, createdPreview, previews } from "./model";
 
-type Props = { api: Api; zh: boolean; refresh: () => Promise<void>; lease: Lease };
+type Props = { client: AtollClient; zh: boolean; refresh: () => Promise<void>; lease: Lease };
 type Form = { port: string; ttl: string };
 
 const modeLabel = (mode: ReturnType<typeof previews.parse>["mode"], zh: boolean) => ({
@@ -26,7 +25,7 @@ const modeLabel = (mode: ReturnType<typeof previews.parse>["mode"], zh: boolean)
 }[mode]);
 
 async function refreshOnConflict(error: unknown, refresh: Props["refresh"]) {
-  if (error instanceof ServiceResponseError && [401, 403, 409].includes(error.status)) {
+  if (error instanceof HttpError && [401, 403, 409].includes(error.status)) {
     try {
       await refresh();
     } catch {
@@ -36,7 +35,7 @@ async function refreshOnConflict(error: unknown, refresh: Props["refresh"]) {
   throw error;
 }
 
-export function Previews({ api, zh, refresh, lease }: Props) {
+export function Previews({ client, zh, refresh, lease }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [url, setURL] = useState<string>();
@@ -54,7 +53,7 @@ export function Previews({ api, zh, refresh, lease }: Props) {
     retry: false,
     queryFn: async () => {
       try {
-        return previews.parse(await api(`/v1/leases/${lease.id}/previews`));
+        return previews.parse(await client.previews(lease.id, AbortSignal.timeout(20_000)));
       } catch (error) {
         return refreshOnConflict(error, refresh);
       }
@@ -70,9 +69,7 @@ export function Previews({ api, zh, refresh, lease }: Props) {
       throw new Error(zh ? "有效期必须是 1 到 86400 秒。" : "Lifetime must be 1 to 86400 seconds.");
     }
     try {
-      const result = createdPreview.parse(await api(`/v1/leases/${lease.id}/previews`, {
-        method: "POST", body: { port: portNumber, ttl_seconds: ttlNumber },
-      }));
+      const result = createdPreview.parse(await client.openPreview(lease.id, portNumber, ttlNumber));
       setURL(result.url);
       await query.refetch();
     } catch (error) {
@@ -81,7 +78,7 @@ export function Previews({ api, zh, refresh, lease }: Props) {
   };
   const close = async (id: string) => {
     try {
-      await api(`/v1/leases/${lease.id}/previews/${id}`, { method: "DELETE" });
+      await client.closePreview(lease.id, id);
       setURL(undefined);
       await query.refetch();
     } catch (error) {

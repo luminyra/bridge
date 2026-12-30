@@ -1,5 +1,7 @@
 import type { Connection } from "@luminyra/console/embed";
+import { BerthClient, HttpError, type Berth as BerthSdk } from "@luminyra/berth";
 import { QueryClient } from "@tanstack/react-query";
+import { sdkHttpOptions } from "../../../src/lib/sdk.ts";
 
 export type Identity = { userId: string; appId: string; admin: boolean; operator: boolean; organizationId?: string; organizationRoles?: string[] };
 export type Plugin = {
@@ -116,13 +118,17 @@ export function authorizationURL(value: string) {
 
 export class Berth {
   readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 3000 } } });
-  private readonly connection: Pick<Connection, "server" | "bearer" | "expired">;
+  private readonly transport: ReturnType<typeof sdkHttpOptions>;
+  private readonly sdk: BerthClient;
   constructor(connection: Pick<Connection, "server" | "bearer" | "expired"> & { signedIn?: () => boolean }) {
-    this.connection = connection;
+    this.transport = sdkHttpOptions(connection);
+    this.sdk = new BerthClient(this.transport);
   }
   async request<T>(path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<T> {
-    const token = await this.connection.bearer();
-    const response = await fetch(new URL("v1/" + path, this.connection.server), {
+    const standard = this.standardRequest(path, method, body, signal);
+    if (standard) return await this.callSdk(standard, path.includes("/credentials/")) as T;
+    const token = await this.transport.accessToken();
+    const response = await this.transport.fetch(new URL("v1/" + path, this.transport.baseUrl), {
       method,
       signal,
       credentials: "omit",
@@ -131,7 +137,6 @@ export class Berth {
       headers: { Authorization: "Bearer " + token, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: JSON.stringify(body),
     });
-    if (response.status === 401) this.connection.expired();
     if (!response.ok) {
       const detail = await response.json().catch(() => null);
       throw new BerthError(
@@ -144,11 +149,70 @@ export class Berth {
     const text = await response.text();
     return text ? JSON.parse(text) : (undefined as T);
   }
+  private standardRequest(path: string, method: string, body: unknown, signal?: AbortSignal): (() => Promise<unknown>) | undefined {
+    if (path.startsWith("console/")) return;
+    const [route, search] = path.split("?", 2);
+    const parts = route.split("/").map(decodeURIComponent);
+    const query = Object.fromEntries(new URLSearchParams(search));
+    const input = body && typeof body === "object" ? body : {};
+    if (parts[0] === "plugins" && method === "GET" && parts.length === 1)
+      return () => this.sdk.listPlugins({}, signal);
+    if (parts[0] === "plugins" && method === "GET" && parts.length === 2)
+      return () => this.sdk.getPlugin({ pluginId: parts[1] }, signal);
+    if (parts[0] === "installs" && method === "GET" && parts.length === 1)
+      return () => this.sdk.listInstalls(query.organizationId ? { organizationId: query.organizationId } : {}, signal);
+    if (parts[0] === "installs" && method === "POST" && parts.length === 1)
+      return () => this.sdk.installPlugin(input as BerthSdk.InstallPluginRequest, signal);
+    if (parts[0] === "installs" && parts.length === 2 && method === "PATCH")
+      return () => this.sdk.updateInstall({ ...input, installId: parts[1] } as BerthSdk.UpdateInstallRequest, signal);
+    if (parts[0] === "installs" && parts.length === 2 && method === "DELETE")
+      return () => this.sdk.uninstallPlugin({ installId: parts[1] }, signal);
+    if (parts[0] === "installs" && parts.length === 4 && parts[2] === "credentials") {
+      if (method === "PUT")
+        return () => this.sdk.setCredential({ ...input, installId: parts[1], name: parts[3] } as BerthSdk.SetCredentialRequest, signal);
+      if (method === "DELETE")
+        return () => this.sdk.deleteCredential({ installId: parts[1], name: parts[3] }, signal);
+    }
+    if (parts[0] === "installs" && parts.length === 2 && parts[1].endsWith(":authorize") && method === "POST") {
+      const installId = parts[1].slice(0, -":authorize".length);
+      return () => this.sdk.startAuthorization({ ...input, installId } as BerthSdk.StartAuthorizationRequest, signal);
+    }
+    if (parts[0] === "installs" && parts.length === 3 && parts[2] === "tools" && method === "GET")
+      return () => this.sdk.listInstallTools({ installId: parts[1] }, signal);
+    if (parts[0] === "installs" && parts.length === 4 && parts[2] === "pages" && parts[3].endsWith(":open") && method === "POST") {
+      const pageId = parts[3].slice(0, -":open".length);
+      return () => this.sdk.openPage({ installId: parts[1], pageId }, signal);
+    }
+    if (parts[0] === "approvals" && method === "GET" && parts.length === 1) {
+      const approvalInput: BerthSdk.ListApprovalsRequest = {
+        ...(query.all === undefined ? {} : { all: query.all === "true" }),
+        ...(query.limit === undefined ? {} : { limit: Number(query.limit) }),
+        ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
+        ...(query.callerId === undefined ? {} : { callerId: query.callerId }),
+        ...(query.state === undefined ? {} : { state: query.state as BerthSdk.ApprovalState }),
+      };
+      return () => this.sdk.listApprovals(approvalInput, signal);
+    }
+    if (parts[0] === "approvals" && method === "POST" && parts.length === 2 && parts[1].endsWith(":decide")) {
+      const approvalId = parts[1].slice(0, -":decide".length);
+      return () => this.sdk.decideApproval({ ...input, approvalId } as BerthSdk.DecideApprovalRequest, signal);
+    }
+  }
+  private async callSdk<T>(run: () => Promise<T>, credentialPath = false) {
+    try {
+      return await run();
+    } catch (error) {
+      if (!(error instanceof HttpError)) throw error;
+      const detail = error.details as { error?: { message?: string }; title?: string } | undefined;
+      const message = credentialPath ? undefined : detail?.error?.message || detail?.title || error.message;
+      throw new BerthError(error.status, message || "HTTP " + error.status);
+    }
+  }
   async listInstalls(signal?: AbortSignal) {
-    return (await this.request<{ installs?: Install[] }>("installs", "GET", undefined, signal)).installs ?? [];
+    return (await this.callSdk(() => this.sdk.listInstalls({}, signal))).installs as Install[] ?? [];
   }
   async listTools(id: string, signal?: AbortSignal) {
-    return (await this.request<{ tools?: Tool[] }>("installs/" + segment(id) + "/tools", "GET", undefined, signal)).tools ?? [];
+    return (await this.callSdk(() => this.sdk.listInstallTools({ installId: id }, signal))).tools as Tool[] ?? [];
   }
   async approvalPage({ scope, callerId, state, cursor, limit }: ApprovalQuery, signal?: AbortSignal) {
     const path = scope === "app" ? "console/app/approvals" : "approvals";
@@ -179,11 +243,11 @@ export class Berth {
     };
   }
   async updateInstall(install: Install, patch: Partial<Install> & { clearAgents?: string[] }) {
-    await this.request("installs/" + segment(install.id), "PATCH", { ...patch, revision: install.revision });
+    await this.callSdk(() => this.sdk.updateInstall({ installId: install.id, ...patch, revision: install.revision } as BerthSdk.UpdateInstallRequest));
   }
   async decide(id: string, approve: boolean, reason: string, decidedBy?: string) {
     const prefix = decidedBy ? "console/app/" : "";
-    const result = await this.request<Approval>(prefix + "approvals/" + segment(id) + ":decide", "POST", { approve, reason, decidedBy });
+    const result = await this.request<Approval>(prefix + "approvals/" + segment(id) + ":decide", "POST", { approve, reason, ...(decidedBy ? { decidedBy } : {}) });
     if (result?.state === "APPROVAL_STATE_FAILED") throw new Error(result.reason || result.state);
   }
   async hostedStatus(signal?: AbortSignal) {

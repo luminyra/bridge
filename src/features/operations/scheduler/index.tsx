@@ -16,7 +16,7 @@ import { operation } from "../operation";
 import { type Crew, crewFigures, type Tide, tideFigures, triggers, stateLabel, triggerLabel } from "./model";
 
 function Local({ zh }: { zh: boolean }) {
-  return <EmptyState icon={Server}>{zh ? "此 Fleet 实例仅在本机运行。配置远程执行器后可查看调度数据。" : "This Fleet instance runs locally. Configure remote workers to see scheduling data."}</EmptyState>;
+  return <EmptyState icon={Server}>{zh ? "此智能体工作台实例仅在本机运行。配置远程执行器后可查看调度数据。" : "This Fleet instance runs locally. Configure remote workers to see scheduling data."}</EmptyState>;
 }
 
 function Identifier({ id }: { id: string }) {
@@ -54,7 +54,7 @@ function CrewView({ data, zh }: { data: Crew; zh: boolean }) {
       <Figures columns={3}>{crewFigures(data, zh).map((item) => <Figure key={item.label} label={item.label} value={item.value} />)}</Figures>
       {(node || command) && <Target label={node ? (zh ? "执行器" : "Executor") : (zh ? "命令" : "Command")} target={node || command!} clear={zh ? "清除筛选" : "Clear filter"} />}
       <Section flush title={zh ? "执行器会话" : "Executor sessions"} action={
-        <TextFilter search label={zh ? "搜索执行器或命令 ID" : "Search executor or command ID"} value={query} onChange={search} />
+        <TextFilter search label={zh ? "搜索执行器或命令标识" : "Search executor or command ID"} value={query} onChange={search} />
       }>
         {sessions.length > 0 && <div className="px-4 py-3 sm:px-5"><StateBar label={zh ? "执行器会话分布" : "Executor session distribution"} parts={[
           { key: "online", label: zh ? "在线接单" : "Online, not draining", tone: "ok", count: sessions.filter(e => e.online && !e.draining).length },
@@ -122,10 +122,10 @@ function TideView({ data, zh }: { data: Tide; zh: boolean }) {
           onOpen: () => filter(key),
         }))} />
       </Section>}
-      <Section flush title={zh ? "状态变更" : "Transitions"} description={zh ? "仅保留本次 Fleet 启动以来最近 100 条已提交的变更，最新的排在前面。" : "The last 100 committed transitions observed since Fleet started, newest first."}>
+      <Section flush title={zh ? "状态变更" : "Transitions"} description={zh ? "仅保留本次智能体工作台启动以来最近 100 条已提交的变更，最新的排在前面。" : "The last 100 committed transitions observed since Fleet started, newest first."}>
         <div>
           <Filters active={!!source || !!query} onClear={() => { search(undefined); filter(undefined); }}
-            search={<TextFilter search label={zh ? "搜索流程 ID、类型或事件" : "Search process ID, kind or event"} value={query} onChange={search} />}>
+            search={<TextFilter search label={zh ? "搜索流程标识、类型或事件" : "Search process ID, kind or event"} value={query} onChange={search} />}>
             <PickFilter icon={<Zap />} label={zh ? "触发方式" : "Trigger"} value={source} onChange={filter}
               items={Object.keys(triggers).map((value) => ({ value, icon: value === "signal" ? <Radio /> : value === "deadline" ? <Clock /> : <TimerOff />, label: triggerLabel(value, zh) }))} />
           </Filters>
@@ -153,5 +153,5 @@ function TideView({ data, zh }: { data: Tide; zh: boolean }) {
   );
 }
 
-export const crew = operation<Crew>("crew", { load: (api) => api<Crew>("/api/crew"), figures: crewFigures, View: CrewView });
-export const tide = operation<Tide>("tide", { load: (api) => api<Tide>("/api/tide"), figures: tideFigures, View: TideView });
+export const crew = operation<Crew>("crew", { load: ({ api }) => api<Crew>("/api/crew"), figures: crewFigures, View: CrewView });
+export const tide = operation<Tide>("tide", { load: ({ api }) => api<Tide>("/api/tide"), figures: tideFigures, View: TideView });

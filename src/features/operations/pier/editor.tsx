@@ -36,9 +36,9 @@ export function Configuration({ releases, zh, ask }: Props & { releases: Release
   ]);
   const routes = s.columns([
     s.accessor("name", { header: zh ? "服务名称" : "Service name" }),
-    s.accessor("id", { header: zh ? "服务 ID" : "Service ID" }),
+    s.accessor("id", { header: zh ? "服务标识" : "Service ID" }),
     s.accessor(v => v.subject || v.name, { id: "subject", header: zh ? "NATS 主题" : "NATS subject" }),
-    s.accessor("timeout_ms", { header: zh ? "超时 (ms)" : "Timeout (ms)", cell: c => c.getValue() || (zh ? "默认 5000" : "Default 5000") }),
+    s.accessor("timeout_ms", { header: zh ? "超时（毫秒）" : "Timeout (ms)", cell: c => c.getValue() || (zh ? "默认 5000" : "Default 5000") }),
   ]);
   const { rate, burst, max_sessions } = current.limits;
   return <>
@@ -65,7 +65,7 @@ function Editor({ base, current, ask, zh, close }: { base: Release; current: num
   const number = (n: number) => Number.isNaN(n) ? "" : n;
   const fields = { rate: zh ? "每秒速率" : "Rate per second", burst: zh ? "突发量" : "Burst", max_sessions: zh ? "限流桶容量" : "Bucket capacity" };
   return <div className="grid gap-4 p-4 text-sm">
-    <p>{zh ? "速率为 0 时不限流，突发量 0 等效于 1。服务 ID 是命令高 16 位。主题不含 RPC 前缀，留空使用服务名。超时 0 使用默认 5000 ms。" : "Rate 0 disables limiting. Burst 0 means 1. The service ID is the command’s high 16 bits. Omit the RPC prefix. An empty subject uses the name. Timeout 0 means 5000 ms."}</p>
+    <p>{zh ? "速率为 0 时不限流，突发量 0 等效于 1。服务标识是命令高 16 位。主题不含 RPC 前缀，留空使用服务名。超时 0 使用默认 5000 毫秒。" : "Rate 0 disables limiting. Burst 0 means 1. The service ID is the command’s high 16 bits. Omit the RPC prefix. An empty subject uses the name. Timeout 0 means 5000 ms."}</p>
     <div className="grid gap-3 sm:grid-cols-3">
       {(Object.keys(fields) as (keyof typeof fields)[]).map(key => <label key={key}>{fields[key]}
         <Input type="number" min={key === "max_sessions" ? 1 : 0} step={key === "rate" ? "any" : 1} value={number(limits[key])}
@@ -75,10 +75,10 @@ function Editor({ base, current, ask, zh, close }: { base: Release; current: num
     {services.map((s, i) => {
       const update = (patch: Partial<typeof s>) => setServices(services.map((v, j) => j === i ? { ...v, ...patch } : v));
       return <div key={i} className="grid items-end gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-[6rem_1fr_1fr_8rem_auto]">
-        <label>{zh ? "服务 ID" : "Service ID"}<Input type="number" min={1} max={65535} value={number(s.id)} onChange={e => update({ id: e.target.valueAsNumber })} /></label>
+        <label>{zh ? "服务标识" : "Service ID"}<Input type="number" min={1} max={65535} value={number(s.id)} onChange={e => update({ id: e.target.valueAsNumber })} /></label>
         <label>{zh ? "服务名称" : "Service name"}<Input value={s.name} onChange={e => update({ name: e.target.value })} /></label>
         <label>{zh ? "NATS 主题" : "NATS subject"}<Input value={s.subject} onChange={e => update({ subject: e.target.value })} /></label>
-        <label>{zh ? "超时 (ms)" : "Timeout (ms)"}<Input type="number" min={0} value={number(s.timeout_ms)} onChange={e => update({ timeout_ms: e.target.valueAsNumber })} /></label>
+        <label>{zh ? "超时（毫秒）" : "Timeout (ms)"}<Input type="number" min={0} value={number(s.timeout_ms)} onChange={e => update({ timeout_ms: e.target.valueAsNumber })} /></label>
         <Button variant="outline" onClick={() => setServices(services.filter((_, j) => i !== j))}>{zh ? "移除" : "Remove"}</Button>
       </div>;
     })}

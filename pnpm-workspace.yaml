@@ -2,3 +2,8 @@ minimumReleaseAgeExclude:
   - lucide-react@1.93.0
 patchedDependencies:
   sonner@2.0.8: patches/sonner@2.0.8.patch
+
+packages:
+  - "."
+  - "console"
+  - ".platform-sdks/*/clients/typescript"

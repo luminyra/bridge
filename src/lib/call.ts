@@ -3,6 +3,7 @@ import { SessionOver } from "@luminyra/console/lib/ward";
 import type { Name } from "../places";
 import type { Config } from "./config";
 import { endService, main, providerOf, sessionOf } from "./sessions";
+import { platformFetch } from "./sdk";
 import { i18n } from "./text";
 
 // CallError is a request to a service that failed: its HTTP status, 0 when
@@ -42,11 +43,11 @@ export async function call<T>(config: Config, name: Name, path: string, query: R
   const url = new URL(path.replace(/^\//, ""), config.services[name]!.server);
   for (const [k, v] of Object.entries(query)) if (v) url.searchParams.set(k, v);
   const send = async () => {
-    const headers: Record<string, string> = { Authorization: `Bearer ${await session.bearer()}`, "Accept-Language": i18n.language?.startsWith("zh") ? "zh-CN" : "en" };
+    const headers: Record<string, string> = { Authorization: `Bearer ${await session.bearer()}` };
     // ward holds a browser to the allowed origins of the app it names.
     if (name === "ward") headers["X-Ward-App"] = providerOf(config, name).client_id;
     if (change) headers["Content-Type"] = "application/json";
-    return fetch(url, { headers, credentials: "omit", redirect: "error", ...(change ? { method: change.method, body: JSON.stringify(change.body) } : { signal: AbortSignal.timeout(15_000) }) }).catch(() => {
+    return platformFetch(config.services[name]!.server, url, { headers, ...(change ? { method: change.method, body: JSON.stringify(change.body) } : { signal: AbortSignal.timeout(15_000) }) }, i18n.language || "en").catch(() => {
       throw new CallError(0, i18n.t("services.unreachable"), false, true);
     });
   };

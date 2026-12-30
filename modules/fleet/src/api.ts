@@ -1,6 +1,7 @@
 import type { Connection } from "@luminyra/console/embed";
 import { keepPreviousData, QueryClient } from "@tanstack/react-query";
 import { i18n } from "../../../src/lib/text.ts";
+import { sdkFetch } from "../../../src/lib/sdk.ts";
 import type { ControlPlane } from "./control-plane";
 import { type AgentPage, pageFromArray, pageSize } from "./agent-page";
 import { Berth } from "../../berth/src/api";
@@ -63,8 +64,8 @@ export const agentPath = (id: string) => "agents/" + encodeURIComponent(id);
 const errors: Record<string, string> = {
   "invalid worker capacity limit": "请确认节点在线，且限额不超过节点容量",
   "worker control unavailable": "执行节点控制暂不可用",
-  "invalid Berth machine ID": "请填写 machine_ 开头的 Ward 机器 ID（小写 UUID）。",
-  "Berth machine already assigned": "这台机器已关联其他 Agent，请使用独立的 Ward 机器 ID。",
+  "invalid Berth machine ID": "请填写 machine_ 开头的身份服务机器标识（小写 UUID）。",
+  "Berth machine already assigned": "这台机器已关联其他智能体，请使用独立的身份服务机器标识。",
   "invalid name": "名称不能为空或超过 120 字节。",
   "no remote workers configured": "服务端尚未配置远程节点。",
   "unknown node": "未找到指定的执行节点。",
@@ -75,15 +76,15 @@ const errors: Record<string, string> = {
   "no matching worker available": "没有可分配的在线节点，请检查模型、模板、调度暂停状态和容量上限。",
   "invalid workspace": "工作目录必须存在，并且位于指定的根目录内。",
   "model not allowed": "模型不可用，请刷新模型列表。",
-  "operation conflicts with current state": "Agent 状态已变更，请刷新后再试。",
-  "agent not found": "未找到此 Agent，请刷新列表。",
+  "operation conflicts with current state": "智能体状态已变更，请刷新后再试。",
+  "agent not found": "未找到此智能体，请刷新列表。",
   "agent operation failed": "操作失败，请检查事件记录和服务日志。",
   "batch changed, preview expired or queue full": "批次状态已变化、预览已过期或队列已满，请重新预览。",
-  "batch exceeds 10000 agents; narrow the filter": "匹配超过 10,000 个 Agent，请缩小筛选范围。",
+  "batch exceeds 10000 agents; narrow the filter": "匹配超过 10,000 个智能体，请缩小筛选范围。",
   "batch storage unavailable": "批次存储暂时不可用，请刷新检查结果。",
   "batch not found": "此批次已不在最近记录中。",
   "invalid JSON or request too large": "请求格式有误，或内容超过 64 KiB。",
-  "control plane unavailable": "Fleet 控制面暂不可用，写入操作已暂停。",
+  "control plane unavailable": "智能体工作台控制面暂不可用，写入操作已暂停。",
 };
 
 type FleetConnection = Pick<Connection, "server" | "bearer" | "expired"> & {
@@ -114,17 +115,15 @@ export class Fleet {
   }
 
   async request<T>(path: string, method = "GET", data?: unknown, signal?: AbortSignal): Promise<T> {
-    const token = await this.connection.bearer();
-    const response = await fetch(new URL("api/" + path, this.connection.server), {
+    const response = await sdkFetch(this.connection, new URL("api/" + path, this.connection.server), {
       method,
       signal,
       cache: "no-store",
       redirect: "error",
       credentials: "omit",
-      headers: { Authorization: "Bearer " + token, ...(data ? { "Content-Type": "application/json" } : {}) },
+      headers: data ? { "Content-Type": "application/json" } : {},
       body: JSON.stringify(data),
     });
-    if (response.status === 401) this.connection.expired();
     if (!response.ok) {
       const error = await response.json().catch(() => null);
       const zh = i18n.language.startsWith("zh");
@@ -144,7 +143,7 @@ export class Fleet {
         const data = await this.request<AgentPage | Agent[]>("agents?" + params, "GET", undefined, signal);
         if (Array.isArray(data)) return { ...pageFromArray(data, q, offset, limit, status, assignedNode), legacy: true };
         if (assignedNode && data.assignedNode !== assignedNode) throw new Error(i18n.language.startsWith("zh") ? "无法确认节点分配，请刷新。" : "Could not verify worker assignments. Refresh and try again.");
-        if (status && data.status !== status) throw new Error(i18n.language.startsWith("zh") ? "此 Fleet 版本不支持精确状态筛选。请清除状态筛选，或升级 Fleet。" : "This Fleet version does not support exact status filters. Clear the status filter or upgrade Fleet.");
+        if (status && data.status !== status) throw new Error(i18n.language.startsWith("zh") ? "此智能体工作台版本不支持精确状态筛选。请清除状态筛选，或升级智能体工作台。" : "This Fleet version does not support exact status filters. Clear the status filter or upgrade Fleet.");
         return { ...data, legacy: false };
       },
       placeholderData: keepPreviousData,

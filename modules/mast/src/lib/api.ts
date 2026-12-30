@@ -1,3 +1,4 @@
+import { platformFetch } from "../../../../src/lib/sdk.ts";
 import type { Connection } from "@luminyra/console/embed";
 import { shareLook } from "@luminyra/console/lib/look";
 import { serverURL } from "@luminyra/console/lib/server";
@@ -101,15 +102,14 @@ export async function request<T>(method: string, path: string, opts: Options = {
       if (error instanceof ApiError && error.status === 401) rejected();
       throw error;
     }));
-  const headers: Record<string, string> = { "Accept-Language": i18n.resolvedLanguage === "zh" ? "zh-CN" : "en" };
+  const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(url(path, opts.query), {
+  const res = await platformFetch(root.href, url(path, opts.query), {
     method,
     headers,
-    credentials: "omit",
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-  }).catch((e: unknown) => {
+  }, i18n.language || "en").catch((e: unknown) => {
     throw told(0, e instanceof Error ? e.message : String(e));
   });
   if (res.status === 204) return undefined as T;

@@ -1,7 +1,7 @@
 import type { Cursor } from "@luminyra/console/data-table/data-table";
 import { infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
-import { type Access, api, type App, type AppEvent, appPath, enc, type Event, type Machine, me, type Member, type Organization, type User } from "@/lib/api";
+import { type Access, account, api, type App, type AppEvent, appPath, enc, type Event, type Machine, me, type Member, type Organization, type User } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
 
 export const appsQuery = queryOptions({
@@ -90,4 +90,4 @@ export function usePages<T>(options: ReturnType<typeof pages<T>>): { cursor: Cur
 }
 
 // myEventsQuery is what happened to the account signed in, newest first.
-export const myEventsQuery = queryOptions({ queryKey: qk.myEvents(), queryFn: () => api.get<{ events: Event[] }>("/v1/me/events", { pageSize: 20 }).then((r) => r.events ?? []) });
+export const myEventsQuery = queryOptions({ queryKey: qk.myEvents(), queryFn: account.events });

@@ -1,8 +1,9 @@
+import { CofferClient, HttpError, type CofferWhoAmI as Me } from "@luminyra/coffer";
 import { shareLook } from "@luminyra/console/lib/look";
 import { serverURL } from "@luminyra/console/lib/server";
 import { SessionOver, type WardProvider } from "@luminyra/console/lib/ward";
 
-import type { Hidden } from "./marks";
+import { sdkHttpOptions } from "../../../../src/lib/sdk.ts";
 import { i18n } from "./text";
 import { actThrough, bearer, type Host } from "./ward";
 
@@ -51,8 +52,6 @@ export async function config(): Promise<ConsoleConfig> {
   return settings;
 }
 
-export type Query = Record<string, string | number | undefined>;
-
 // onForbidden is told when coffer refuses a call with 403, as whoever is
 // signed in may have stopped being a manager; App and embed.tsx set it.
 let forbidden = () => {};
@@ -60,219 +59,64 @@ export const onForbidden = (tell: () => void) => {
   forbidden = tell;
 };
 
-// request calls coffer's API as whoever is signed in. key makes a call that
-// is repeated with it have effect once.
-async function request<T>(method: string, path: string, { body, query, key }: { body?: unknown; query?: Query; key?: string } = {}): Promise<T> {
-  let token: string;
+// The query client already handles expired sessions. The initial me probe
+// converts a refusal to a sign-in prompt without notifying the host twice.
+async function request<T>(operation: (client: CofferClient) => Promise<T>): Promise<T> {
   try {
-    token = await bearer();
-  } catch (e) {
-    throw e instanceof SessionOver ? new ApiError(401, "", i18n.t("login.expired")) : e;
-  }
-  const url = new URL(path.replace(/^\//, ""), settings.server);
-  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (key) headers["Idempotency-Key"] = key;
-  const res = await reach(url, { method, headers, credentials: "omit", cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await res.text();
-  if (!res.ok) throw refusal(res.status, text);
-  return (text ? JSON.parse(text) : undefined) as T;
-}
-
-// reach fetches from coffer. Browsers say only that they failed to, each in
-// words of its own; the console says it in its language. The error has no
-// status, as whether coffer got the request is not known.
-async function reach(url: URL, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(url, init);
-  } catch (e) {
-    throw new Error(i18n.t("errors.unreachable"), { cause: e });
+    const options = sdkHttpOptions({ server: settings.server, bearer, expired: () => {} }, { language: () => i18n.language || "en" });
+    return await operation(new CofferClient(options));
+  } catch (error) {
+    if (error instanceof SessionOver) throw new ApiError(401, "", i18n.t("login.expired"));
+    if (error instanceof TypeError) throw new Error(i18n.t("errors.unreachable"), { cause: error });
+    if (!(error instanceof HttpError)) throw error;
+    if (error.code === "INVALID_JSON" && error.status < 400) throw new ApiError(502, error.code, i18n.t("errors.502"));
+    const key = `errors.${error.status}`;
+    const said = i18n.exists(key) ? i18n.t(key as "errors.403") : i18n.t("errors.other", { status: error.status });
+    // Only RFC 9457 validation details are safe to show, and they are in English.
+    const detail = isRecord(error.details) && typeof error.details.detail === "string" ? error.details.detail : "";
+    const validation = error.status === 400 || error.status === 409 || error.status === 422;
+    throw new ApiError(error.status, error.code, validation && i18n.language.startsWith("en") && detail ? detail : said);
   }
 }
 
-// refusal reads the body of an error, an RFC 9457 problem. Its detail, in
-// English, says what is wrong with a request, and never quotes a secret;
-// what the status alone tells, the console says in its own language.
-function refusal(status: number, text: string): ApiError {
-  let code = "";
-  let detail = "";
+export async function api<T>(operation: (client: CofferClient) => Promise<T>): Promise<T> {
   try {
-    const v = JSON.parse(text) as { code?: unknown; detail?: unknown } | null;
-    code = typeof v?.code === "string" ? v.code : "";
-    detail = typeof v?.detail === "string" ? v.detail : "";
-  } catch {
-    // Not coffer's own answer, such as a proxy's.
-  }
-  const key = `errors.${status}`;
-  const said = i18n.exists(key) ? i18n.t(key as "errors.403") : i18n.t("errors.other", { status });
-  return new ApiError(status, code, (status === 400 || status === 409 || status === 422) && detail ? detail : said);
-}
-
-async function watched<T>(call: Promise<T>): Promise<T> {
-  try {
-    return await call;
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 403) forbidden();
-    throw e;
+    return await request(operation);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) forbidden();
+    throw error;
   }
 }
-
-export const api = {
-  get: <T>(path: string, query?: Query) => watched(request<T>("GET", path, { query })),
-  post: <T>(path: string, body: unknown = {}, key?: string) => watched(request<T>("POST", path, { body, key })),
-};
-
-export const enc = encodeURIComponent;
 
 // me is who signed in, and whether they manage the organization's
 // credentials. coffer answers everybody it knows, so that a refusal means
 // that ward no longer vouches for the session.
 export async function me(): Promise<Me> {
   try {
-    return await request<Me>("GET", "/v1/me");
+    return await request((c) => c.me());
   } catch (e) {
     throw e instanceof ApiError && e.status === 403 ? new ApiError(401, e.code, i18n.t("login.refused")) : e;
   }
 }
 
-// --- shapes of coffer's API ---
-// Times are RFC 3339; what is not there is left out.
-
-export interface Me {
-  id: string;
-  name?: string;
-  organization_id?: string;
-  manager: boolean;
+// Parameters and action schemas are arbitrary JSON in the SDK. Only objects
+// contain the named values that a reviewer can inspect.
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export interface Page<T> {
-  items: T[];
-  next?: string;
-}
-
-export interface CredentialVersion {
-  version: number;
-  created_at: string;
-  expires_at?: string;
-  destroyed_at?: string;
-}
-
-export interface Credential {
-  id: string;
-  name: string;
-  provider: string;
-  kind: string;
-  active: boolean;
-  version: number;
-  candidate?: number;
-  expires_at?: string;
-  created_by?: string;
-  created_at?: string;
-  last_used_at?: string;
-  versions?: CredentialVersion[];
-}
-
-export interface TestResult {
-  ok: boolean;
-  reason?: string;
-}
-
-export interface Param {
-  description?: string;
-}
-
-export interface Action {
-  name: string;
-  title: string;
-  description: string;
-  provider: string;
-  version: number;
-  effect: "read" | "write";
-  params?: { properties?: Record<string, Param> };
-  scope: string[];
-}
-
-export interface Provider {
-  name: string;
-  title: string;
-  origin: string;
-  kinds: string[];
-  actions: Action[];
-}
-
-export interface ScopeValue {
-  value: string;
-  label?: string;
-}
-
-export interface Grant {
-  id: string;
-  subject: string;
-  subject_name?: string;
-  grantor: string;
-  credential_id: string;
-  credential: string;
-  action: string;
-  action_version: number;
-  constraints: Record<string, ScopeValue[]>;
-  approval: boolean;
-  created_at: string;
-  expires_at: string;
-  revoked_at?: string;
-  revoked_by?: string;
-  warning?: string;
-  hidden?: Record<string, Hidden>;
-  live: boolean;
-}
-
-export interface Approval {
-  digest: string;
-  scope?: Record<string, ScopeValue>;
-  expires_at: string;
-  decided_by?: string;
-  decided_at?: string;
-}
-
-export interface Review {
-  finding: string;
-  evidence_ref: string;
-  reviewer?: string;
-  reviewed_at?: string;
-}
-
-export interface Invocation {
-  id: string;
-  request_id: string;
-  action: string;
-  action_version: number;
-  effect: "read" | "write";
-  credential: string;
-  state: string;
-  reason?: string;
-  created_at: string;
-  started_at?: string;
-  finished_at?: string;
-  approval?: Approval;
-  actor?: string;
-  actor_name?: string;
-  grantor?: string;
-  grant_id?: string;
-  params?: Record<string, unknown>;
-  hidden?: Record<string, Hidden>;
-  status?: number;
-  upstream_id?: string;
-  review?: Review;
-}
-
-export interface AuditEvent {
-  id: string;
-  occurred_at: string;
-  actor: { kind: string; id: string };
-  action: string;
-  resource: { type: string; id?: string };
-  outcome: string;
-  reason?: string;
-  request_id?: string;
-  attrs?: Record<string, unknown>;
-}
+export type {
+  CofferAction as Action,
+  CofferApproval as Approval,
+  CofferCredential as Credential,
+  CofferCredentialVersion as CredentialVersion,
+  CofferEvent as AuditEvent,
+  CofferGrant as Grant,
+  CofferInvocation as Invocation,
+  CofferPage as Page,
+  CofferProvider as Provider,
+  CofferReview as Review,
+  CofferScopeValue as ScopeValue,
+  CofferTestResult as TestResult,
+  CofferWhoAmI as Me,
+} from "@luminyra/coffer";

@@ -1,5 +1,5 @@
 import { Crumbs } from "@luminyra/console/crumbs";
-import { HomeBody, type HomeFigure, type Module } from "@luminyra/console/embed";
+import { HomeBody, type Connection, type HomeFigure, type Module } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Button } from "@luminyra/console/ui/button";
@@ -15,10 +15,15 @@ import { serviceClient, type Api, type Change } from "@/lib/service-client";
 export type { Api } from "@/lib/service-client";
 
 type Name = "atoll" | "isle" | "crew" | "tide" | "tug" | "pier";
-type Context = { api: Api; zh: boolean };
-type Actions = Context & { refresh: () => Promise<void> };
+export type OperationContext = {
+  api: Api;
+  connection: Connection;
+  probe: (path: string) => Promise<unknown> | undefined;
+  zh: boolean;
+};
+type Actions = OperationContext & { refresh: () => Promise<void> };
 interface Operation<T> {
-  load: (api: Api) => Promise<T>;
+  load: (context: OperationContext) => Promise<T>;
   figures: (data: T, zh: boolean) => HomeFigure[];
   View: ComponentType<Actions & { data: T }>;
 }
@@ -27,47 +32,52 @@ export const polling = (summary: boolean) => ({ staleTime: 10_000, refetchInterv
 
 // Most operation pages and their cards use a single snapshot.
 export function operation<T>(name: Name, { load, figures, View }: Operation<T>): Module {
-  const useData = (read: Api, summary: boolean) => useQuery({
-    queryKey: ["operations", name], queryFn: () => load(read), ...polling(summary),
+  const useData = (context: OperationContext, summary: boolean) => useQuery({
+    queryKey: ["operations", name], queryFn: () => load(context), ...polling(summary),
   });
   return operationFrame(name, {
-    Home({ api, zh }) {
+    Home(context) {
+      const { zh } = context;
       const { t } = useTranslation();
-      const { data, error } = useData(api, true);
+      const { data, error } = useData(context, true);
       return <HomeBody loading={!data} error={error} figures={data ? figures(data, zh) : []} count={0} done={t(`services.${name}.about`)} />;
     },
     View(props) {
-      const { data, error } = useData(props.api, false);
+      const { data, error } = useData(props, false);
       return error ? <ErrorAlert error={error} /> : data ? <View data={data} {...props} /> : <Skeleton className="h-52 rounded-xl" />;
     },
   });
 }
 
 // Deck owns the frame even when the sections need independent queries.
-export function operationFrame(name: Name, { Home, View }: { Home: ComponentType<Context>; View: ComponentType<Actions> }): Module {
+export function operationFrame(name: Name, { Home, View }: { Home: ComponentType<OperationContext>; View: ComponentType<Actions> }): Module {
   let api: Api;
+  let connection: Connection;
   const queryKey = ["operations", name];
   function useFrame() {
     const { t, i18n } = useTranslation();
     const cache = useQueryClient();
     const read: Api = <R,>(path: string, change?: Change) =>
       (!change ? takeProbe<R>(cache, name, path) : undefined) ?? api<R>(path, change);
-    return { read, t, zh: i18n.language.startsWith("zh") };
+    const probe = (path: string) => takeProbe(cache, name, path);
+    return { api: read, connection, probe, t, zh: i18n.language.startsWith("zh") };
   }
 
   return {
     name,
-    async connect(connection) {
-      api = serviceClient(connection);
+    async connect(next) {
+      connection = next;
+      api = serviceClient(next);
     },
     // App provisioning does not affect these platform services.
     async refresh() {},
     Home() {
-      const { read, zh } = useFrame();
-      return <Home api={read} zh={zh} />;
+      const { t: _t, ...context } = useFrame();
+      return <Home {...context} />;
     },
     View() {
-      const { read, zh, t } = useFrame();
+      const { t, ...context } = useFrame();
+      const { zh } = context;
       const isFetching = useIsFetching({ queryKey }) > 0;
       const cache = useQueryClient();
       const refresh = async (all = false) => {
@@ -87,7 +97,7 @@ export function operationFrame(name: Name, { Home, View }: { Home: ComponentType
               <RefreshCw className={isFetching ? "animate-spin" : undefined} />{zh ? "刷新" : "Refresh"}
             </Button>
           } />
-          <View api={read} zh={zh} refresh={refresh} />
+          <View {...context} refresh={refresh} />
         </>
       );
     },

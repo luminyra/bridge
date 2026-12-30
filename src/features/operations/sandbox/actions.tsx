@@ -8,16 +8,16 @@ import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import type { Api } from "../operation";
+import type { AtollClient } from "@luminyra/atoll";
 import { extended, extension, type Lease, type Template } from "./model";
 
 interface Props {
-  api: Api;
+  client: AtollClient;
   zh: boolean;
   refresh: () => Promise<void>;
 }
 
-export function Lifetime({ api, zh, refresh, source }: Props & { source: Lease | Template }) {
+export function Lifetime({ client, zh, refresh, source }: Props & { source: Lease | Template }) {
   const [open, setOpen] = useState(false);
   const form = useForm({ defaultValues: { ttl: "" } });
   const key = useRef("");
@@ -53,13 +53,13 @@ export function Lifetime({ api, zh, refresh, source }: Props & { source: Lease |
           throw new Error(zh ? `请填写 ${min} 到 ${max} 之间的整数。` : `Enter a whole number from ${min} to ${max}.`);
         }
         if (lease) {
-          const result = await api(`/v1/leases/${source.id}/extend`, { method: "POST", body: { ttl_seconds } });
+          const result = await client.extend(source.id, ttl_seconds);
           await refresh();
           if (!extended(source, result)) throw new Error(zh
             ? "未确认租约到期时间延后，请核对最新时间后再试。"
             : "Could not confirm a later expiry. Check the current expiry before retrying.");
         } else {
-          await api("/v1/leases", { method: "POST", idempotencyKey: key.current, body: { template: source.name, ttl_seconds } });
+          await client.createLease({ template: source.name, ttl_seconds }, key.current);
           await refresh();
         }
       }}
@@ -78,7 +78,7 @@ export function Lifetime({ api, zh, refresh, source }: Props & { source: Lease |
   );
 }
 
-export function Stop({ api, zh, refresh, lease }: Props & { lease: Lease }) {
+export function Stop({ client, zh, refresh, lease }: Props & { lease: Lease }) {
   const label = zh ? "结束" : "End";
   return (
     <ConfirmDialog
@@ -89,7 +89,7 @@ export function Stop({ api, zh, refresh, lease }: Props & { lease: Lease }) {
       invalidates={false}
       done={zh ? "已请求结束沙箱" : "Sandbox termination requested"}
       onConfirm={async () => {
-        await api(`/v1/leases/${lease.id}`, { method: "DELETE" });
+        await client.stop(lease.id);
         await refresh();
       }}
     />

@@ -1,3 +1,4 @@
+import { platformFetch } from "../../../../src/lib/sdk.ts";
 import type { Connection } from "@luminyra/console/embed";
 import { shareLook } from "@luminyra/console/lib/look";
 import { serverURL } from "@luminyra/console/lib/server";
@@ -72,7 +73,7 @@ async function request<T>(method: string, path: string, { body, query }: { body?
   let res: Response;
   let text: string;
   try {
-    res = await fetch(url, { method, headers, credentials: "omit", cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await platformFetch(settings.server, url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, i18n.language || "en");
     text = await res.text();
   } catch (e) {
     throw new ApiError(0, i18n.t("errors.unreachable"), "", String(e));

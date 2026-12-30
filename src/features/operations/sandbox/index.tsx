@@ -19,7 +19,9 @@ import { useTranslation } from "react-i18next";
 
 import { useByName } from "@/context/services";
 import { useGo } from "@/hooks/use-go";
-import { type Api, operation, operationFrame, polling } from "../operation";
+import { AtollClient } from "@luminyra/atoll";
+import { sdkClient } from "@/lib/sdk";
+import { type OperationContext, operation, operationFrame, polling } from "../operation";
 import { Lifetime, Stop } from "./actions";
 import { bytes, inventory, type Lease, sample, templates } from "./model";
 import { Previews } from "./previews";
@@ -45,15 +47,23 @@ const running = (l: Lease) => l.state === "running";
 const resources = (l: Pick<Lease, "cpu" | "memory_mib" | "disk_mib">, zh: boolean) =>
   `${l.cpu} CPU · ${bytes(l.memory_mib * 1024 ** 2)} ${zh ? "内存" : "RAM"}${l.disk_mib ? " · " + bytes(l.disk_mib * 1024 ** 2) + (zh ? " 磁盘" : " disk") : ""}`;
 
-function useSandbox(api: Api, summary: boolean, showTemplates = true) {
+function leaseInventory({ probe, api }: OperationContext, client: AtollClient) {
+  // Older servers can omit active_only. Keep the compatibility check in inventory.
+  return inventory((path) => path === "/v1/leases"
+    ? probe(path) ?? client.leases(undefined, AbortSignal.timeout(20_000))
+    : api(path));
+}
+
+function useSandbox(context: OperationContext, summary: boolean, showTemplates = true) {
+  const client = sdkClient(AtollClient, context.connection);
   const leases = useQuery({
-    queryKey: ["operations", "atoll", "leases"], queryFn: () => inventory(api), ...polling(summary),
+    queryKey: ["operations", "atoll", "leases"], queryFn: () => leaseInventory(context, client), ...polling(summary),
   });
   const catalog = useQuery({
     queryKey: ["operations", "atoll", "templates"], ...polling(summary), enabled: showTemplates,
-    queryFn: async () => templates.parse(await api("/v1/templates")).templates,
+    queryFn: async () => templates.parse(await client.templates(AbortSignal.timeout(20_000))).templates,
   });
-  return { leases, catalog };
+  return { leases, catalog, client };
 }
 
 function LoadState({ query, zh }: { query: UseQueryResult; zh: boolean }) {
@@ -70,9 +80,10 @@ function LoadState({ query, zh }: { query: UseQueryResult; zh: boolean }) {
 }
 
 export const atoll = operationFrame("atoll", {
-  Home({ api, zh }) {
+  Home(context) {
+    const { zh } = context;
     const { t } = useTranslation();
-    const { leases, catalog } = useSandbox(api, true);
+    const { leases, catalog } = useSandbox(context, true);
     const suffix = scope(!!leases.data?.limited, zh);
     const failed = [
       leases.error && (zh ? "无法读取租约" : "Could not read leases"),
@@ -95,16 +106,17 @@ export const atoll = operationFrame("atoll", {
       </HomeBody>
     );
   },
-  View({ zh, api, refresh }) {
+  View(context) {
+    const { zh, refresh } = context;
     const id = useLeaseID();
-    const { leases, catalog } = useSandbox(api, false, !id);
+    const { leases, catalog, client } = useSandbox(context, false, !id);
     const { boxes = [], limited } = leases.data ?? {};
     const offers = catalog.data ?? [];
     const isle = useByName("isle");
     const [search, setSearch] = useState("");
     const filtered = id ? boxes.filter((l) => l.id === id) : boxes.filter((l) => `${l.template} ${l.id}`.toLowerCase().includes(search.trim().toLowerCase()));
-    const hint = zh ? "按模板或租约 ID 搜索" : "Find a template or lease ID";
-    const actions = { api, refresh, zh };
+    const hint = zh ? "按模板或租约标识搜索" : "Find a template or lease ID";
+    const actions = { client, refresh, zh };
     return (
       <div className="grid min-w-0 gap-5">
         {!id && <Section title={zh ? "可用模板" : "Available templates"} flush>
@@ -180,8 +192,8 @@ export const atoll = operationFrame("atoll", {
 export const isle = operation("isle", {
   // Sampling every sandbox would make Docker do two reads per container on
   // every visit to the home page. Only sample the selected running lease.
-  async load(api) {
-    const { boxes, limited } = await inventory(api);
+  async load(context) {
+    const { boxes, limited } = await leaseInventory(context, sdkClient(AtollClient, context.connection));
     return { boxes: boxes.filter(running), limited };
   },
   figures: ({ boxes, limited }, zh) => [
@@ -189,7 +201,7 @@ export const isle = operation("isle", {
     { label: (zh ? "分配核数" : "CPU allocated") + scope(limited, zh), value: boxes.reduce((n, l) => n + l.cpu, 0) },
     { label: (zh ? "分配内存" : "RAM allocated") + scope(limited, zh), value: bytes(boxes.reduce((n, l) => n + l.memory_mib, 0) * 1024 ** 2) },
   ],
-  View({ data: { boxes, limited }, api, zh }) {
+  View({ data: { boxes, limited }, connection, zh }) {
     const id = useLeaseID();
     const go = useGo();
     const atoll = useByName("atoll");
@@ -217,16 +229,16 @@ export const isle = operation("isle", {
             <CopyButton compact value={selected.id} />
           </div>
         </Section>
-        <Reading id={selected.id} api={api} zh={zh} />
+        <Reading id={selected.id} client={sdkClient(AtollClient, connection)} zh={zh} />
       </div>
     );
   },
 });
 
-function Reading({ id, api, zh }: { id: string; api: Api; zh: boolean }) {
+function Reading({ id, client, zh }: { id: string; client: AtollClient; zh: boolean }) {
   const { data, error } = useQuery({
     queryKey: ["operations", "isle", "stats", id],
-    queryFn: async () => sample.parse(await api(`/v1/leases/${id}/stats`)),
+    queryFn: async () => sample.parse(await client.stats(id, AbortSignal.timeout(20_000))),
     refetchInterval: 10_000,
     retry: false,
     gcTime: 0,
@@ -237,7 +249,7 @@ function Reading({ id, api, zh }: { id: string; api: Api; zh: boolean }) {
     <>
       <Figures>
         <Figure icon={Cpu} label="CPU" value={data.cpu === null ? "—" : data.cpu.toFixed(1) + "%"} sub={data.cpu === null ? (zh ? "等待第二次采样" : "Waiting for another sample") : (zh ? "100% 为单核" : "100% per core")} />
-        <Figure icon={MemoryStick} label={zh ? "内存工作集" : "Working set"} value={bytes(data.memory)} sub={data.pids + (zh ? " 个 PID" : " PIDs")} />
+        <Figure icon={MemoryStick} label={zh ? "内存工作集" : "Working set"} value={bytes(data.memory)} sub={data.pids + (zh ? " 个进程" : " PIDs")} />
       </Figures>
       <Section title={zh ? "资源使用率" : "Resource usage"} action={<When value={data.at} />}>
         <Usage label="CPU" current={data.cpu} limit={data.cpuLimit * 100} unit={data.cpuLimit + (zh ? " 核" : " cores")} />

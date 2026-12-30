@@ -37,8 +37,8 @@ export function validate(config: Config, zh: boolean) {
   const ids = new Set<number>(), names = new Set<string>();
   for (const s of config.services) {
     if (!service.safeParse(s).success || !s.name.trim() || !(s.subject || s.name).split(".").every(validToken))
-      return zh ? "每条路由需要 1–65535 的 ID、名称、有效的 NATS 主题和非负整数超时。" : "Each route needs an ID from 1–65535, a name, a valid NATS subject and a non-negative integer timeout.";
-    if (ids.has(s.id)) return (zh ? "服务 ID 重复 " : "Duplicate service ID ") + s.id;
+      return zh ? "每条路由需要 1–65535 的标识、名称、有效的 NATS 主题和非负整数超时。" : "Each route needs an ID from 1–65535, a name, a valid NATS subject and a non-negative integer timeout.";
+    if (ids.has(s.id)) return (zh ? "服务标识重复 " : "Duplicate service ID ") + s.id;
     if (names.has(s.name)) return (zh ? "服务名称重复 " : "Duplicate service name ") + s.name;
     names.add(s.name);
     ids.add(s.id);

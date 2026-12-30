@@ -1,6 +1,9 @@
 import type { Connection } from "@luminyra/console/embed";
 import { createWard, SessionOver, type WardProvider } from "@luminyra/console/lib/ward";
 
+import { createWardClient } from "../../../../src/lib/platform-clients.ts";
+import { i18n } from "./text";
+
 // ward is how the console signs in at ward and keeps the session, for the
 // tab's life.
 export const ward = createWard({ pending: "coffer.oidc", session: "coffer.session" });
@@ -37,14 +40,16 @@ export interface Organization {
 
 // organizations lists the ward organizations of whoever is signed in.
 export async function organizations(): Promise<Organization[]> {
-  const access = await acting.bearer();
   const p = acting.provider();
-  if (!p) throw new SessionOver("not signed in at ward");
-  // ward holds a browser to the allowed origins of the app it names.
-  const res = await fetch(`${p.issuer.replace(/\/+$/, "")}/v1/me/organizations`, { credentials: "omit", headers: { Authorization: `Bearer ${access}`, "X-Ward-App": p.client_id } });
-  if (!res.ok) throw new Error(`ward's organizations: ${res.status} ${res.statusText}`);
-  const body: { organizations?: { organization?: { organizationId?: string; name?: string } }[] } = await res.json();
-  return (body.organizations ?? []).flatMap(({ organization: o }) => (o?.organizationId ? [{ id: o.organizationId, name: o.name || o.organizationId }] : []));
+  if (!p) throw new SessionOver(i18n.t("login.expired"));
+  try {
+    const client = createWardClient({ server: p.issuer, bearer, expired: () => {} }, p.client_id, () => i18n.language || "en");
+    const body = await client.listMyOrganizations();
+    return (body.organizations ?? []).flatMap(({ organization: o }) => (o?.organizationId ? [{ id: o.organizationId, name: o.name || o.organizationId }] : []));
+  } catch (error) {
+    if (error instanceof SessionOver) throw error;
+    throw new Error(i18n.t("errors.organizations"), { cause: error });
+  }
 }
 
 // The organization last worked in, in this browser: a link to an approval
@@ -54,7 +59,7 @@ const last = "coffer.organization";
 
 // actFor makes the session speak for an organization, or for none.
 export async function actFor(organization: string): Promise<void> {
-  if (!acting.actFor) throw new Error("this session cannot change its organization");
+  if (!acting.actFor) throw new Error(i18n.t("errors.cannotSwitch"));
   await acting.actFor(organization);
   localStorage.setItem(last, organization);
 }

@@ -79,10 +79,13 @@ jobs:
         with:
           playwright: 'true'
       - if: matrix.module == 'ward'
+        id: pins
+        run: echo "ward=$(jq -r .ward scripts/platform-sdks.json)" >> "$GITHUB_OUTPUT"
+      - if: matrix.module == 'ward'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/ward
-          ref: 784d12115fc605290f055bfe1388950bafd9467e
+          ref: ${{ steps.pins.outputs.ward }}
           path: ward-source
           persist-credentials: false
       - if: matrix.module == 'ward'
@@ -108,22 +111,24 @@ jobs:
         with:
           path: deck
           persist-credentials: false
+      - id: pins
+        run: echo "sdk=$(jq -c . deck/scripts/platform-sdks.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/mast
-          ref: 6168b3d2e7579ce83912b208e48eaad263b6e19e
+          ref: ${{ fromJSON(steps.pins.outputs.sdk).mast }}
           path: mast
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/till
-          ref: 61ca91215ceab1c495cf3dca0e30b7da09afd5fc
+          ref: ${{ fromJSON(steps.pins.outputs.sdk).till }}
           path: till
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/bell
-          ref: b0efbaba1a0797e9e52d55848d011cfc07886eb1
+          ref: ${{ fromJSON(steps.pins.outputs.sdk).bell }}
           path: bell
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -131,17 +136,11 @@ jobs:
           node-version-file: deck/.nvmrc
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: till/go.mod
-          cache-dependency-path: |
-            till/go.sum
-            bell/go.sum
+          go-version-file: bell/go.mod
+          cache-dependency-path: bell/go.sum
       - name: Exercise the backend checks against Deck's definitions
         working-directory: deck
-        run: |
-          # These pins still read frontend files at their pre-migration paths.
-          cp modules/till/src/lib/money.ts ../till/web/src/lib/
-          cp modules/bell/src/lib/channel-settings.json ../bell/web/src/lib/
-          sh test/contracts.sh
+        run: sh test/contracts.sh
 
   image:
     # The image starts, and passes on what it should.

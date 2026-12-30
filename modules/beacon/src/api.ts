@@ -1,5 +1,6 @@
 import type { Connection } from "@luminyra/console/embed";
 import { QueryClient } from "@tanstack/react-query";
+import { sdkFetch } from "../../../src/lib/sdk.ts";
 
 export type Operator = { id: string; apps: string[]; destinations: string[]; events: string[]; attribution: "first" | "last"; env: string };
 export type Scope = { app_id: string; env: string };
@@ -47,16 +48,15 @@ export class Beacon {
   private async request<T>(path: string, query: Record<string, string>, signal?: AbortSignal, body?: unknown): Promise<T> {
     const url = new URL("v1/admin/" + path, this.connection.server);
     url.search = new URLSearchParams(query).toString();
-    const response = await fetch(url, {
+    const response = await sdkFetch(this.connection, url, {
       method: body ? "POST" : "GET",
-      headers: { Authorization: "Bearer " + (await this.connection.bearer()), ...(body !== undefined && { "Content-Type": "application/json" }) },
+      headers: { ...(body !== undefined && { "Content-Type": "application/json" }) },
       credentials: "omit",
       redirect: "error",
       cache: "no-store",
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
       body: JSON.stringify(body),
     });
-    if (response.status === 401) this.connection.expired();
     if (!response.ok) {
       const error = (await response.json().catch(() => null))?.error;
       throw Object.assign(new Error(typeof error === "string" ? error.slice(0, 300) : "HTTP " + response.status), { status: response.status });

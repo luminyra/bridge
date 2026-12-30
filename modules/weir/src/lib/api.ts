@@ -1,21 +1,25 @@
 import { shareLook } from "@luminyra/console/lib/look";
 import { serverURL } from "@luminyra/console/lib/server";
+import { HttpError, WeirClient, type WeirKeyRequest, type WeirUsageQuery } from "@luminyra/weir";
 
-import { actThrough, bearer, type Host, SessionOver, type WardProvider } from "./ward";
+import { actThrough, bearer, type Host, SessionOver, type WardProvider } from "./ward.ts";
+import { platformFetch, sdkHttpOptions } from "../../../../src/lib/sdk.ts";
+import { i18n } from "./text.ts";
+
+const language = () => i18n.language || "en";
 
 // The console is deployed apart from weir. config.json, beside
 // index.html, names the weir it talks to; without it, or without a
 // server in it, the console calls its own origin, as when one reverse
 // proxy serves both. A server with a path, such as
 // https://example.com/weir/, prefixes the API's paths.
-let root = new URL("/", window.location.href);
+let root = new URL("/", globalThis.location?.href ?? "https://localhost/");
 
 export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
+  readonly status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -27,6 +31,8 @@ export interface ConsoleConfig {
 // itself, the tokens of a sign-in at ward.
 export const wardSession = "@ward";
 let token = "";
+let sdkExpired = () => {};
+let personalSdk: WeirClient | undefined;
 
 // Deck proxies only the admin API. A model client needs its own public URL.
 let publicURL: string | undefined;
@@ -44,6 +50,8 @@ export function connect(to: Host & { publicURL?: string }) {
   root = new URL(to.server);
   publicURL = to.publicURL;
   token = wardSession;
+  sdkExpired = to.expired;
+  personalSdk = undefined;
   actThrough(to);
 }
 
@@ -77,6 +85,7 @@ export async function config(): Promise<ConsoleConfig> {
   const cfg: Partial<ConsoleConfig & { look_domain: string }> = await res.json();
   shareLook(cfg.look_domain);
   if (cfg.server) root = serverURL(cfg.server, window.location.href);
+  personalSdk = undefined;
   publicURL = root.href;
   return { server: root.href };
 }
@@ -89,7 +98,7 @@ export interface SignInMethods {
 // signInMethods asks weir how it signs members in, before anyone has. A
 // weir too old to say takes keys alone.
 export async function signInMethods(): Promise<SignInMethods> {
-  const res = await fetch(url("/weir/v1/auth/methods"), { credentials: "omit", cache: "no-store" });
+  const res = await platformFetch(root.href, url("/weir/v1/auth/methods"), {}, language());
   if (res.status === 404) return { ward: null };
   if (!res.ok) throw new ApiError(res.status, errorMessage(await res.text()) || res.statusText);
   return res.json();
@@ -106,26 +115,63 @@ function url(path: string, query?: Query): URL {
 }
 
 export async function request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
+  // The SDK accepts Ward sessions only. A standalone key uses the original API.
+  if (token === wardSession && /^\/weir\/v1\/me(?:\/|$)/.test(path)) {
+    personalSdk ??= new WeirClient(sdkHttpOptions({ server: root.href, bearer, expired: sdkExpired }, { language }));
+    try {
+      const standard = personalRequest(personalSdk, method, path, body, query);
+      if (standard) return await standard as T;
+    } catch (error) {
+      if (error instanceof SessionOver) throw new ApiError(401, error.message);
+      if (!(error instanceof HttpError)) throw error;
+      throw new ApiError(error.status, problemMessage(error.details, error.message));
+    }
+  }
   const auth = await authorization();
   const headers: Record<string, string> = auth ? { Authorization: `Bearer ${auth}` } : {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(url(path, query), {
+  const res = await platformFetch(root.href, url(path, query), {
     method,
     headers,
-    credentials: "omit",
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  }, language());
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   if (!res.ok) throw new ApiError(res.status, errorMessage(text) || res.statusText);
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+function personalRequest(client: WeirClient, method: string, path: string, body?: unknown, query?: Query): Promise<unknown> | undefined {
+  const route = path.slice("/weir/v1/me".length);
+  if (method === "GET") {
+    if (!route) return client.me();
+    if (route === "/key-options") return client.keyOptions();
+    if (route === "/budgets") return client.budgets();
+    if (route === "/keys") {
+      const after = typeof query?.after === "string" && query.after ? query.after : undefined;
+      const limit = typeof query?.limit === "number" ? query.limit : undefined;
+      return client.keys({ after, limit });
+    }
+    if (route === "/usage") {
+      const filters = Object.entries(query ?? {}).filter(([, value]) => value !== undefined && value !== "");
+      return client.usage(Object.fromEntries(filters) as WeirUsageQuery);
+    }
+  }
+  if (!route && method === "PATCH") return client.updateMe(body as Parameters<WeirClient["updateMe"]>[0]);
+  if (route === "/keys" && method === "POST") return client.createKey(body as WeirKeyRequest);
+  const revoked = /^\/keys\/([^/]+)$/.exec(route);
+  if (revoked && method === "DELETE") return client.revokeKey(decodeURIComponent(revoked[1]));
+}
+
 // weir answers errors as problem details ({title, status, detail}).
+function problemMessage(problem: unknown, fallback: string): string {
+  const v = problem as { detail?: string; title?: string; error?: { message?: string }; message?: string } | undefined;
+  return String(v?.detail || v?.title || v?.error?.message || v?.message || fallback);
+}
+
 export function errorMessage(text: string): string {
   try {
-    const v = JSON.parse(text);
-    return String(v?.detail || v?.title || v?.error?.message || v?.message || text);
+    return problemMessage(JSON.parse(text), text);
   } catch {
     return text.trim();
   }
