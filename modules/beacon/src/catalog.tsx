@@ -123,7 +123,7 @@ export function Catalog({ kind }: { kind: Kind }) {
   const help = {
     campaigns: destinations.length
       ? t("落地页由服务端授权。更换落地页时，已印刷的二维码仍可使用。", "Change an approved destination without reprinting QR codes.")
-      : t("请先在 Beacon 配置落地页。", "Configure destinations in Beacon first."),
+      : t("请先在推广服务配置落地页。", "Configure destinations in Beacon first."),
     channels: t("按触达方式区分流量来源。", "Group traffic by acquisition channel."),
     placements: t("为每个投放位置设置独立点位。", "Create a placement for each location or surface."),
     links: t(

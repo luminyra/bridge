@@ -69,10 +69,10 @@ function Templates({ items, picked, onPick }: { items: MailTemplate[]; picked: s
       <ul className="mt-4 -ml-3 hidden flex-col gap-0.5 lg:flex">
         {items.map((m) => (
           <li key={m.name}>
-            <button type="button" aria-current={m.name === picked} onClick={() => onPick(m.name)} className={cn("flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm outline-ring transition-colors hover:bg-muted focus-visible:outline-2", m.name === picked && "bg-brand-wash font-medium text-brand-ink hover:bg-brand-wash")}>
+            <Button type="button" variant="ghost" aria-current={m.name === picked} onClick={() => onPick(m.name)} className={cn("min-h-9 w-full justify-between rounded-lg px-3 text-left text-sm", m.name === picked && "bg-brand-wash font-medium text-brand-ink hover:bg-brand-wash")}>
               {name(m)}
               {m.custom && <Badge variant="outline">{t("mail.custom")}</Badge>}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

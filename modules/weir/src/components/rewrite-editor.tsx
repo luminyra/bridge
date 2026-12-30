@@ -38,15 +38,16 @@ export function RewriteEditor({ value, onChange, errors }: { value: RuleDraft[];
                 {dialects.map((d) => {
                   const on = r.dialects.includes(d);
                   return (
-                    <button
+                    <Button
                       key={d}
                       type="button"
+                      variant="ghost"
                       aria-pressed={on}
                       onClick={() => set(i, { dialects: on ? r.dialects.filter((x) => x !== d) : [...r.dialects, d] })}
                       className={cn("h-8 rounded-lg border px-2.5 text-xs font-medium outline-ring transition-colors focus-visible:outline-2", on ? "border-primary bg-brand-wash text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
                     >
                       {d}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

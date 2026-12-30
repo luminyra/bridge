@@ -15,7 +15,7 @@ import { z } from "zod";
 import { Note } from "@/components/note";
 import { SecretInput } from "@/components/secret-input";
 import { useOnce } from "@/hooks/use-once";
-import { api, type Credential, enc } from "@/lib/api";
+import { api, type Credential } from "@/lib/api";
 import { ahead, endOf } from "@/lib/days";
 import { providersQuery } from "@/lib/queries";
 
@@ -59,7 +59,7 @@ export function RegisterDialog({ trigger }: { trigger: ReactElement }) {
       }}
       onSubmit={async (values) => {
         const secret = take(values);
-        const made = await once.run((key) => api.post<Credential>("/v1/credentials", { name: values.name, provider: values.provider, kind: "token", secret, expires_at: endOf(values.expires) }, key));
+        const made = await once.run((key) => api((client) => client.register({ name: values.name, provider: values.provider, kind: "token", secret, expires_at: endOf(values.expires) }, key)));
         void navigate({ to: "/credentials/$credential", params: { credential: made.id } });
       }}
       title={t("credentials.register")}
@@ -99,7 +99,10 @@ export function RotateDialog({ credential: c, trigger }: { credential: Credentia
         form.reset(blank);
         setOpen(next);
       }}
-      onSubmit={(values) => api.post(`/v1/credentials/${enc(c.id)}/versions`, { expected_version: c.version, secret: take(values), expires_at: endOf(values.expires) })}
+      onSubmit={(values) => {
+        const secret = take(values);
+        return api((client) => client.rotate(c.id, { expected_version: c.version, secret, expires_at: endOf(values.expires) }));
+      }}
       title={t("credentials.rotateTitle", { name: c.name })}
       description={t("credentials.rotateHint")}
       submitLabel={t("credentials.rotateSubmit")}

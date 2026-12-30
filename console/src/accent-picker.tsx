@@ -6,6 +6,7 @@ import { cn } from "cn";
 
 import { ownColor, useTheme } from "./theme-provider";
 import { type Accent, accents } from "./lib/accent";
+import { Button } from "./ui/button";
 
 // AccentPicker picks the theme color: a swatch per preset, and a last one
 // that opens the system's color picker for a color of one's own. Inside a
@@ -29,9 +30,11 @@ export function AccentPicker({ menu = false, className }: { menu?: boolean; clas
       {accents.map((a) => {
         const on = a === accent;
         const swatch = (
-          <button
+          <Button
             key={a}
             type="button"
+            size={menu ? "icon-xs" : "icon-sm"}
+            variant="ghost"
             {...(!menu && { role: "radio", "aria-checked": on })}
             aria-label={t(`accent.names.${a}`)}
             title={t(`accent.names.${a}`)}
@@ -45,7 +48,7 @@ export function AccentPicker({ menu = false, className }: { menu?: boolean; clas
           >
             {a === "custom" && !on && <Pipette className="size-3.5 drop-shadow" />}
             {on && <Check className="size-3.5 [color:var(--accent-on,#1d2939)] drop-shadow-sm" strokeWidth={3} />}
-          </button>
+          </Button>
         );
         return menu ? <Menu.RadioItem key={a} value={a} closeOnClick={a !== "custom"} nativeButton render={swatch} /> : swatch;
       })}

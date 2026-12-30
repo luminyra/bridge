@@ -4,11 +4,13 @@ import type { Attention } from "@luminyra/console/embed";
 import { moreLink } from "@luminyra/console/overview";
 import { PageHeader } from "@luminyra/console/page-header";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { Toggle } from "@luminyra/console/ui/toggle";
 import { Link } from "@tanstack/react-router";
 import { Activity, AppWindow, ArrowRight, BellRing, Clock3, Layers, Server, Star } from "lucide-react";
 import { useCallback, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { showServiceCode } from "@/lib/text";
 import { useApps } from "@/context/apps";
 import { type Shown, useServices } from "@/context/services";
 import { Shortcuts } from "@/hooks/use-shortcuts";
@@ -30,7 +32,8 @@ function matches(service: Shown, status: Attention | undefined, view: View) {
 }
 
 function QuickLinks({ names, services, pinned }: { names: Name[]; services: Shown[]; pinned?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const showCode = showServiceCode(i18n);
   const links = names.filter((name) => services.some((s) => s.name === name && s.standing !== "asking"));
   if (!links.length) return null;
   const Icon = pinned ? Star : Clock3;
@@ -42,7 +45,7 @@ function QuickLinks({ names, services, pinned }: { names: Name[]; services: Show
       </span>
       {links.map((name) => (
         <Link key={name} to={`/${name}` as "/"} className="rounded-md px-2 py-1.5 hover:bg-muted hover:text-brand-ink">
-          {t(`services.${name}.name`)} · {name}
+          {t(`services.${name}.name`)}{showCode && " · " + name}
         </Link>
       ))}
     </div>
@@ -110,11 +113,13 @@ export function HomePage() {
             ["all", Layers],
           ] as const
         ).map(([value, Icon]) => (
-          <button
+          <Toggle
+            size="sm"
+            className="h-auto min-w-0 rounded-none p-4"
             key={value}
-            type="button"
-            aria-pressed={view === value}
-            onClick={() => {
+            pressed={view === value}
+            onPressedChange={(pressed) => {
+              if (!pressed) return;
               selectView(value);
               setFilter("allItems");
             }}
@@ -123,7 +128,7 @@ export function HomePage() {
             <Icon aria-hidden="true" />
             <span>{count(value)}</span>
             <small>{t("home.countUnit")}</small>
-          </button>
+          </Toggle>
         ))}
       </div>
       <ServiceChart services={scoped} results={results} />
@@ -139,9 +144,9 @@ export function HomePage() {
               <h2 id="queue-title">{t("home.queue")}</h2>
               <div className="deck-tabs" role="group" aria-label={t("home.queue")}>
                 {(["allItems", "alertItem", "pendingItem"] as const).map((v) => (
-                  <button type="button" key={v} aria-pressed={filter === v} onClick={() => setFilter(v)}>
+                  <Toggle size="sm" className="h-auto min-w-0 rounded-none px-0.5" key={v} pressed={filter === v} onPressedChange={(pressed) => { if (pressed) setFilter(v); }}>
                     {t(`home.${v}`)}
-                  </button>
+                  </Toggle>
                 ))}
               </div>
               <div className="deck-queue-row deck-column-labels" aria-hidden="true">

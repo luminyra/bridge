@@ -59,7 +59,7 @@ export function MachineDetail() {
   const col = columns<MachineKey>();
   const cols = col.columns([
     col.accessor("name", { header: t("common.name"), cell: ({ row: { original: k } }) => <Named kind="credential"><span className="font-medium">{k.name || "—"}</span></Named> }),
-    col.accessor("keyId", { header: "ID", meta: { className: "max-sm:hidden @max-3xl/table:hidden" }, cell: ({ getValue }) => <Clip max="max-w-40" className="font-mono text-xs text-muted-foreground">{getValue()}</Clip> }),
+    col.accessor("keyId", { header: t("common.id"), meta: { className: "max-sm:hidden @max-3xl/table:hidden" }, cell: ({ getValue }) => <Clip max="max-w-40" className="font-mono text-xs text-muted-foreground">{getValue()}</Clip> }),
     col.accessor("algorithm", { header: t("machines.algorithm"), meta: { className: "max-sm:hidden @max-xl/table:hidden" } }),
     col.accessor((k) => k.lastUseTime ?? "", { id: "used", header: t("machines.lastUsed"), cell: ({ getValue }) => (getValue() ? <When value={getValue()} ago /> : <span className="text-muted-foreground">{t("machines.never")}</span>) }),
     col.accessor((k) => k.expireTime ?? "", { id: "expires", header: t("machines.expires"), cell: ({ getValue }) => <Expires value={getValue()} /> }),
@@ -79,7 +79,7 @@ export function MachineDetail() {
         status={<><Standing machine={m} />{m.kind}</>}
         facts={[
           [t("machines.owner"), m.ownerUserId ? <UserName key="owner" app={app} id={m.ownerUserId} bare /> : t("machines.backend")],
-          ["ID", <Copyable key="id" value={m.machineId} />],
+          [t("common.id"), <Copyable key="id" value={m.machineId} />],
           [t("common.created"), time(m.createTime)],
           [t("machines.organization"), m.organizationId && <Link key="organization" to="/apps/$app/organizations/$organization" params={{ app, organization: m.organizationId }} className="text-link">{organization.data?.name ?? m.organizationId}</Link>],
         ]}

@@ -1,5 +1,6 @@
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Button } from "@luminyra/console/ui/button";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { When } from "@luminyra/console/when";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -15,7 +16,7 @@ const states = {
 const reasons = {
   no_worker: ["没有可用节点或容量", "No eligible worker or capacity"],
   conflict: ["状态或配置已变化", "State or configuration changed"],
-  not_found: ["Agent 不存在", "Agent missing"],
+  not_found: ["智能体不存在", "Agent missing"],
   unavailable: ["目录不可用", "Catalog unavailable"],
   failed: ["命令失败，请查看审计记录", "Command failed. Check the audit log."],
 } as const;
@@ -140,10 +141,9 @@ export function ServerBatches({ fleet, rows, disabled, q, status, assignedNode }
       </fieldset>}
     {items.length > 0 && <div aria-label={t("最近批次", "Recent batches")} role="region">
       {items.filter((b, i) => i === 0 || active(b)).map(row)}
-      {items.slice(1).some(b => !active(b)) && <details>
-        <summary className="cursor-pointer px-4 py-2 text-sm">{t("更早的批次", "Earlier batches")}</summary>
+      {items.slice(1).some(b => !active(b)) && <Disclosure summary={<span className="px-4 py-2 text-sm">{t("更早的批次", "Earlier batches")}</span>}>
         {items.slice(1).filter(b => !active(b)).map(row)}
-      </details>}
+      </Disclosure>}
     </div>}
   </>;
 }

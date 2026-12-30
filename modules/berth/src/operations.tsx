@@ -3,6 +3,7 @@ import { useHost } from "@luminyra/console/embed";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Checkbox } from "@luminyra/console/ui/checkbox";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { CircleDashed, Globe, Package, Plug, RefreshCw, ShieldCheck } from "lucide-react";
@@ -15,6 +16,28 @@ import { State, date, useRead, useAction, useText, useAPI, usePermission, panel,
 const code = "max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere";
 const approvalStates = { PENDING: ["待审批", "Pending"], DONE: ["已执行", "Executed"], DENIED: ["已拒绝", "Denied"], CANCELLED: ["已取消", "Cancelled"], FAILED: ["执行失败", "Failed"], EXPIRED: ["已过期", "Expired"] } as const;
 const stateOptions = Object.entries(approvalStates);
+const auditLabels: Record<string, readonly [string, string]> = {
+  success: ["成功", "Success"],
+  denied: ["已拒绝", "Denied"],
+  failed: ["失败", "Failed"],
+  pending: ["处理中", "Pending"],
+  user: ["用户", "User"],
+  system: ["系统", "System"],
+  service: ["服务", "Service"],
+  install: ["安装", "Install"],
+  plugin: ["插件", "Plugin"],
+  approval: ["审批", "Approval"],
+  policy: ["策略", "Policy"],
+  "approval.cancel": ["取消审批", "Cancel approval"],
+  "approval.decide": ["处理审批", "Decide approval"],
+  "install.create": ["创建安装", "Create install"],
+  "install.update": ["更新安装", "Update install"],
+  "install.delete": ["删除安装", "Delete install"],
+};
+function auditValue(t: ReturnType<typeof useText>, raw: string) {
+  const label = auditLabels[raw];
+  return label ? t(...label) : raw;
+}
 
 export function Approvals({ me, search }: { me?: Identity; search: string }) {
   const t = useText(), host = useHost()!;
@@ -40,7 +63,7 @@ export function Approvals({ me, search }: { me?: Identity; search: string }) {
       </div>
       <form className={row} onSubmit={e => { e.preventDefault(); const next = draft.trim(); setDraft(next); update({ machine: next }); }}>
         <Input className="min-w-36 flex-1 sm:max-w-80" value={draft} onChange={e => setDraft(e.target.value)}
-          placeholder={t("调用方 ID", "Caller ID")} aria-label={t("调用方 ID", "Caller ID")} />
+          placeholder={t("调用方标识", "Caller ID")} aria-label={t("调用方标识", "Caller ID")} />
         {activeScope !== "pending" && <SelectDropdown aria-label={t("审批状态", "Approval state")} className="w-auto" value={state || "all"}
           items={[{ value: "all", icon: <CircleDashed />, label: t("全部状态", "All states") }, ...stateOptions.map(([key, [zh, en]]) => ({ value: "APPROVAL_STATE_" + key, icon: stateIcon(key), label: t(zh, en) }))]}
           onChange={v => update({ state: v === "all" ? "" : v })} />}
@@ -62,7 +85,7 @@ function ApprovalList({ scope, state, callerId, me }: { scope: ApprovalScope; st
   const page = query.data;
   return <>
     {action.feedback}
-    {page?.limited && <p role="status" className={muted}>{t("此版本的 Berth 仅返回最近 100 条可见记录。筛选只涵盖这批记录，较早的记录可能未显示。", "This version of Berth returns only the latest 100 visible records. Filters cover that batch. Older matches may be missing.")}</p>}
+    {page?.limited && <p role="status" className={muted}>{t("此版本的插件服务仅返回最近 100 条可见记录。筛选只涵盖这批记录，较早的记录可能未显示。", "This version of Berth returns only the latest 100 visible records. Filters cover that batch. Older matches may be missing.")}</p>}
     <State query={query} empty={!page?.items.length && !page?.limited} />
     {!query.error && page?.items.map(a => <Decision key={a.id} item={a} action={action} admin={scope === "app" && me?.admin ? me.userId : ""} />)}
     {(cursors.length > 1 || page?.next) && <div className={row}>
@@ -151,7 +174,7 @@ export function Sources() {
       >
         <div className="grid gap-3 md:grid-cols-3">
           {[
-            ["url", t("插件源 URL", "Source URL")],
+            ["url", t("插件源地址", "Source URL")],
             ["npmUrl", "npm URL"],
             ["distUrl", "Distribution URL"],
           ].map(([name, label]) => (
@@ -239,10 +262,9 @@ function Import() {
     { busy, run, feedback } = useAction(),
     [remote, setRemote] = useState(true);
   return (
-    <details className={panel}>
-      <summary className="cursor-pointer font-medium">{t("导入插件", "Import plugin")}</summary>
+    <Disclosure className={panel} summary={t("导入插件", "Import plugin")}>
       <form
-        className="mt-4 grid gap-3"
+        className="grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget,
@@ -276,7 +298,7 @@ function Import() {
           items={[{ value: "remote", icon: <Globe />, label: t("远程插件", "Remote plugin") }, { value: "hosted", icon: <Package />, label: "npm .tgz" }]}
           onChange={(value) => setRemote(value === "remote")} />
         <label>
-          {t("插件 ID", "Plugin ID")}
+          {t("插件标识", "Plugin ID")}
           <Input name="pluginId" required={remote} />
         </label>
         {remote ? (
@@ -286,7 +308,7 @@ function Import() {
               <Input name="version" required />
             </label>
             <label>
-              Manifest JSON
+              清单 JSON
               <Textarea name="manifestJson" required />
             </label>
           </>
@@ -307,7 +329,7 @@ function Import() {
         </Button>
         {feedback}
       </form>
-    </details>
+    </Disclosure>
   );
 }
 export function Reviews() {
@@ -362,10 +384,9 @@ function Review({ v, path }: { v: Version; path: string }) {
         {v.integrity} {v.reviewNote}
       </p>
       <Manifest version={v} />
-      <details>
-        <summary className="cursor-pointer">Manifest JSON</summary>
+      <Disclosure summary="清单 JSON">
         <pre className={code}>{v.manifestJson}</pre>
-      </details>
+      </Disclosure>
       <div className={row}>
         <Input
           className="min-w-40 flex-1"
@@ -423,7 +444,7 @@ export function Policies() {
         }}
       >
         <label>
-          {t("插件 ID", "Plugin ID")}
+          {t("插件标识", "Plugin ID")}
           <Input required className="mt-2" value={id} onChange={(e) => selectPlugin(e.target.value.trim())} />
         </label>
         <div className="grid gap-3">
@@ -455,8 +476,9 @@ export function Policies() {
       </form>
       <div className="divide-y rounded-xl border bg-card">
         {list.map((p) => (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             key={p.pluginId}
             className={row + " w-full p-4 hover:bg-muted aria-pressed:bg-muted"}
             aria-pressed={p === current}
@@ -465,7 +487,7 @@ export function Policies() {
             <strong>{p.pluginId}</strong>
             <span className={muted}>{p.pinnedVersion}</span>
             <span className="ml-auto">{p.allowed ? t("允许", "Allowed") : t("禁止", "Denied")}</span>
-          </button>
+          </Button>
         ))}
       </div>
     </>
@@ -489,22 +511,23 @@ export function Audit() {
           setFilter("&actorId=" + encodeURIComponent(String(data.get("actor"))) + "&installId=" + encodeURIComponent(String(data.get("install"))));
         }}
       >
-        <Input className="min-w-36 flex-1" name="actor" placeholder={t("操作者 ID", "Actor ID")} aria-label={t("操作者 ID", "Actor ID")} />
-        <Input className="min-w-36 flex-1" name="install" aria-label={t("安装 ID", "Install ID")} placeholder={t("安装 ID", "Install ID")} />
+        <Input className="min-w-36 flex-1" name="actor" placeholder={t("操作者标识", "Actor ID")} aria-label={t("操作者标识", "Actor ID")} />
+        <Input className="min-w-36 flex-1" name="install" aria-label={t("安装标识", "Install ID")} placeholder={t("安装标识", "Install ID")} />
         <Button type="submit">{t("筛选", "Filter")}</Button>
       </form>
       <State query={query} empty={!query.data?.events?.length} />
       <div className="divide-y rounded-xl border bg-card">
         {query.data?.events?.map((e) => (
-          <details key={e.id} className="p-4 wrap-anywhere">
-            <summary className="cursor-pointer">
-              <strong>{e.action}</strong> · {e.outcome} · {e.actorId} <span className={muted}>{date(e.occurTime)}</span>
-            </summary>
+          <Disclosure key={e.id} className="p-4 wrap-anywhere" summary={
+            <>
+              <strong>{auditValue(t, e.action)}</strong> · {auditValue(t, e.outcome)} · {e.actorId} <span className={muted}>{date(e.occurTime)}</span>
+            </>
+          }>
             <p className="my-2">
-              {e.actorKind} {e.onBehalfOf} · {e.resourceType} {e.resourceId} · {e.reason}
+              {auditValue(t, e.actorKind)} {e.onBehalfOf} · {auditValue(t, e.resourceType)} {e.resourceId} · {e.reason}
             </p>
             <pre className={code}>{e.attrsJson || "{}"}</pre>
-          </details>
+          </Disclosure>
         ))}
       </div>
       <div className={row}>

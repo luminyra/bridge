@@ -211,9 +211,9 @@ function Raw({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="mt-0.5 block">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-sm underline underline-offset-2 outline-ring hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2">
+      <Button type="button" variant="link" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-sm underline underline-offset-2 outline-ring hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2">
         {t(open ? "overview.hideRaw" : "overview.showRaw")}
-      </button>
+      </Button>
       {open && <code className="mt-1 block rounded-md bg-muted px-2 py-1.5 font-mono text-xs [overflow-wrap:anywhere] text-foreground">{text}</code>}
     </span>
   );

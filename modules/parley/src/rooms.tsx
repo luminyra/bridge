@@ -421,17 +421,19 @@ export function Rooms(access: Access & { user?: string }) {
                     <Icon className="size-4" />
                   </span>
                   <div className="min-w-0">
-                    <button
+                    <Button
                       type="button"
                       aria-haspopup="dialog"
                       onClick={(event) => {
                         trigger.current = event.currentTarget;
                         select(s.id);
                       }}
-                      className="break-words text-left font-medium text-link hover:underline"
+                      variant="link"
+                      size="xs"
+                      className="h-auto p-0 break-words text-left font-medium"
                     >
                       {s.title || s.id}
-                    </button>
+                    </Button>
                     <p className="text-xs text-muted-foreground">
                       {t(`meetings.${s.kind}` as const)} · {t("meetings.capacity", { count: s.capacity })} ·{" "}
                       <time dateTime={s.createdAt}>

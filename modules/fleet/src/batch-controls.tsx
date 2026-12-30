@@ -1,4 +1,5 @@
 import { Button } from "@luminyra/console/ui/button";
+import { Checkbox } from "@luminyra/console/ui/checkbox";
 import { useEffect, useRef, useState } from "react";
 import { agentPath, type Agent, type Fleet } from "./api";
 import { runBatch } from "./batch";
@@ -54,14 +55,14 @@ export function BatchControls({ fleet, rows, scope, stopOnly, onPreview }: { fle
   return <div className="space-y-3 border-y bg-muted/30 p-4 text-sm">
     <p>{onPreview ? t("勾选本页，或预览所有页面的匹配项。", "Select on this page or preview matches across all pages.") : t("仅限当前页，最多同时发送 4 个请求。", "Current page only, up to 4 concurrent requests.")}
       {stopping && t("停止会中断任务并释放关联沙箱。", " Stopping interrupts work and releases attached sandboxes.")}</p>
-    <label className="flex items-center gap-2"><input type="checkbox" disabled={!plan.candidates.length} checked={!!selected.length && selected.length === plan.candidates.length} onChange={e => select(e.target.checked ? plan.candidates.map(a => a.id) : [])} />{t("全选本页可操作项", "Select all eligible on this page")}</label>
+    <label className="flex items-center gap-2"><Checkbox disabled={!plan.candidates.length} checked={!!selected.length && selected.length === plan.candidates.length} onCheckedChange={checked => select(checked === true ? plan.candidates.map(a => a.id) : [])} />{t("全选本页可操作项", "Select all eligible on this page")}</label>
     <div className="grid max-h-56 gap-2 overflow-auto sm:grid-cols-2">
       {plan.candidates.map(a => <label className="flex min-w-0 items-center gap-2" key={a.id}>
-        <input type="checkbox" checked={selected.includes(a.id)} onChange={e => select(e.target.checked ? [...selected, a.id] : selected.filter(id => id !== a.id))} />
+        <Checkbox checked={selected.includes(a.id)} onCheckedChange={checked => select(checked === true ? [...selected, a.id] : selected.filter(id => id !== a.id))} />
         <span className="break-all">{a.name} · {a.id}</span>
       </label>)}
     </div>
-    {invalid && <p role="alert">{t("所选 Agent 已变化，请重新选择。", "Selection changed. Please reselect.")}</p>}
+    {invalid && <p role="alert">{t("所选智能体已变化，请重新选择。", "Selection changed. Please reselect.")}</p>}
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant={stopping ? "destructive" : "default"} disabled={!selected.length || invalid} onClick={() => onPreview ? onPreview(plan.action, selected) : void submit(plan)}>
         {onPreview ? t("预览所选", "Preview selection") : stopping ? t("确认停止", "Confirm stop") : t("确认启动", "Confirm start")} ({selected.length})

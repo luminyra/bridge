@@ -130,7 +130,7 @@ function Edit({ app, taken, provider, onClose }: { app: string; taken: string[];
         <FormField control={form.control} name="name" label={t("common.name")} description={t("providers.nameHint")}>
           {(field) => <Input {...field} />}
         </FormField>
-        <FormField control={form.control} name="id" label="ID" description={t("providers.idHint")}>
+        <FormField control={form.control} name="id" label={t("common.id")} description={t("providers.idHint")}>
           {(field) => <Input {...field} disabled={!adding} spellCheck={false} />}
         </FormField>
       </div>

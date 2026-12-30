@@ -77,9 +77,9 @@ export function TextsEditor({ app, content, onChange, locale, onLocale, channel,
 
 function Chip({ on, onClick, title, children }: { on: boolean; onClick: () => void; title?: string; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} title={title} onClick={onClick} className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium outline-ring transition-colors focus-visible:outline-2", on ? "border-transparent bg-brand-wash text-brand-ink" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+    <Button type="button" size="sm" variant="ghost" aria-pressed={on} title={title} onClick={onClick} className={cn("rounded-lg border px-3 text-sm font-medium transition-colors", on ? "border-transparent bg-brand-wash text-brand-ink" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
       {children}
-    </button>
+    </Button>
   );
 }
 

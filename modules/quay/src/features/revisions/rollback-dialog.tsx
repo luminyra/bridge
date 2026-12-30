@@ -51,7 +51,7 @@ export function RollbackDialog({ number, active, trigger }: { number: number; ac
       done={null}
       onSubmit={async ({ message, force }) => {
         try {
-          const rev = await api.post<Revision>(`/v1/revisions/${number}/rollback`, { message, force });
+          const rev = await api.post<Revision>(`/v1/revisions/${number}/rollback`, { message: message || t("revisions.rollbackPlaceholder", { number }), force });
           toast.success(t("revisions.rolledBack", { number: rev.number }));
           void navigate({ to: "/revisions/$number", params: { number: String(rev.number) } });
         } catch (e) {

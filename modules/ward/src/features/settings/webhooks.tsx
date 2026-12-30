@@ -47,7 +47,7 @@ export function Webhooks() {
   const col = columns<Webhook>();
   const cols = col.columns([
     col.accessor("url", {
-      header: "URL",
+      header: t("webhooks.address"),
       meta: { className: "w-1/2 max-w-0" },
       cell: ({ row: { original: w } }) => (
         <span className="flex min-w-0 flex-col">
@@ -125,7 +125,7 @@ function Edit({ app, webhook, onClose, onSecret }: { app: string; webhook: Webho
         else await api.patch(appPath(app, `/webhooks/${enc(webhook!.webhookId)}`), { ...body, eventTypes: { patterns: splitList(v.events) } });
       }}
     >
-      <FormField control={form.control} name="url" label="URL" description={t("webhooks.urlHint")}>
+      <FormField control={form.control} name="url" label={t("webhooks.address")} description={t("webhooks.urlHint")}>
         {(field) => <Input {...field} type="url" placeholder="https://api.example.com/hooks/ward" />}
       </FormField>
       <FormField control={form.control} name="events" label={t("webhooks.events")} description={t("webhooks.eventsHint")}>

@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { api, enc, type Invocation } from "@/lib/api";
+import { api, type Invocation } from "@/lib/api";
 
 // ReviewDialog records what a manager found at the provider about a write
 // whose outcome coffer does not know. It sends nothing to the provider.
@@ -34,7 +34,7 @@ export function ReviewDialog({ invocation: v }: { invocation: Invocation }) {
         if (next) form.reset(blank);
         setOpen(next);
       }}
-      onSubmit={(values) => api.post(`/v1/invocations/${enc(v.id)}/resolve`, values)}
+      onSubmit={(values) => api((client) => client.resolve(v.id, values))}
       title={t("review.title")}
       description={t("review.hint")}
       submitLabel={t("review.submit")}

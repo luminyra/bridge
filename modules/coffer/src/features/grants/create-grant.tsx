@@ -21,7 +21,7 @@ import { Name } from "@/components/plain-text";
 import { scopeText } from "@/features/invocations/target";
 import { useLabel } from "@/hooks/use-label";
 import { useOnce } from "@/hooks/use-once";
-import { api, type Grant } from "@/lib/api";
+import { api } from "@/lib/api";
 import { ahead, endOf } from "@/lib/days";
 import { credentialChoicesQuery, allGrantsQuery, providersQuery } from "@/lib/queries";
 
@@ -88,8 +88,10 @@ export function CreateGrant() {
       onSubmit={(v) => {
         if (!active.some((c) => c.id === v.credential)) throw new Error(t("grants.pickCredential"));
         const scope = actions.find((a) => a.name === v.action)?.scope ?? [];
-        const body = { subject: v.subject, credential_id: v.credential, action: v.action, constraints: Object.fromEntries(scope.map((name) => [name, split(v.scope[name] ?? "")])), approval: v.approval, expires_at: endOf(v.expires, longest) };
-        return once.run((key) => api.post<Grant>("/v1/grants", body, key));
+        const expiresAt = endOf(v.expires, longest);
+        if (!expiresAt) throw new Error(t("grants.expiresInvalid", { days: longest }));
+        const body = { subject: v.subject, credential_id: v.credential, action: v.action, constraints: Object.fromEntries(scope.map((name) => [name, split(v.scope[name] ?? "")])), approval: v.approval, expires_at: expiresAt };
+        return once.run((key) => api((client) => client.grant(body, key)));
       }}
       title={t("grants.create")}
       description={t("grants.createHint")}

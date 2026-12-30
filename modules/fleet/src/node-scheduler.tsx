@@ -35,8 +35,8 @@ function Transitions({ id }: { id: string }) {
   const t = useText(), q = useSnapshot("tide");
   if (!q.open && q.standing !== "failed") return null;
   const rows = q.data?.transitions.filter(row => row.id === id) ?? [];
-  return <Section flush title={t("最近状态变更", "Recent transitions")} description={t("Tide · 本次启动保留的最近 100 条记录，按命令 ID 匹配。", "Tide · matching command ID among the last 100 transitions since startup.")}
-    action={q.open && q.data?.enabled && <a href={"#/tide?process=" + encodeURIComponent(id)} className={moreLink}>{t("在 Tide 查看流程", "Open in Tide")}</a>}>
+  return <Section flush title={t("最近状态变更", "Recent transitions")} description={t("流程管理 · 本次启动保留的最近 100 条记录，按命令标识匹配。", "Tide · matching command ID among the last 100 transitions since startup.")}
+    action={q.open && q.data?.enabled && <a href={"#/tide?process=" + encodeURIComponent(id)} className={moreLink}>{t("在流程管理查看流程", "Open in Tide")}</a>}>
     {q.error ? <ErrorAlert error={q.error} className="m-4" /> : <List loading={!q.data} empty={q.data && (!q.data.enabled ? t("此实例未启用远程调度。", "Remote scheduling is disabled.") : !rows.length && t("保留的变更中没有此命令的记录。", "No matching transitions in the retained history."))}>
       {rows.map(r => <ListItem key={r.version} className="flex-wrap"><div className="min-w-0 break-words">
         <strong className="font-medium">{r.from && t(stateLabel(r.from, true), r.from) + " → "}{t(stateLabel(r.to, true), r.to)}</strong>
@@ -51,8 +51,8 @@ export function NodeCommands({ node, command }: { node: string; command: string 
   const rows = q.data?.commands.filter(c => c.executor === node && (!command || c.id === command)) ?? [];
   const selected = command && rows[0];
   return <>
-    <Section flush title={command ? t("调度命令", "Scheduling command") : t("未完成命令", "Outstanding commands")} description={t("Crew · 当前节点的命令快照。", "Crew · current command snapshot for this worker.")}
-      action={q.open && q.data?.enabled && <a className={moreLink} href={"#/crew?" + new URLSearchParams(selected ? { command: selected.id } : { node })}>{t("在 Crew 查看", "Open in Crew")}</a>}>
+    <Section flush title={command ? t("调度命令", "Scheduling command") : t("未完成命令", "Outstanding commands")} description={t("执行器 · 当前节点的命令快照。", "Crew · current command snapshot for this worker.")}
+      action={q.open && q.data?.enabled && <a className={moreLink} href={"#/crew?" + new URLSearchParams(selected ? { command: selected.id } : { node })}>{t("在执行器查看", "Open in Crew")}</a>}>
       {q.error ? <ErrorAlert error={q.error} className="m-4" /> : <List loading={!q.data} empty={q.data && (!q.data.enabled ? t("此实例未启用远程调度。", "Remote scheduling is disabled.") : !rows.length && (command ? t("当前节点返回的未完成命令中没有这条记录。", "This command is not in this worker’s returned outstanding commands.") : t("当前快照没有返回此节点的未完成命令。", "No outstanding commands returned for this worker.")))}>
         {rows.map(c => <ListItem key={c.id} className="flex-wrap"><div className="min-w-0 grow"><strong className="break-all font-mono text-sm">{c.id}</strong><p className="text-xs text-muted-foreground">{t("投递", "Deliveries")} {c.delivery} · {t("尝试", "Attempts")} {c.attempts} · <When value={c.updated} /></p></div>
           <StatusPill tone={c.state === "unknown" ? "warn" : "info"}>{t(stateLabel(c.state, true), c.state)}</StatusPill>

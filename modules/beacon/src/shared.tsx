@@ -23,7 +23,7 @@ export function useCatalogError(error: Error | null) {
   return (error as { status?: number } | null)?.status === 404
     ? new Error(
         t(
-          "找不到 Beacon 分页接口，请确认服务地址，并将 Beacon 后端更新到支持分页的版本。",
+          "找不到推广服务分页接口，请确认服务地址，并将推广服务后端更新到支持分页的版本。",
           "Beacon’s catalog API could not be found. Check the service address and update Beacon to a version with pagination.",
         ),
       )

@@ -7,6 +7,7 @@ import { FilterField, Filters, PickFilter, RangeFilter } from "@luminyra/console
 import { columns } from "@luminyra/console/lib/table";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Card } from "@luminyra/console/ui/card";
+import { Button } from "@luminyra/console/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@luminyra/console/ui/input-group";
 import { Clip, When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
@@ -61,9 +62,9 @@ export function Audit() {
       header: t("audit.who"),
       cell: ({ row: { original: e } }) => (
         <span className="flex min-w-0 flex-col gap-0.5">
-          <button type="button" className="text-link min-w-0 text-left" title={t("audit.onlyActor")} onClick={() => set({ actor: e.actorId })}>
+          <Button type="button" size="xs" variant="link" className="h-auto min-w-0 p-0 text-left" title={t("audit.onlyActor")} onClick={() => set({ actor: e.actorId })}>
             <Clip max="max-w-28 2xl:max-w-44" className="font-mono text-xs">{e.actorId}</Clip>
-          </button>
+          </Button>
           <span className="text-xs text-muted-foreground">{e.actorKind === "user" ? (e.actorId === me.userId ? t("audit.you") : t("audit.operator")) : e.actorKind === "system" ? t(e.actorId === "import" ? "audit.import" : "audit.system") : t("audit.service")}</span>
         </span>
       ),

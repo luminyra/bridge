@@ -53,9 +53,9 @@ export function Events() {
       header: t("events.event"),
       cell: ({ row: { original: e } }) => (
         <Named kind="event">
-          <button type="button" className="rounded-sm text-left font-mono text-[13px] font-medium break-all text-link outline-ring focus-visible:outline-2" onClick={() => setOpen(e)}>
+          <Button type="button" size="xs" variant="link" className="h-auto rounded-sm p-0 text-left font-mono text-[13px] font-medium break-all" onClick={() => setOpen(e)}>
             {e.name}
-          </button>
+          </Button>
           <Origin event={e} />
         </Named>
       ),
@@ -65,9 +65,9 @@ export function Events() {
       header: t("events.subject"),
       cell: ({ row: { original: e } }) => (
         <span className="inline-flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded-sm text-left font-mono text-[13px] break-all text-link outline-ring focus-visible:outline-2 max-sm:max-w-56 max-sm:truncate" title={e.subjectId || e.anonymousId} onClick={() => filter({ name, subject: e.subjectId || `anon:${e.anonymousId}` })}>
+          <Button type="button" size="xs" variant="link" className="h-auto max-sm:max-w-56 max-sm:truncate rounded-sm p-0 text-left font-mono text-[13px] break-all" title={e.subjectId || e.anonymousId} onClick={() => filter({ name, subject: e.subjectId || `anon:${e.anonymousId}` })}>
             {e.subjectId || e.anonymousId}
-          </button>
+          </Button>
           {!e.subjectId && <Badge variant="outline">{t("events.anonymous")}</Badge>}
         </span>
       ),

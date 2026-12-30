@@ -35,9 +35,9 @@ const labels: Record<string, [string, string]> = {
   aborted: ["已取消", "Aborted"],
   interrupted: ["已中断", "Interrupted"],
   success: ["成功", "Success"],
-  "agent.create": ["创建 Agent", "Create agent"],
+  "agent.create": ["创建智能体", "Create agent"],
   "agent.update": ["更新配置", "Update agent"],
-  "agent.delete": ["删除 Agent", "Delete agent"],
+  "agent.delete": ["删除智能体", "Delete agent"],
   "agent.start": ["启动", "Start"],
   "agent.stop": ["停止", "Stop"],
   "agent.restart": ["重启", "Restart"],
@@ -122,7 +122,7 @@ function AuditLine({ row }: { row: AuditRecord }) {
         {row.nodeId && <a href={"#/fleet/nodes?node=" + encodeURIComponent(row.nodeId)} className={moreLink}>{t("节点", "Worker")} · {row.nodeId}</a>}
         {row.agentId && (
           <a href={"#/fleet/agents?agent=" + encodeURIComponent(row.agentId)} className="break-all text-xs text-brand-ink hover:underline">
-            Agent · {row.agentId}
+            {t("智能体", "Agent")} · {row.agentId}
           </a>
         )}
         <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{row.id}</p>
@@ -155,7 +155,7 @@ function Records({ kind, fleet, filters }: { kind: HistoryKind; fleet: Fleet; fi
       queryFn: async ({ signal }) => {
         const parsed = parseHistory(kind, await fleet.request<unknown>(path, "GET", undefined, signal));
         if (!parsed.success)
-          throw new Error(t("Fleet 返回了无法识别的历史记录，请检查服务版本。", "Fleet returned an invalid history response. Check the service version."));
+          throw new Error(t("智能体工作台返回了无法识别的历史记录，请检查服务版本。", "Fleet returned an invalid history response. Check the service version."));
         return parsed.data;
       },
     },
@@ -192,10 +192,10 @@ function Records({ kind, fleet, filters }: { kind: HistoryKind; fleet: Fleet; fi
         description={
           tasks
             ? t(
-                "按开始时间从新到旧查看提交给 Agent 的任务。仅记录任务元数据，不包含提示词和回复。",
+                "按开始时间从新到旧查看提交给智能体的任务。仅记录任务元数据，不包含提示词和回复。",
                 "Tasks submitted to agents, newest start first. Records contain metadata only, without prompts or responses.",
               )
-            : t("按时间查看 Fleet 记录的管理操作、操作者和结果。", "Review recorded Fleet management actions, actors and outcomes, newest first.")
+            : t("按时间查看智能体工作台记录的管理操作、操作者和结果。", "Review recorded Fleet management actions, actors and outcomes, newest first.")
         }
         actions={
           <Button variant="outline" size="sm" disabled={query.isFetching} onClick={refresh}>
@@ -214,14 +214,14 @@ function Records({ kind, fleet, filters }: { kind: HistoryKind; fleet: Fleet; fi
             else go(next);
           }}
         >
-          <Field id="filter-agent" label="Agent ID">
+          <Field id="filter-agent" label={t("智能体标识", "Agent ID")}>
             <SuggestionInput
               id="filter-agent"
               openOnInputClick
               items={agents}
               value={draft.agent || ""}
               onChange={(agent) => setDraft({ ...draft, agent })}
-              placeholder={t("输入完整 ID 或选择本页记录", "Exact ID or select from this page")}
+              placeholder={t("输入完整标识或选择本页记录", "Exact ID or select from this page")}
             />
           </Field>
           {tasks ? (
@@ -230,12 +230,12 @@ function Records({ kind, fleet, filters }: { kind: HistoryKind; fleet: Fleet; fi
             </Field>
           ) : (
             <>
-              <Field id="filter-actor" label={t("操作者 ID", "Actor ID")}>
+              <Field id="filter-actor" label={t("操作者标识", "Actor ID")}>
                 <Input
                   id="filter-actor"
                   value={draft.actor || ""}
                   onChange={(ev) => setDraft({ ...draft, actor: ev.target.value })}
-                  placeholder={t("输入完整 ID", "Exact ID")}
+                  placeholder={t("输入完整标识", "Exact ID")}
                 />
               </Field>
               <Field id="filter-action" label={t("操作", "Action")}>
@@ -277,8 +277,8 @@ function Records({ kind, fleet, filters }: { kind: HistoryKind; fleet: Fleet; fi
           {unavailable ? (
             <p className="px-4 py-5 text-sm" role="status">
               {offline === 404
-                ? t("当前 Fleet 没有此查询接口，请升级服务。", "This Fleet version does not expose this query. Upgrade the service.")
-                : t("当前 Fleet 实例未启用此记录源。", "This history source is not configured on this Fleet instance.")}
+                ? t("当前智能体工作台没有此查询接口，请升级服务。", "This Fleet version does not expose this query. Upgrade the service.")
+                : t("当前智能体工作台实例未启用此记录源。", "This history source is not configured on this Fleet instance.")}
             </p>
           ) : query.error ? (
             <div className="grid justify-items-start gap-2 p-4">

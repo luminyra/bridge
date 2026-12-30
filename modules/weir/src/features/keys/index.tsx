@@ -382,16 +382,17 @@ function EditKey({ k, own, appName, onClose }: { k: Key | null; own: boolean; ap
         {(field) => (
           <div className="grid gap-2 sm:grid-cols-3">
             {(["inherit", "list", "none"] as const).map((s) => (
-              <button
+              <Button
                 key={s}
                 type="button"
+                variant="ghost"
                 aria-pressed={field.value === s}
                 onClick={() => field.onChange(s)}
                 className={cn("flex flex-col items-start gap-0.5 rounded-xl border p-3 text-left outline-ring transition-colors focus-visible:outline-2", field.value === s ? "border-primary bg-brand-wash/60" : "hover:bg-muted/50")}
               >
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium [&_svg]:size-4">{{ inherit: <GitFork />, list: <ListChecks />, none: <Ban /> }[s]}{t(`keys.scopes.${s}`)}</span>
                 <span className="text-xs text-muted-foreground">{t(`keys.scopeHints.${s}`)}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}

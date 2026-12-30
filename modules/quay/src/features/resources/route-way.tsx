@@ -167,7 +167,7 @@ export function RouteWay({ spec, others, edit }: { spec: Obj; others: Item[]; ed
                 {n.column === 2 && <Edit step="target" close={close} />}
                 {cluster && tug && (
                   <Button size="sm" variant="outline" nativeButton={false} render={<a href={"#/tug?service=" + encodeURIComponent(cluster)} />}>
-                    {i18n.language.startsWith("zh") ? "在 Tug 搜索同名服务" : "Find service by name in Tug"}
+                    {i18n.language.startsWith("zh") ? "在服务状态页搜索同名服务" : "Find service by name in Tug"}
                   </Button>
                 )}
                 {cluster && n.tone !== "bad" && (

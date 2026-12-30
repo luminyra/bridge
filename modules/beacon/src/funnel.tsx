@@ -93,11 +93,11 @@ export function Analysis() {
                 ]}
               />
             </Field>
-            <Field label={t("Ward 注册归因", "Ward registration attribution")}>
+            <Field label={t("身份服务注册归因", "Ward registration attribution")}>
               <SelectDropdown
                 name="attribution"
                 defaultValue={attribution}
-                aria-label={t("Ward 注册归因", "Ward registration attribution")}
+                aria-label={t("身份服务注册归因", "Ward registration attribution")}
                 items={[
                   { value: "first", icon: <ArrowLeftToLine />, label: t("首次触达", "First touch") },
                   { value: "last", icon: <ArrowRightToLine />, label: t("末次触达", "Last touch") },

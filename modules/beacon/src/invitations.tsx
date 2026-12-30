@@ -33,7 +33,7 @@ function Issue({ enabled }: { enabled: boolean }) {
       const expiresAt = timestamp(String(data.get("expiresAt") ?? ""));
       if (expiresAt && Date.parse(expiresAt) <= Date.now()) throw new Error(t("请选择将来的到期时间。", "Choose an expiry in the future."));
       if (expiresAt && Date.parse(expiresAt) - Date.now() > 90 * 86400000) throw new Error(t("有效期最长为 90 天。", "Codes can last up to 90 days."));
-      if (new TextEncoder().encode(inviterId).length > 256) throw new Error(t("邀请人 ID 不能超过 256 字节。", "Inviter ID cannot exceed 256 bytes."));
+      if (new TextEncoder().encode(inviterId).length > 256) throw new Error(t("邀请人标识不能超过 256 字节。", "Inviter ID cannot exceed 256 bytes."));
       // Never return plaintext codes to the mutation cache.
       setBatch(await api.issue(scope, {
         count: Number(data.get("count")), maxUses: Number(data.get("maxUses")),
@@ -42,14 +42,14 @@ function Issue({ enabled }: { enabled: boolean }) {
     },
   }, api.client);
   return (
-    <Section title={t("批量发放", "Issue codes")} description={t("在 Ward 的登录设置中开启仅限邀请注册。发放邀请码不会更改注册模式。", "Choose invite-only sign-up in Ward’s sign-in settings. Issuing codes leaves the sign-up policy unchanged.")}>
+    <Section title={t("批量发放", "Issue codes")} description={t("在身份服务的登录设置中开启仅限邀请注册。发放邀请码不会更改注册模式。", "Choose invite-only sign-up in Ward’s sign-in settings. Issuing codes leaves the sign-up policy unchanged.")}>
       <form className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => {
         event.preventDefault();
         if (enabled && !issue.isPending && !batch) issue.mutate(new FormData(event.currentTarget));
       }}>
         <Field label={t("数量", "Quantity")}><Input type="number" name="count" min={1} max={100} defaultValue={1} required /></Field>
         <Field label={t("每码可用次数", "Uses per code")}><Input type="number" name="maxUses" min={1} max={10000} defaultValue={1} required /></Field>
-        <Field label={t("邀请人 ID（选填）", "Inviter ID (optional)")}><Input name="inviterId" autoComplete="off" /></Field>
+        <Field label={t("邀请人标识（选填）", "Inviter ID (optional)")}><Input name="inviterId" autoComplete="off" /></Field>
         <MomentField name="expiresAt" initial="" label={t("到期时间（默认 72 小时）", "Expiry (defaults to 72 hours)")} />
         <Button className="justify-self-start" type="submit" disabled={!enabled || issue.isPending || !!batch}>{t("生成邀请码", "Generate codes")}</Button>
       </form>
@@ -115,13 +115,13 @@ export function Invitations() {
   }, api.client);
   const status = (query.error as { status?: number } | null)?.status;
   if (status === 404 || status === 403) return <p role="status">{status === 404
-    ? t("当前 Beacon 服务未提供邀请码接口，请检查服务地址和版本。", "Invitation codes are unavailable. Check the Beacon address and version.")
+    ? t("当前推广服务未提供邀请码接口，请检查服务地址和版本。", "Invitation codes are unavailable. Check the Beacon address and version.")
     : t("你无权管理此应用的邀请码。", "You do not have permission to manage invitation codes for this app.")}</p>;
   return (
     <>
       <Issue enabled={query.isSuccess} />
       <Section flush title={t("发放记录", "Issued codes")} action={
-        <Input type="search" aria-label={t("按批次 ID 筛选", "Filter by batch ID")} placeholder={t("批次 ID", "Batch ID")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <Input type="search" aria-label={t("按批次标识筛选", "Filter by batch ID")} placeholder={t("批次标识", "Batch ID")} value={filter} onChange={(e) => setFilter(e.target.value)} />
       }>
         {query.error ? <ErrorAlert error={query.error} /> : (
           <List loading={query.isLoading} empty={!query.data?.items?.length && t("暂无邀请码", "No invitation codes")}>

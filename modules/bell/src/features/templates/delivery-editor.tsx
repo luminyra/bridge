@@ -80,9 +80,9 @@ export function DeliveryEditor({ app, content, onChange }: { app: App; content: 
         {onChange && rest.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {rest.map((c) => (
-              <button key={c} type="button" className="inline-flex h-7 items-center gap-1.5 rounded-md border border-dashed px-2 text-xs text-muted-foreground outline-ring hover:border-solid hover:bg-muted hover:text-foreground focus-visible:outline-2" onClick={() => onChange(setChannels(content, [...first, c]))}>
+              <Button key={c} type="button" size="xs" variant="ghost" className="h-7 rounded-md border border-dashed px-2 text-xs text-muted-foreground hover:border-solid hover:bg-muted hover:text-foreground" onClick={() => onChange(setChannels(content, [...first, c]))}>
                 <ChannelIcon channel={c} className="size-3.5" />+ {name(c)}
-              </button>
+              </Button>
             ))}
           </div>
         )}

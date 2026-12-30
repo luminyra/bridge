@@ -74,7 +74,7 @@ export function Routes() {
         actions={<>
           {quay && url && (
             <a className="px-2 text-sm font-medium text-link hover:underline" href={"#/quay/routes?lookup=" + encodeURIComponent(new URL("v1/models", url).href)}>
-              {i18n.language.startsWith("zh") ? "在 Quay 检查入口" : "Check endpoint in Quay"}
+              {i18n.language.startsWith("zh") ? "在网关检查入口" : "Check endpoint in Quay"}
             </a>
           )}
           <RouteEditor

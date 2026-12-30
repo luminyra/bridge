@@ -63,7 +63,7 @@ export function UserDetail() {
     [t("users.email"), who.email && <Known value={who.email} verified={who.emailVerified} />],
     [t("users.username"), who.username],
     [t("users.phone"), who.phone && <Known value={who.phone} verified={who.phoneVerified} />],
-    ["ID", <Copyable key="id" value={who.userId} />],
+    [t("common.id"), <Copyable key="id" value={who.userId} />],
     [t("common.created"), time(who.createTime)],
   ];
   return (
@@ -129,7 +129,7 @@ function Roles({ app, name, user, roles, console: isConsole }: { app: string; na
   return (
     <FormSection form={form} title={t("users.roles")} description={t("users.rolesHint", { name })} onSubmit={(v) => api.post(`/v1/users/${enc(user)}:setRoles`, { roles: splitList(v.roles) }, app)}>
       <FormField control={form.control} name="roles" description={isConsole ? t("users.consoleRoles") : t("users.rolesFormat")}>
-        {(field) => <TagInput {...field} aria-label={t("users.roles")} mono placeholder="editor" suggestions={isConsole ? [{ value: "ward.admin" }] : []} />}
+        {(field) => <TagInput {...field} aria-label={t("users.roles")} mono placeholder={t("common.rolePlaceholder")} suggestions={isConsole ? [{ value: "ward.admin" }] : []} />}
       </FormField>
     </FormSection>
   );

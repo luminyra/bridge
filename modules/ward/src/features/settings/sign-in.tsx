@@ -120,7 +120,7 @@ function Redirects({ app }: { app: App }) {
   return (
     <FormSection form={form} title={t("signIn.redirectTitle")} description={t("signIn.redirectHint")} onSubmit={(v) => api.post(appPath(app.appId, ":setRedirectURIs"), { redirectUris: lines(v.redirect), postLogoutRedirectUris: lines(v.logout) })}>
       <div className="flex flex-wrap items-center gap-x-3 text-sm">
-        <span className="text-muted-foreground">client_id</span>
+        <span className="text-muted-foreground">{t("providers.clientId")}</span>
         <Copyable value={app.appId} />
       </div>
       <FormField control={form.control} name="redirect" label={t("signIn.redirect")} description={t("signIn.onePerLine")}>

@@ -8,7 +8,9 @@ export { accountSource } from "./lib/account-groups";
 import { AppMark } from "./app-mark";
 import { iconTypes, type IconProblem, readIcon } from "./lib/icon-file";
 import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 
 type App = { appId: string; poolId: string; name: string; iconUrl: string };
 
@@ -24,13 +26,19 @@ export function AccountChoice({ apps, visibleApps, value, onChange }: { apps: Ap
   const mark = (app: App) => <AppMark id={app.appId} name={app.name} icon={app.iconUrl} size="xs" beside />;
   return <fieldset className="min-w-0 space-y-2">
     <legend className="mb-1 text-sm font-medium">{t("appCreation.accounts")}</legend>
-    <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-      <label className="inline-flex items-center gap-2"><input type="radio" name={id} checked={!value} onChange={() => onChange("")} /><UserRound className="size-4" />{t("appCreation.own")}</label>
-      {groups.length > 0 && <label className="inline-flex items-center gap-2"><input type="radio" name={id} checked={!!value} onChange={() => onChange("choose")} /><Users className="size-4" />{t("appCreation.shared")}</label>}
-    </div>
+    <RadioGroup
+      aria-label={t("appCreation.accounts")}
+      name={id}
+      value={value ? "shared" : "own"}
+      onValueChange={(next) => onChange(next === "shared" ? "choose" : "")}
+      className="flex flex-wrap gap-x-5 gap-y-2 text-sm"
+    >
+      <label className="inline-flex items-center gap-2"><RadioGroupItem value="own" aria-label={t("appCreation.own")} /><UserRound className="size-4" />{t("appCreation.own")}</label>
+      {groups.length > 0 && <label className="inline-flex items-center gap-2"><RadioGroupItem value="shared" aria-label={t("appCreation.shared")} /><Users className="size-4" />{t("appCreation.shared")}</label>}
+    </RadioGroup>
     {value ? <>
       {hasOther && <label className="flex w-fit items-center gap-2 text-sm text-muted-foreground">
-        <input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />{t("appCreation.allGroups")}
+        <Checkbox checked={all} onCheckedChange={(checked) => setAll(checked === true)} />{t("appCreation.allGroups")}
       </label>}
       {options.length === 0 ? <p className="text-sm text-muted-foreground">{t("appCreation.noGroups")}</p> : <Select items={options} value={selected?.value ?? null} onValueChange={(v) => onChange(v ?? "choose")}>
         <SelectTrigger className="w-full" aria-label={t("appCreation.choose")} aria-describedby={id + "-impact"}>

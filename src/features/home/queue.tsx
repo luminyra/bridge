@@ -8,7 +8,7 @@ export interface QueueTargets {
   pending: HTMLUListElement | null;
 }
 
-export function queueRow(item: TodoProps, targets: QueueTargets, source: string, code: string, scope: string, alert: string, pending: string) {
+export function queueRow(item: TodoProps, targets: QueueTargets, source: string, code: string, scope: string, alert: string, pending: string, showCode: boolean) {
   const bad = item.tone === "bad";
   const target = bad ? targets.alert : targets.pending;
   if (!target) return null;
@@ -26,7 +26,7 @@ export function queueRow(item: TodoProps, targets: QueueTargets, source: string,
         </div>
       </div>
       <div className="deck-row-source">
-        {source} <code>{code}</code>
+        {source}{showCode && <> <code>{code}</code></>}
       </div>
       <div className="deck-row-scope">{scope}</div>
       <div className="deck-row-action">{item.action}</div>

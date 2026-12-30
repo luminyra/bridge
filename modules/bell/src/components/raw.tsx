@@ -1,4 +1,5 @@
 import { Button } from "@luminyra/console/ui/button";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { type Query, useQueryClient } from "@tanstack/react-query";
 import { RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
@@ -12,10 +13,9 @@ import { ApiError } from "@/lib/api";
 export function Raw({ children, className }: { children: ReactNode; className?: string }) {
   const { t } = useTranslation();
   return (
-    <details className={cn("group/raw w-full min-w-0 text-xs", className)}>
-      <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-ring hover:text-foreground focus-visible:outline-2">{t("common.raw")}</summary>
+    <Disclosure className={cn("group/raw w-full min-w-0 text-xs", className)} summary={t("common.raw")}>
       <pre className="mt-1.5 max-h-48 overflow-y-auto rounded-md bg-muted px-2.5 py-2 font-mono break-words whitespace-pre-wrap text-foreground">{children}</pre>
-    </details>
+    </Disclosure>
   );
 }
 

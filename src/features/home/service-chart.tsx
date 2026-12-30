@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, Clock3, Ellipsis, KeyRound, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { showServiceCode } from "@/lib/text";
 import type { Shown } from "@/context/services";
 import { serviceGroups } from "@/lib/navigation";
 import type { Name } from "@/places";
@@ -17,7 +18,8 @@ const marks = {
 };
 
 export function ServiceChart({ services, results }: { services: Shown[]; results: Partial<Record<Name, Attention>> }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const showCode = showServiceCode(i18n);
   const entries = services.map(({ name, standing }) => ({ name, state: serviceState(standing, results[name]) }));
   if (!entries.length) return null;
   const parts = states.map(state => ({ state, count: entries.filter(s => s.state === state).length })).filter(p => p.count);
@@ -41,9 +43,10 @@ export function ServiceChart({ services, results }: { services: Shown[]; results
         <div className="flex min-w-0 flex-wrap gap-1">
           {row.map(({ name, state }) => {
             const { icon: Icon, color } = marks[state];
-            const label = [t(`services.${name}.name`), name, t(`home.chart.${state}`)].join(" · ");
+            const title = t(`services.${name}.name`);
+            const label = [title, showCode && name, t(`home.chart.${state}`)].filter(Boolean).join(" · ");
             return <Link key={name} to={`/${name}` as "/"} title={label} aria-label={label} className="deck-chart-cell" style={{ color }}>
-              <Icon className="size-3.5" aria-hidden /><span>{name}</span>
+              <Icon className="size-3.5" aria-hidden /><span>{showCode ? name : title}</span>
             </Link>;
           })}
         </div>

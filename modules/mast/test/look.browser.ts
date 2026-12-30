@@ -217,7 +217,7 @@ test("somebody who may only read is offered no change", async () => {
 });
 
 test("a failure says why in the console's language, with mast's own words at hand", async () => {
-  for (const [locale, words, raw] of [["zh-CN", "mast 出了内部问题", "查看原始报错"], ["en-US", "mast ran into a problem of its own.", "Original message"]] as const) {
+  for (const [locale, words, raw] of [["zh-CN", "功能开关服务出了内部问题", "查看原始报错"], ["en-US", "mast ran into a problem of its own.", "Original message"]] as const) {
     const { page, close } = await open(`${shop}/draft`, { locale }, "error");
     const alert = page.getByRole("alert").first();
     await alert.getByText(words).waitFor();

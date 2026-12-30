@@ -161,9 +161,9 @@ export function ProviderSettings({ provider, path, preset, initialTab = "connect
                       <li key={k}>
                         <span className="font-mono">{k}</span> · <span className="font-mono">{u}</span>
                         {!d.endpoints.some((e) => e.key === k) && (
-                          <button type="button" className="ml-2 text-link hover:underline" onClick={() => set({ endpoints: [...d.endpoints, row(k, u)] })}>
+                          <Button type="button" variant="link" size="xs" className="ml-2 text-link hover:underline" onClick={() => set({ endpoints: [...d.endpoints, row(k, u)] })}>
                             {t("providers.override")}
-                          </button>
+                          </Button>
                         )}
                       </li>
                     ))}
@@ -350,9 +350,9 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
 
 function Choice({ on, onClick, title, hint }: { on: boolean; onClick: () => void; title: string; hint: string }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("flex flex-col items-start gap-0.5 rounded-xl border p-3 text-left outline-ring transition-colors focus-visible:outline-2", on ? "border-primary bg-brand-wash/60" : "hover:bg-muted/50")}>
+    <Button type="button" variant="ghost" aria-pressed={on} onClick={onClick} className={cn("flex flex-col items-start gap-0.5 rounded-xl border p-3 text-left outline-ring transition-colors focus-visible:outline-2", on ? "border-primary bg-brand-wash/60" : "hover:bg-muted/50")}>
       <span className="text-sm font-medium">{title}</span>
       <span className="text-xs text-muted-foreground">{hint}</span>
-    </button>
+    </Button>
   );
 }

@@ -8,6 +8,7 @@ import { useFilters } from "@luminyra/console/lib/use-filters";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Badge } from "@luminyra/console/ui/badge";
 import { Card } from "@luminyra/console/ui/card";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { Clip, When } from "@luminyra/console/when";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
@@ -117,10 +118,9 @@ function Detail({ entry: { action, detail } }: { entry: AuditEntry }) {
         ))}
         {set.length > 0 && <Pair name={t("audit.changed")}>{set.map((k) => label("audit.fields", k)).join(t("overview.and"))}</Pair>}
       </dl>
-      <details className="w-full text-xs">
-        <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-ring hover:text-foreground focus-visible:outline-2">{t("audit.raw")}</summary>
-        <pre className="mt-1 rounded-md bg-muted px-2.5 py-2 font-mono [overflow-wrap:anywhere] whitespace-pre-wrap">{JSON.stringify(detail, null, 2)}</pre>
-      </details>
+      <Disclosure className="w-full text-xs" summary={t("audit.raw")}>
+        <pre className="rounded-md bg-muted px-2.5 py-2 font-mono [overflow-wrap:anywhere] whitespace-pre-wrap">{JSON.stringify(detail, null, 2)}</pre>
+      </Disclosure>
     </div>
   );
 }

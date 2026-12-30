@@ -4,6 +4,7 @@ import { BarList } from "@luminyra/console/charts/bar-list";
 import { EntityIcon } from "@luminyra/console/entity-icon";
 import { Section } from "@luminyra/console/section";
 import { Card } from "@luminyra/console/ui/card";
+import { Button } from "@luminyra/console/ui/button";
 import { When } from "@luminyra/console/when";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -33,9 +34,9 @@ export function Rejected() {
       header: t("events.event"),
       cell: ({ row: { original: e } }) => (
         <Named kind="event">
-          <button type="button" className="rounded-sm text-left font-mono text-[13px] font-medium break-all text-link outline-ring focus-visible:outline-2" onClick={() => setOpen(e)}>
+          <Button type="button" size="xs" variant="link" className="h-auto rounded-sm p-0 text-left font-mono text-[13px] font-medium break-all" onClick={() => setOpen(e)}>
             {e.eventName || t("rejected.unnamed")}
-          </button>
+          </Button>
         </Named>
       ),
     }),

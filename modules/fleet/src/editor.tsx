@@ -79,7 +79,7 @@ export function Editor({
           }}
         >
           <DialogTitle>
-            {labels[modal.action]} Agent
+            {labels[modal.action]} {t("智能体", "Agent")}
           </DialogTitle>
           {edit ? (
             <>
@@ -118,13 +118,13 @@ export function Editor({
                   items={[
                     { value: "", icon: <FolderLock />, label: t("只读工作目录", "Read-only workspace") },
                     ...(template && !templates.includes(template) ? [{ value: template, disabled: true, label: template + t(" · 不可用", " · Unavailable") }] : []),
-                    ...templates.map((value) => ({ value, icon: <Box />, label: t("Atoll 沙箱 · ", "Atoll sandbox · ") + value })),
+                    ...templates.map((value) => ({ value, icon: <Box />, label: t("沙箱 · ", "Atoll sandbox · ") + value })),
                   ]} />
                 {!templates.length && !template && <span className="text-xs text-muted-foreground">{t("当前组合没有可用沙箱", "No sandbox available for this combination")}</span>}
               </label>
               {template ? (
                 <p className="text-xs text-muted-foreground">
-                  {t("命令与文件操作在独立沙箱的 /work 中运行。Berth 插件通过执行节点调用。停止或重启会释放沙箱，请提前保存结果。", "Commands and file operations run in /work in an isolated sandbox. Berth plugins run through the worker. Save your results before stopping or restarting, which releases the sandbox.")}
+                  {t("命令与文件操作在独立沙箱的 /work 中运行。插件通过执行节点调用。停止或重启会释放沙箱，请提前保存结果。", "Commands and file operations run in /work in an isolated sandbox. Berth plugins run through the worker. Save your results before stopping or restarting, which releases the sandbox.")}
                 </p>
               ) : (
                 <label className="grid min-w-0 gap-1.5">
@@ -144,17 +144,17 @@ export function Editor({
               )}
               {berth && (
                 <label className="grid min-w-0 gap-1.5">
-                  {t("Berth 机器 ID（可选）", "Berth machine ID (optional)")}
+                  {t("插件服务机器标识（可选）", "Berth machine ID (optional)")}
                   <Input
                     name="berthMachineId"
                     pattern={machinePattern}
                     autoComplete="off"
                     defaultValue={a?.berthMachineId}
                     placeholder="machine_UUID"
-                    title={t("请填写 machine_ 开头的 Ward 机器 ID（小写 UUID）", "Enter the Ward machine ID (machine_ followed by a lowercase UUID)")}
+                    title={t("请填写 machine_ 开头的身份服务机器标识（小写 UUID）", "Enter the Ward machine ID (machine_ followed by a lowercase UUID)")}
                   />
                   <span className="text-xs text-muted-foreground">
-                    {t("在执行节点用 fleet enroll 登记后，填入返回的公开机器 ID。请勿填入密钥。更改或清空 ID 不会撤销原机器的授权。", "Enter the public machine ID returned by fleet enroll on the worker. Never enter a secret. Changing or clearing this ID leaves the previous machine’s grants intact.")}
+                    {t("在执行节点用 fleet enroll 登记后，填入返回的公开机器标识。请勿填入密钥。更改或清空标识不会撤销原机器的授权。", "Enter the public machine ID returned by fleet enroll on the worker. Never enter a secret. Changing or clearing this ID leaves the previous machine’s grants intact.")}
                   </span>
                 </label>
               )}
@@ -177,11 +177,11 @@ export function Editor({
             <p className="wrap-anywhere">
               {t(`确定${labels[modal.action]}「${a!.name}」吗？`, `${labels[modal.action]} “${a!.name}”? `)}
               {modal.action === "delete"
-                ? t("将删除配置，保留磁盘上的 Keel 会话记录。", "The configuration will be deleted. Keel session records will stay on disk.")
+                ? t("将删除配置，保留磁盘上的会话引擎会话记录。", "The configuration will be deleted. Keel session records will stay on disk.")
                 : a?.template
                   ? t("将中断当前任务并释放沙箱，沙箱内文件可能丢失。", "This interrupts the task and releases the sandbox. Files in it may be lost.")
                   : t("当前任务可能会被中断。", "This may interrupt the current task.")}
-              {modal.action === "delete" && a?.berthMachineId && t("删除不会撤销该机器在 Berth 的授权。", " Deleting this agent leaves its Berth grants intact.")}
+              {modal.action === "delete" && a?.berthMachineId && t("删除不会撤销该机器在插件服务的授权。", " Deleting this agent leaves its Berth grants intact.")}
             </p>
           )}
           {error && (

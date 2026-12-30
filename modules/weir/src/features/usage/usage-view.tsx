@@ -145,9 +145,9 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
       id: "group",
       header: ({ column }) => <DataTableColumnHeader column={column} title={byLabel} />,
       cell: ({ row: { original: r } }) => isDrill(by) && r.group && drill ? (
-        <button type="button" className="text-left font-medium text-link" onClick={() => onFilter({ ...filter, [by]: r.group, by: "model" })}>
+        <Button type="button" variant="link" className="text-left font-medium text-link" onClick={() => onFilter({ ...filter, [by]: r.group, by: "model" })}>
           {r.name || r.group}
-        </button>
+        </Button>
       ) : (r.name ? <Hint content={r.group}>{r.name}</Hint> : by === "key" || by === "session" ? <code className="font-mono text-xs">{r.group || "—"}</code> : by === "model" && r.group ? <Labelled mark={<ModelMark model={r.group} size="sm" />} className="font-medium">{r.group}</Labelled> : by === "provider" && r.group ? <Labelled mark={<ProviderMark provider={r.group} size="sm" />} className="font-medium">{r.group}</Labelled> : <span className="font-medium">{r.group || "—"}</span>),
     }),
     number("requests", t("common.requests")),
@@ -258,9 +258,9 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
               <span key={d} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-wash pr-1.5 pl-3 text-sm">
                 <span className="text-muted-foreground">{t(`usage.by.${d}`)}</span>
                 <span className="font-medium">{names?.(d, scope[d]) ?? scope[d]}</span>
-                <button type="button" aria-label={t("usage.clearFilter")} className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground" onClick={() => onFilter({ ...filter, [d]: undefined, by: d })}>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t("usage.clearFilter")} className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground" onClick={() => onFilter({ ...filter, [d]: undefined, by: d })}>
                   <X className="size-4" />
-                </button>
+                </Button>
               </span>
             ))}
           </div>

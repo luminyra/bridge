@@ -66,8 +66,9 @@ export function Profile() {
     <Section id="profile" title={t("profile.title")} description={linked ? t("profile.linked") : t("profile.description")}>
       <div className="flex flex-col gap-8 md:flex-row md:items-start">
         <div className="flex shrink-0 flex-col items-center gap-3">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             className="group/avatar relative rounded-full outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
             aria-label={t("profile.changeAvatar")}
             disabled={save.isPending}
@@ -77,7 +78,7 @@ export function Profile() {
             <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white opacity-0 transition-opacity duration-200 group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
               {save.isPending ? <Spinner /> : <Camera className="size-5" />}
             </span>
-          </button>
+          </Button>
           <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
           <div className="flex gap-1">
             <Button size="xs" variant="ghost" disabled={save.isPending} onClick={() => input.current?.click()}>

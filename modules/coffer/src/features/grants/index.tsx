@@ -21,7 +21,7 @@ import { CreateGrant } from "@/features/grants/create-grant";
 import { scopeText } from "@/features/invocations/target";
 import { useFilters } from "@luminyra/console/lib/use-filters";
 import { useLabel } from "@/hooks/use-label";
-import { api, enc, type Grant } from "@/lib/api";
+import { api, type Grant } from "@/lib/api";
 import { soon } from "@/lib/days";
 import { allCredentialsQuery, grantsQuery, pageSize, usePages } from "@/lib/queries";
 
@@ -126,7 +126,7 @@ export function Grants() {
             description={t("grants.revokeHint")}
             confirmLabel={t("grants.revoke")}
             done={t("grants.revoked")}
-            onConfirm={() => api.post(`/v1/grants/${enc(g.id)}/revoke`)}
+            onConfirm={() => api((client) => client.revoke(g.id))}
           >
             <div className="flex flex-col gap-3 text-sm">
               <Machine id={g.subject} name={g.subject_name} hidden={g.hidden?.subject_name} />

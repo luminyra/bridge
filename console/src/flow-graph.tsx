@@ -393,18 +393,20 @@ export function FlowGraph({
           {filters.map((f) => {
             const count = nodes.filter(f.test).length;
             return (
-              <button
+              <Button
                 key={f.id}
                 type="button"
+                size="sm"
+                variant="outline"
                 aria-pressed={filter === f.id}
                 disabled={count === 0 && filter !== f.id}
                 onClick={() => setFilter(filter === f.id ? null : f.id)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:text-muted-foreground aria-pressed:border-brand-ink aria-pressed:bg-brand-wash aria-pressed:text-brand-ink [&_svg]:size-4"
+                className="aria-pressed:border-brand-ink aria-pressed:bg-brand-wash aria-pressed:text-brand-ink [&_svg]:size-4"
               >
                 {f.icon}
                 {f.label}
                 <span className="text-xs tabular-nums">{count}</span>
-              </button>
+              </Button>
             );
           })}
           <span role="status" className="sr-only">
@@ -527,14 +529,14 @@ export function FlowGraph({
                     };
                     if (heading(x.id))
                       return (
-                        <button key={x.id} {...common} aria-expanded={true} className="absolute flex items-center gap-1 rounded-md px-1 text-left text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+                        <Button key={x.id} {...common} variant="ghost" size="xs" aria-expanded={true} className="absolute flex items-center gap-1 rounded-md px-1 text-left text-xs text-muted-foreground hover:text-foreground">
                           <ChevronDown className="size-3.5 shrink-0" />
                           <span className="truncate font-medium">{x.label}</span>
                           <span className="sr-only">{said(x)}</span>
-                        </button>
+                        </Button>
                       );
                     return (
-                      <button
+                      <Button
                         key={x.id}
                         {...common}
                         aria-expanded={members ? false : detail ? pinned === x.id : undefined}
@@ -574,7 +576,7 @@ export function FlowGraph({
                           x.value && <span data-value="" className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums [&_svg]:size-3.5">{x.value}</span>
                         )}
                         <span className="sr-only">{said(x)}</span>
-                      </button>
+                      </Button>
                     );
                   })}
                   {tip && (

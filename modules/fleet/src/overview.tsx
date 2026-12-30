@@ -32,40 +32,40 @@ function Attention({ summary, nodes }: { summary?: Summary; nodes?: WorkerNode[]
   const failures = summary ? [...new Set(summary.failedNames)] : [];
   return <Section title={t("需要处理", "Needs attention")}>
     {((summary?.failed ?? 0) > 0 || offline.length > 0) && <ul className="divide-y">
-      {failures.map(name => <Entry key={name} title={name} description={t("Agent 异常", "Failed agent")}>
-        <a href={"#/fleet/agents?status=failed&q=" + encodeURIComponent(name)} className={moreLink}>{t("查找 Agent", "Find agent")}</a>
+      {failures.map(name => <Entry key={name} title={name} description={t("智能体异常", "Failed agent")}>
+        <a href={"#/fleet/agents?status=failed&q=" + encodeURIComponent(name)} className={moreLink}>{t("查找智能体", "Find agent")}</a>
       </Entry>)}
       {summary && summary.failed > failures.length && <li className="py-2 text-sm">
-        <a className={moreLink} href="#/fleet/agents?status=failed">{t("查看全部异常 Agent", "Find all failed agents")} ({summary.failed})</a>
+        <a className={moreLink} href="#/fleet/agents?status=failed">{t("查看全部异常智能体", "Find all failed agents")} ({summary.failed})</a>
       </li>}
       {offline.slice(0, 3).map(n => <Entry key={"node:" + n.id} title={n.id} description={t("执行节点离线", "Worker offline")}>
         <a href={nodeLink(n.id)} className={moreLink}>{t("查看节点", "View node")}</a>
       </Entry>)}
       {offline.length > 3 && <li className="pt-2 text-sm"><a className={moreLink} href="#/fleet/nodes">{t("查看全部执行节点", "View all workers")} ({offline.length} {t("离线", "offline")})</a></li>}
     </ul>}
-    {summary && nodes && !summary.failed && !offline.length && <p className="flex items-center gap-2 text-sm"><CircleCheck className="size-4 text-success" />{t("当前没有异常 Agent 或离线节点。", "No failed agents or offline workers.")}</p>}
-    {!summary && <p className={emptyStyle}>{t("Agent 状态待确认。", "Agent status is unconfirmed.")}</p>}
+    {summary && nodes && !summary.failed && !offline.length && <p className="flex items-center gap-2 text-sm"><CircleCheck className="size-4 text-success" />{t("当前没有异常智能体或离线节点。", "No failed agents or offline workers.")}</p>}
+    {!summary && <p className={emptyStyle}>{t("智能体状态待确认。", "Agent status is unconfirmed.")}</p>}
     {!nodes && <p className={emptyStyle}>{t("节点状态待确认。", "Worker status is unconfirmed.")}</p>}
   </Section>;
 }
 
 function ActivityChart({ data }: { data: Summary }) {
   const t = useText();
-  const title = t("Agent 运行分布", "Agent activity");
-  return <Section title={title} description={t("当前 Fleet 实例的全部 Agent。", "All agents in this Fleet instance.")}>
+  const title = t("智能体运行分布", "Agent activity");
+  return <Section title={title} description={t("当前智能体工作台实例的全部智能体。", "All agents in this Fleet instance.")}>
     {data.total ? <StateBar label={title} parts={[
       { key: "busy", label: t("执行任务中", "Running a task"), count: data.busy, tone: "info", icon: Activity },
       { key: "other", label: t("其他在线", "Other online"), count: data.online - data.busy, tone: "ok" },
       { key: "offline", label: t("离线", "Offline"), count: data.total - data.online, tone: "off" },
-    ]} /> : <p className={emptyStyle}>{t("尚未登记 Agent。", "No agents have been registered.")}</p>}
-    <a href="#/fleet/agents" className={moreLink}>{t("查看全部 Agent", "View all agents")}</a>
+    ]} /> : <p className={emptyStyle}>{t("尚未登记智能体。", "No agents have been registered.")}</p>}
+    <a href="#/fleet/agents" className={moreLink}>{t("查看全部智能体", "View all agents")}</a>
   </Section>;
 }
 
 function Resources({ data }: { data: Summary }) {
   const t = useText();
   const processes = data.processSamples === data.online, containers = data.containerSamples === data.containers;
-  return <Section title={t("资源汇总", "Resource totals")} description={t("来自当前在线 Agent 的最近采样。", "Recent samples from agents currently online.")}>
+  return <Section title={t("资源汇总", "Resource totals")} description={t("来自当前在线智能体的最近采样。", "Recent samples from agents currently online.")}>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <Figure icon={Cpu} label={t("进程树 CPU", "Process tree CPU")} value={processes ? data.processCpu.toFixed(1) + "%" : "—"} />
       <Figure icon={MemoryStick} label={t("进程树 RSS", "Process tree RSS")} value={processes ? (data.processRss / MiB).toFixed(1) + " MiB" : "—"} />
@@ -83,7 +83,7 @@ function Resources({ data }: { data: Summary }) {
 function ControlPlaneStatus({ info }: { info: ReturnType<typeof useFleetInfo> }) {
   const t = useText();
   const state = info.data?.controlPlane;
-  if (!state) return <Section title={t("控制面", "Control plane")}><p className={emptyStyle}>{t("当前 Fleet 未上报控制面状态，按兼容模式显示。", "This Fleet does not report control-plane state. Showing compatibility mode.")}</p></Section>;
+  if (!state) return <Section title={t("控制面", "Control plane")}><p className={emptyStyle}>{t("当前智能体工作台未上报控制面状态，按兼容模式显示。", "This Fleet does not report control-plane state. Showing compatibility mode.")}</p></Section>;
   const unavailable = controlPlaneUnavailable(info.data);
   const reason = state.reason === "lost coordinator lock"
     ? t("协调器锁已丢失", "Coordinator lock was lost")
@@ -94,7 +94,7 @@ function ControlPlaneStatus({ info }: { info: ReturnType<typeof useFleetInfo> })
       <div>
         <p className="font-medium">{unavailable ? reason : t("主控在线", "Control plane ready")}</p>
         <p className="text-muted-foreground">{unavailable
-          ? t("Fleet 仍可读取有限状态，所有写入操作已暂停。", "Fleet can still show limited read-only state. All write operations are paused.")
+          ? t("智能体工作台仍可读取有限状态，所有写入操作已暂停。", "Fleet can still show limited read-only state. All write operations are paused.")
           : t("当前实例持有调度协调权。", "This instance holds scheduler coordination.")}</p>
       </div>
     </div>
@@ -109,16 +109,16 @@ export function FleetOverview({ fleet }: { fleet: Fleet }) {
   const nodes = info.error ? undefined : info.data ? info.data.nodes ?? [] : undefined;
   const online = nodes?.filter(n => n.online);
   return <>
-    <PageHeader title={t("运行概览", "Operations overview")} description={t("先看需要处理的事项，再进入对应的 Agent 或执行节点。", "Review issues, then open the affected agent or worker.")} actions={<Button variant="outline" size="sm" disabled={agents.isFetching && info.isFetching} onClick={() => { void agents.refetch(); void info.refetch(); }}><RefreshCw />{t("刷新", "Refresh")}</Button>} />
+    <PageHeader title={t("运行概览", "Operations overview")} description={t("先看需要处理的事项，再进入对应的智能体或执行节点。", "Review issues, then open the affected agent or worker.")} actions={<Button variant="outline" size="sm" disabled={agents.isFetching && info.isFetching} onClick={() => { void agents.refetch(); void info.refetch(); }}><RefreshCw />{t("刷新", "Refresh")}</Button>} />
     <div className="grid min-w-0 gap-5">
       <Figures>
-        <Figure icon={Bot} label={t("已登记 Agent", "Registered agents")} value={data?.total ?? "—"} loading={agents.isPending} />
-        <Figure icon={Activity} label={t("在线 Agent", "Agents online")} value={data?.online ?? "—"} loading={agents.isPending} sub={data && t(data.busy + " 个正在执行任务", data.busy + " running a task")} />
+        <Figure icon={Bot} label={t("已登记智能体", "Registered agents")} value={data?.total ?? "—"} loading={agents.isPending} />
+        <Figure icon={Activity} label={t("在线智能体", "Agents online")} value={data?.online ?? "—"} loading={agents.isPending} sub={data && t(data.busy + " 个正在执行任务", data.busy + " running a task")} />
         <Figure icon={Server} label={t("在线节点", "Workers online")} value={nodes && online ? online.length + " / " + nodes.length : "—"} loading={info.isPending} />
         <Figure icon={Layers} label={t("在线节点空闲名额", "Available worker slots")} value={online?.reduce((n, w) => n + slots(w), 0) ?? "—"} loading={info.isPending} />
       </Figures>
       <ControlPlaneStatus info={info} />
-      {agents.error && <ErrorAlert error={t("无法读取 Agent 摘要：", "Cannot read the agent summary. ") + agents.error.message} />}
+      {agents.error && <ErrorAlert error={t("无法读取智能体摘要：", "Cannot read the agent summary. ") + agents.error.message} />}
       {info.error && <ErrorAlert error={t("无法读取执行节点：", "Cannot read workers. ") + info.error.message} />}
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Attention summary={data} nodes={nodes} />
@@ -127,7 +127,7 @@ export function FleetOverview({ fleet }: { fleet: Fleet }) {
       {nodes && <Section title={t("执行节点", "Workers")} action={<a className={moreLink} href="#/fleet/nodes">{t("查看全部", "View all")}</a>}>
         {nodes.length ? <ul className="divide-y">{nodes.slice(0,4).map(n => <Entry key={n.id} title={n.id} description={[n.admission?.paused ? t("已暂停接入", "Admission paused") : t(n.online ? "在线" : "离线", n.online ? "Online" : "Offline"), ...(n.models ?? [])].join(" · ")}>
           <a className={moreLink} href={nodeLink(n.id)}>{t("节点详情", "Node details")}</a>
-        </Entry>)}</ul> : <p className={emptyStyle}>{t("未配置远程执行节点。Agent 仍可在本机运行。", "No remote workers configured. Agents can still run locally.")}</p>}
+        </Entry>)}</ul> : <p className={emptyStyle}>{t("未配置远程执行节点。智能体仍可在本机运行。", "No remote workers configured. Agents can still run locally.")}</p>}
       </Section>}
       {data && <Resources data={data} />}
     </div>

@@ -3,11 +3,12 @@ import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { Section } from "@luminyra/console/section";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
 import { Switch } from "@luminyra/console/ui/switch";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { ChevronRight, KeyRound, Layers, Timer } from "lucide-react";
+import { KeyRound, Layers, Timer } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Unsaved } from "@luminyra/console/unsaved";
 import { useTranslation } from "react-i18next";
@@ -68,13 +69,9 @@ export function SettingsForm({ provider: p, readOnly }: { provider: Provider; re
       >
         {fields.filter((f) => !f.more).map(render)}
         {more.length > 0 && (
-          <details open={more.some((f) => draft.values[f.name] || refused?.field === f.name) || undefined} className="group/more">
-            <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-sm text-muted-foreground outline-ring hover:text-foreground focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="size-4 transition-transform group-open/more:rotate-90" aria-hidden="true" />
-              {t("providerForm.more")}
-            </summary>
-            <div className="mt-4 flex flex-col gap-5">{more.map(render)}</div>
-          </details>
+          <Disclosure open={more.some((f) => draft.values[f.name] || refused?.field === f.name) || undefined} summary={t("providerForm.more")}>
+            <div className="flex flex-col gap-5">{more.map(render)}</div>
+          </Disclosure>
         )}
         {rolls(p.provider, draft, p) && <Overlap draft={draft} set={set} />}
         {p.settings.webhook_secret_old_until && <p className="text-sm text-muted-foreground">{t("providerForm.oldUntil", { time: new Date(p.settings.webhook_secret_old_until).toLocaleString() })}</p>}

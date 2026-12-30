@@ -2,6 +2,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { StateBar, type StatePart } from "@luminyra/console/charts/state-bar";
 import { Button } from "@luminyra/console/ui/button";
 import { Checkbox } from "@luminyra/console/ui/checkbox";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@luminyra/console/ui/dialog";
@@ -251,10 +252,10 @@ function Details({ id, install: i, installs, me, close }: { id: string; install?
             <p>{detail.data?.plugin?.summary}</p>
             <Offer version={v}>
               {!detail.data?.checksExpectedVersion && (
-                <p role="alert">{t("请先升级 Berth，以确保只安装已审阅的版本。", "Upgrade Berth before installing to ensure only the reviewed version is installed.")}</p>
+                <p role="alert">{t("请先升级插件服务，以确保只安装已审阅的版本。", "Upgrade Berth before installing to ensure only the reviewed version is installed.")}</p>
               )}
               <p className={muted}>
-                {t("新安装的插件默认对当前范围内的 Agent 开放。若只授权特定机器，请勾选下方选项，再到「已安装」调整授权后启用。",
+                {t("新安装的插件默认对当前范围内的智能体开放。若只授权特定机器，请勾选下方选项，再到「已安装」调整授权后启用。",
                   "New plugins are available to agents in the selected scope by default. To restrict access, install disabled and configure agent access before enabling.")}
               </p>
               <label className={row}>
@@ -436,7 +437,7 @@ function Options({ i }: { i: Install }) {
         void run(async () => {
           const agents = jsonObject(String(data.get("agents")));
           if (Object.values(agents).some((v) => typeof v !== "boolean"))
-            throw new Error(t("Agent 开关值只能为 true 或 false", "Agent overrides must be boolean"));
+            throw new Error(t("智能体开关值只能为 true 或 false", "Agent overrides must be boolean"));
           await api.updateInstall(original, {
             options: jsonObject(String(data.get("options"))),
             agentsDefault: data.has("default"),
@@ -454,10 +455,10 @@ function Options({ i }: { i: Install }) {
       </label>
       <label className={row}>
         <Checkbox name="default" disabled={busy} defaultChecked={original.agentsDefault} />
-        {t("默认允许 Agent 使用", "Enable for agents by default")}
+        {t("默认允许智能体使用", "Enable for agents by default")}
       </label>
       <label>
-        {t("Agent 单独开关", "Agent overrides")} · {'{ "agentId": true }'}
+        {t("智能体单独开关", "Agent overrides")} · {'{ "agentId": true }'}
         <Textarea className="mt-2 font-mono" name="agents" disabled={busy} defaultValue={JSON.stringify(original.agents ?? {}, null, 2)} />
       </label>
       <Button type="submit" disabled={busy || conflict}>
@@ -470,12 +471,11 @@ function Options({ i }: { i: Install }) {
           </p>
           {changed ? (
             <>
-              <details>
-                <summary className="cursor-pointer">{t("查看服务器设置", "View server settings")} · {i.revision}</summary>
-                <pre className="mt-2 overflow-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify({
+              <Disclosure summary={<>{t("查看服务器设置", "View server settings")} · {i.revision}</>}>
+                <pre className="overflow-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify({
                   options: i.options ?? {}, agents: i.agents ?? {}, agentsDefault: i.agentsDefault,
                 }, null, 2)}</pre>
-              </details>
+              </Disclosure>
               <Button type="button" variant="outline" onClick={() => { setBase(undefined); clearFeedback(); }}>
                 {t("放弃草稿并重新加载", "Discard draft and reload")}
               </Button>

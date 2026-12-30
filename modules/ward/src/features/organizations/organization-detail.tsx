@@ -64,7 +64,7 @@ export function OrganizationDetail() {
         label={t("nav.pages.organizations")}
         facts={[
           [t("common.created"), time(o.data.createTime)],
-          ["ID", <Copyable key="id" value={id} />],
+          [t("common.id"), <Copyable key="id" value={id} />],
         ]}
         actions={
           <RowMenu
@@ -110,7 +110,7 @@ function EditMember({ app, path, member, onClose }: { app: string; path: string;
         </FormField>
       )}
       <FormField control={form.control} name="roles" label={t("organizations.roles")} description={t("users.rolesFormat")}>
-        {(field) => <TagInput {...field} mono placeholder="owner" />}
+        {(field) => <TagInput {...field} mono placeholder={t("common.rolePlaceholder")} />}
       </FormField>
     </FormDialog>
   );

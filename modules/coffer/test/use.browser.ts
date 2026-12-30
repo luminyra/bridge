@@ -217,7 +217,9 @@ describe("changes that cannot be undone", { concurrency: 3 }, () => {
     await dialog.getByRole("switch").click();
     await dialog.getByText("Nobody sees what the machine writes").waitFor();
     await dialog.getByLabel("Repository").fill("shanyu/bookstore");
+    const grant = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/v1/grants");
     await dialog.getByRole("button", { name: "Grant without approval" }).click();
+    assert.ok((await grant).headers()["idempotency-key"]?.trim());
     await dialog.waitFor({ state: "hidden" });
     assert.equal(sent.length, 1);
     const { expires_at, ...rest } = sent[0].body;
@@ -263,7 +265,9 @@ describe("a secret", { concurrency: 3 }, () => {
     assert.ok(!(await dialog.innerText()).includes("github_pat"), "what is wrong with it is said without it");
     assert.equal(sent.length, 0);
     await field.fill(secret);
+    const registration = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/v1/credentials");
     await dialog.getByRole("button", { name: "Register credential" }).click();
+    assert.ok((await registration).headers()["idempotency-key"]?.trim());
     // The form goes away, and the new credential opens in its place.
     await page.locator("[data-slot=record]").waitFor();
     await page.waitForFunction(() => document.querySelectorAll("[role=dialog]").length === 1);

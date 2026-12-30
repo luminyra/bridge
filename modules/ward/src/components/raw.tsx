@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 
 import { ApiError } from "@/lib/api";
 
@@ -10,9 +11,8 @@ export const errorAction = (error: unknown) => error instanceof ApiError && erro
 export function Raw({ children, className }: { children: string; className?: string }) {
   const { t } = useTranslation();
   return (
-    <details className={className}>
-      <summary className="w-fit cursor-pointer rounded-sm text-xs text-muted-foreground outline-ring select-none hover:text-foreground focus-visible:outline-2">{t("errors.raw")}</summary>
+    <Disclosure className={className} summary={t("errors.raw")}>
       <code className="mt-1 block max-h-40 overflow-auto rounded-md bg-muted px-2 py-1.5 font-mono text-xs break-words whitespace-pre-wrap text-foreground">{children}</code>
-    </details>
+    </Disclosure>
   );
 }

@@ -82,7 +82,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     return route.fulfill({ status: 204 });
   });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/#/fleet/agents`);
-  const tab = (name) => page.getByRole("navigation", { name: "Agent 详情页面" }).getByRole("link", { name, exact: true }).click();
+  const tab = (name) => page.getByRole("navigation", { name: "智能体详情页面" }).getByRole("link", { name, exact: true }).click();
   const click = (name) => page.getByRole("button", { name, exact: true }).click();
   const field = (label) => page.getByRole("combobox", { name: label, exact: true });
   const option = (name) => page.getByRole("option", { name, exact: typeof name === "string" });
@@ -92,16 +92,16 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await page.getByRole("listbox").waitFor({ state: "hidden" });
   };
   await page.getByText("调度存储 · 内存").waitFor();
-  await click("新建 Agent");
+  await click("新建智能体");
   await page.getByLabel("名称").fill("测试实例");
   await choose(field("模型"), "model-b");
   await click("保存");
   const machine = "machine_0190a1b2-0000-7000-8000-0000000000a1";
   await click("插件与工具");
-  await page.getByText(/请在 Agent 停止时编辑配置/).waitFor();
+  await page.getByText(/请在智能体停止时编辑配置/).waitFor();
   await click("插件与工具");
   await click("编辑");
-  const machineInput = page.getByLabel(/Berth 机器 ID/);
+  const machineInput = page.getByLabel(/插件服务机器标识/);
   await machineInput.fill("abc");
   await click("保存");
   assert.equal(await machineInput.evaluate((input) => input.validity.patternMismatch), true);
@@ -113,14 +113,14 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
   await page.getByLabel("任务内容").fill("test");
   await click("发送任务");
   await click("取消任务");
-  await page.getByText("Berth 已连接 · 可用工具数", { exact: true }).waitFor();
+  await page.getByText("插件服务已连接 · 可用工具数", { exact: true }).waitFor();
   await page.getByText("等待插件审批", { exact: true }).waitFor();
   await page.getByText("审批通过 · 已返回工具结果", { exact: true }).waitFor();
   await click("全部事件");
   await page.getByText("Read", { exact: true }).waitFor();
   await tab("资源采样");
-  await page.getByRole("region", { name: "Agent 进程树" }).getByRole("img").first().waitFor();
-  assert.equal(await page.getByRole("region", { name: "Agent 进程树" }).getByRole("img").count(), 2);
+  await page.getByRole("region", { name: "智能体进程树" }).getByRole("img").first().waitFor();
+  assert.equal(await page.getByRole("region", { name: "智能体进程树" }).getByRole("img").count(), 2);
   async function capture(path) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path, fullPage: true, animations: "disabled" });
@@ -182,7 +182,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
       .locator("section")
       .filter({ has: page.getByRole("button", { name: "插件与工具" }) })
       .last();
-    assert.equal(await panel.getByRole("link", { name: "进入 Berth" }).getAttribute("href"), "#/berth");
+    assert.equal(await panel.getByRole("link", { name: "进入插件服务" }).getAttribute("href"), "#/berth");
     await panel.getByText("插件已全局停用", { exact: false }).waitFor();
     await panel.getByText("组织 · team · 只读").waitFor();
     await panel.getByText("个人 · operator").first().waitFor();
@@ -206,7 +206,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await publish.waitFor({ state: "detached" });
     await click("拒绝");
     await click("确认拒绝");
-    await panel.getByText(/没有此 Agent 的请求/).waitFor();
+    await panel.getByText(/没有此智能体的请求/).waitFor();
     assert.deepEqual(writes, [
       ["PATCH", "installs/one", { revision: "8", agents: { [machine]: true } }],
       ["PATCH", "installs/one", { revision: "9", agents: { [machine]: true } }],
@@ -221,7 +221,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await click(action);
     await page.getByRole("dialog").getByRole("button", { name: action }).click();
   }
-  await page.getByText("还没有 Agent").waitFor();
+  await page.getByText("还没有智能体").waitFor();
   assert.deepEqual(
     actions.map(([method, path]) => method + " " + path),
     [
@@ -252,26 +252,26 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     info.templates = ["local-template"];
     await click("刷新数据");
     await page.getByText("调度存储 · PostgreSQL").waitFor();
-    await click("新建 Agent");
+    await click("新建智能体");
     const node = field("执行节点");
     const model = field("模型");
     const template = field("执行环境");
     const workspace = page.locator("input[name=workspace]");
     await template.click();
-    await option("Atoll 沙箱 · local-template").waitFor();
+    await option("沙箱 · local-template").waitFor();
     await page.keyboard.press("Escape");
     await node.click();
     assert(await option(/^worker-c/).isDisabled());
     await page.keyboard.press("Escape");
     await workspace.fill("/work/project-A");
-    await choose(template, "Atoll 沙箱 · local-template");
+    await choose(template, "沙箱 · local-template");
     await choose(template, "只读工作目录");
     assert.equal(await workspace.inputValue(), "/work/project-A");
     await choose(node, /^worker-a/);
     assert.match(await model.innerText(), /model-b/);
     assert.equal(await workspace.inputValue(), ".");
     await workspace.fill("example");
-    await choose(template, "Atoll 沙箱 · python");
+    await choose(template, "沙箱 · python");
     await choose(template, "只读工作目录");
     await choose(node, "本机");
     assert.equal(await workspace.inputValue(), "/work/project-A");
@@ -285,9 +285,9 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     assert.equal(await workspace.inputValue(), "example");
     await choose(node, /^自动调度/);
     await template.click();
-    await option("Atoll 沙箱 · python").waitFor();
-    assert.equal(await option("Atoll 沙箱 · go").count(), 0);
-    await option("Atoll 沙箱 · python").click();
+    await option("沙箱 · python").waitFor();
+    assert.equal(await option("沙箱 · go").count(), 0);
+    await option("沙箱 · python").click();
     await page.getByRole("listbox").waitFor({ state: "hidden" });
     assert.equal(await workspace.count(), 0);
     await choose(model, "model-a");
@@ -295,7 +295,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await choose(model, "model-b");
     await click("保存");
     await page.getByRole("dialog").waitFor({ state: "hidden" });
-    await page.getByText("Atoll 沙箱 · python", { exact: true }).waitFor();
+    await page.getByText("沙箱 · python", { exact: true }).waitFor();
     assert.deepEqual(JSON.parse(actions.at(-1)[2]), {
       name: "远程测试",
       workspace: "/work",
@@ -310,7 +310,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await page.getByText("节点 · worker-a", { exact: true }).waitFor();
     await tab("资源采样");
     await page.getByText("调度存储 · PostgreSQL").waitFor();
-    const box = page.getByRole("region", { name: "Atoll 工作容器" });
+    const box = page.getByRole("region", { name: "沙箱工作容器" });
     const summary = page.getByRole("region", { name: "资源汇总" });
     const assertTotals = async (...texts) => {
       const href = page.url();
@@ -324,7 +324,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await box.getByText("1.5 KiB").waitFor();
     await box.getByText("5.0 MiB").waitFor();
     assert.equal(await box.getByRole("img").count(), 2);
-    assert.equal(await page.getByRole("region", { name: "Agent 进程树" }).getByRole("img").count(), 2);
+    assert.equal(await page.getByRole("region", { name: "智能体进程树" }).getByRole("img").count(), 2);
     await assertTotals("34.5%", "124.0 MiB", "12.0 MiB");
     assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true);
     if (process.env.FLEET_REMOTE_SCREENSHOT) {
@@ -346,7 +346,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await assertTotals(/容器采样不完整/);
     for (const s of agent.samples) delete s.container;
     await click("刷新数据");
-    await box.getByText(/等待 Atoll 返回容器指标/).waitFor();
+    await box.getByText(/等待沙箱服务返回容器指标/).waitFor();
     assert.equal(await box.getByRole("img").count(), 0);
     await assertTotals("12.0 MiB");
     await tab("运行信息");
@@ -364,7 +364,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     await page.reload();
     await click("编辑");
     await page.getByLabel("名称").fill("renamed");
-    await page.getByLabel(/Berth 机器 ID/).fill("");
+    await page.getByLabel(/插件服务机器标识/).fill("");
     await page.getByText(/节点离线，可保存配置/).waitFor();
     await click("保存");
     await page.getByRole("heading", { name: "renamed" }).waitFor();
@@ -413,7 +413,7 @@ test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) =
     agent = { id: "abc", name: "审阅", status: "stopped", model: "model-b", workspace: "/work", pid: 0, berthMachineId: machine };
     await page.reload();
     await click("编辑");
-    assert.equal(await page.getByLabel(/Berth 机器 ID/).count(), 0);
+    assert.equal(await page.getByLabel(/插件服务机器标识/).count(), 0);
     await click("保存");
     await page.getByRole("dialog").waitFor({state:"detached"});
     assert.equal(await page.getByRole("button", { name: "插件与工具" }).count(), 0);

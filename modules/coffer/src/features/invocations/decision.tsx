@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Note } from "@/components/note";
 import { Machine } from "@/components/person";
 import { useLabel } from "@/hooks/use-label";
-import { api, enc, type Invocation } from "@/lib/api";
+import { api, isRecord, type Invocation } from "@/lib/api";
 
 // oneLine is what coffer takes as a reason: the caller reads it.
 const oneLine = (text: string) => !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(text) && new TextEncoder().encode(text).length <= 500;
@@ -33,15 +33,15 @@ export function Decision({ invocation: v, target }: { invocation: Invocation; ta
   const waiting = v.state === "waiting";
   const invalid = !oneLine(reason.trim());
   // Nobody approves what cannot be shown to them.
-  const blind = !v.params;
+  const blind = !isRecord(v.params);
 
   const approve = () => {
-    if (!seen || latest.current !== seen) throw new Error(t("approval.changed"));
-    return api.post<Invocation>(`/v1/approvals/${enc(v.id)}/approve`, { digest: seen });
+    if (blind || !seen || latest.current !== seen) throw new Error(t("approval.changed"));
+    return api((client) => client.approve(v.id, seen));
   };
   const deny = () => {
     if (invalid) throw new Error(t("approval.reasonInvalid"));
-    return api.post<Invocation>(`/v1/approvals/${enc(v.id)}/deny`, { reason: reason.trim() });
+    return api((client) => client.deny(v.id, reason.trim()));
   };
   const summary = (
     <Facts

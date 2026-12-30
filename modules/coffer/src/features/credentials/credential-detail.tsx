@@ -22,7 +22,7 @@ import { State } from "@/components/state";
 import { RotateDialog } from "@/features/credentials/secret-dialog";
 import { stateOf } from "@/features/credentials/state";
 import { useLabel } from "@/hooks/use-label";
-import { api, type Credential, type CredentialVersion, enc, type TestResult } from "@/lib/api";
+import { api, type Credential, type CredentialVersion, type TestResult } from "@/lib/api";
 import { soon } from "@/lib/days";
 import { credentialQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
@@ -69,7 +69,7 @@ export function CredentialDetail() {
                     description={t("credentials.disableHint")}
                     confirmLabel={t("credentials.disable")}
                     done={t("credentials.disabled")}
-                    onConfirm={() => api.post(`/v1/credentials/${enc(c.id)}/disable`)}
+                    onConfirm={() => api((client) => client.disable(c.id))}
                   />
                 </>
               )
@@ -108,7 +108,7 @@ function TestButton({ credential: c, version, small }: { credential: Credential;
   const { t } = useTranslation();
   const label = useLabel();
   const test = useAction({
-    mutationFn: () => api.post<TestResult>(`/v1/credentials/${enc(c.id)}/test`, version ? { version } : {}),
+    mutationFn: () => api<TestResult>((client) => client.test(c.id, version ? { version } : {})),
     meta: { invalidates: [qk.credential(c.id)] },
     onSuccess: (r) => (r.ok ? toast.success(t("credentials.accepted", { provider: c.provider })) : toast.error(t("credentials.refused", { reason: label("reasons", r.reason) }))),
   });
@@ -141,7 +141,6 @@ function Versions({ credential: c }: { credential: Credential }) {
       meta: { align: "right", wide: true, className: pinned },
       cell: ({ row: { original: v } }) => {
         const state = versionState(c, v);
-        const post = (path: string, body?: object) => () => api.post(`/v1/credentials/${enc(c.id)}/${path}`, body);
         return (
           <span className="flex items-center gap-2 max-sm:flex-wrap sm:justify-end">
             {state === "ready" && (
@@ -154,7 +153,7 @@ function Versions({ credential: c }: { credential: Credential }) {
                   description={t("credentials.activateHint", { version: c.version })}
                   confirmLabel={t("credentials.activate")}
                   done={t("credentials.activated")}
-                  onConfirm={post("activate", { expected_version: c.version, candidate: v.version })}
+                  onConfirm={() => api((client) => client.activate(c.id, { expected_version: c.version, candidate: v.version }))}
                 />
               </>
             )}
@@ -165,7 +164,7 @@ function Versions({ credential: c }: { credential: Credential }) {
                 description={t("credentials.destroyHint")}
                 confirmLabel={t("credentials.destroy")}
                 done={t("credentials.destroyed")}
-                onConfirm={post(`versions/${v.version}/destroy`)}
+                onConfirm={() => api((client) => client.destroy(c.id, v.version))}
               />
             )}
           </span>

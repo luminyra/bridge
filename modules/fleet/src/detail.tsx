@@ -21,20 +21,20 @@ function Events({ events }: { events: Entry[] }) {
     "sandbox.failed": t("沙箱异常", "Sandbox failed"),
     error: t("错误", "Error"),
     "user.message": t("你", "You"),
-    "assistant.message": "Agent",
+    "assistant.message": t("智能体", "Agent"),
     "process.starting": t("启动进程", "Starting process"),
     "process.stopped": t("进程已停止", "Process stopped"),
     "process.failed": t("进程异常", "Process failed"),
-    "berth.connected": t("Berth 已连接 · 可用工具数", "Berth connected · Available tools"),
-    "berth.failed": t("Berth 工具发现失败，请检查节点登记和服务配置", "Berth tool discovery failed. Check worker registration and service settings."),
-    "berth.disabled": t("本机未配置 Berth 服务，插件工具未启用", "Berth is not configured on this host. Plugin tools are disabled."),
+    "berth.connected": t("插件服务已连接 · 可用工具数", "Berth connected · Available tools"),
+    "berth.failed": t("插件工具发现失败，请检查节点登记和服务配置", "Berth tool discovery failed. Check worker registration and service settings."),
+    "berth.disabled": t("本机未配置插件服务，插件工具未启用", "Berth is not configured on this host. Plugin tools are disabled."),
     "approval.pending": t("等待插件审批", "Waiting for plugin approval"),
     "approval.done": t("审批通过 · 已返回工具结果", "Approved · Tool result returned"),
     "approval.denied": t("插件调用被拒绝", "Plugin call denied"),
     "approval.expired": t("审批已过期", "Approval expired"),
     "approval.failed": t("插件调用或结果读取失败", "Plugin call or result retrieval failed"),
     "approval.cancelled": t("审批已取消", "Approval cancelled"),
-    "approval.cancel_failed": t("未能确认取消，请在 Berth 核对审批", "Cancellation unconfirmed. Check the approval in Berth."),
+    "approval.cancel_failed": t("未能确认取消，请在插件服务核对审批", "Cancellation unconfirmed. Check the approval in Berth."),
     "approval.cancel_conflict": t("审批已处理或过期，无法取消", "Approval already processed or expired"),
     "approval.timeout": t("等待审批超时", "Approval timed out"),
     "tool.started": t("调用工具", "Calling tool"),
@@ -141,7 +141,7 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
           </div>
         </div>
       </div>
-      <nav aria-label={t("Agent 详情页面", "Agent detail pages")} className="flex flex-wrap gap-x-4 gap-y-1 border-b">
+      <nav aria-label={t("智能体详情页面", "Agent detail pages")} className="flex flex-wrap gap-x-4 gap-y-1 border-b">
         {[
           ["", t("运行信息", "Runtime")],
           ["events", t("最近事件", "Recent events")],
@@ -158,15 +158,15 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
         ))}
       </nav>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <a className={link} href={"#/fleet/tasks?agent=" + encodeURIComponent(a.id)}>{t("查看此 Agent 的任务历史", "Task history for this agent")}</a>
-        <a className={link} href={"#/fleet/audit?agent=" + encodeURIComponent(a.id)}>{t("查看此 Agent 的操作审计", "Audit log for this agent")}</a>
+        <a className={link} href={"#/fleet/tasks?agent=" + encodeURIComponent(a.id)}>{t("查看此智能体的任务历史", "Task history for this agent")}</a>
+        <a className={link} href={"#/fleet/audit?agent=" + encodeURIComponent(a.id)}>{t("查看此智能体的操作审计", "Audit log for this agent")}</a>
       </div>
       {selected === "" && (
         <>
           <section aria-label={t("运行信息", "Runtime")} className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:p-5">
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 wrap-anywhere sm:grid-cols-2 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:font-medium">
               <div>
-                <dt>Agent ID</dt>
+                <dt>{t("智能体标识", "Agent ID")}</dt>
                 <dd className="select-all font-mono">{a.id}</dd>
               </div>
               <div>
@@ -185,11 +185,11 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
               )}
               <div>
                 <dt>{t("执行环境", "Environment")}</dt>
-                <dd>{a.template ? t("Atoll 沙箱 · ", "Atoll sandbox · ") + a.template : t("只读工作目录", "Read-only workspace")}</dd>
+                <dd>{a.template ? t("沙箱 · ", "Atoll sandbox · ") + a.template : t("只读工作目录", "Read-only workspace")}</dd>
               </div>
               {a.sandboxId && (
                 <div>
-                  <dt>{offline ? t("上次沙箱 ID", "Last sandbox ID") : t("沙箱 ID", "Sandbox ID")}</dt>
+                  <dt>{offline ? t("上次沙箱标识", "Last sandbox ID") : t("沙箱标识", "Sandbox ID")}</dt>
                   <dd>{a.sandboxId}</dd>
                 </div>
               )}
@@ -201,7 +201,7 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
                 <div>
                   <dt>{t("进程", "Process")}</dt>
                   <dd>
-                    PID {a.pid}
+                    {t("进程号", "PID")} {a.pid}
                     {a.startedAt && t(" · 启动于 ", " · Started at ") + new Date(a.startedAt).toLocaleString(document.documentElement.lang, { hour12: false })}
                   </dd>
                 </div>
@@ -248,7 +248,7 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
       {selected === "events" && (
         <section className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
           <p className="mb-3 text-xs text-muted-foreground">
-            {t("最近最多 120 条内存事件。重启 Fleet 后会清空。", "Up to 120 recent in-memory events. Restarting Fleet clears this history.")}
+            {t("最近最多 120 条内存事件。重启智能体工作台后会清空。", "Up to 120 recent in-memory events. Restarting Fleet clears this history.")}
           </p>
           <div className="flex items-center gap-1">
             <Button variant={!all ? "secondary" : "quiet"} size="sm" aria-pressed={!all} onClick={() => setAll(false)}>

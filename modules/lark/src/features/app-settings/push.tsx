@@ -7,6 +7,7 @@ import { PageHeader } from "@luminyra/console/page-header";
 import { Row, Section, Settings } from "@luminyra/console/section";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button, buttonVariants } from "@luminyra/console/ui/button";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { Field, FieldError } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
@@ -15,7 +16,7 @@ import { Textarea } from "@luminyra/console/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRight, KeyRound, Settings2, Trash2 } from "lucide-react";
+import { KeyRound, Settings2, Trash2 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -248,13 +249,9 @@ function Form({ app, push, setUp, onSave }: { app: string; push: PushSettings; s
 function More({ open, children }: { open: boolean; children: ReactNode[] }) {
   const { t } = useTranslation();
   return (
-    <details open={open || undefined} className="group/more">
-      <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-sm text-muted-foreground outline-ring hover:text-foreground focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-4 transition-transform group-open/more:rotate-90" aria-hidden="true" />
-        {t("settings.push.more")}
-      </summary>
-      <div className="mt-4 flex flex-col gap-5">{children}</div>
-    </details>
+    <Disclosure open={open || undefined} summary={t("settings.push.more")}>
+      <div className="flex flex-col gap-5">{children}</div>
+    </Disclosure>
   );
 }
 

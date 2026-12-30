@@ -1,6 +1,8 @@
 import { X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { cn } from "cn";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 // A comma or a space ends a name in a list kept as text. In one kept as an
 // array a name may hold spaces, such as a city's, and a comma or a line ends it.
@@ -36,13 +38,13 @@ export function TagInput<T extends string | string[]>({ id, value, onChange, pla
           <span key={tag} className={cn("inline-flex h-7 items-center gap-1 rounded-lg bg-muted pl-2.5 text-sm", disabled ? "pr-2.5" : "pr-1", mono && "font-mono text-[13px]")}>
             {show ? show(tag) : tag}
             {!disabled && (
-              <button type="button" aria-label={`× ${tag}`} className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-background hover:text-foreground" onClick={() => set(tags.filter((x) => x !== tag))}>
+              <Button type="button" variant="quiet" size="icon-xs" aria-label={`× ${tag}`} className="text-muted-foreground hover:bg-background hover:text-foreground" onClick={() => set(tags.filter((x) => x !== tag))}>
                 <X className="size-3.5" />
-              </button>
+              </Button>
             )}
           </span>
         ))}
-        <input
+        <Input
           id={id}
           value={draft}
           disabled={disabled}
@@ -52,7 +54,7 @@ export function TagInput<T extends string | string[]>({ id, value, onChange, pla
           placeholder={tags.length ? "" : placeholder}
           spellCheck={false}
           autoComplete="off"
-          className={cn("h-7 min-w-28 flex-1 bg-transparent px-2 outline-none placeholder:text-muted-foreground placeholder:opacity-100", mono && "font-mono md:pointer-fine:text-[13px]")}
+          className={cn("h-7 min-w-28 flex-1 border-0 bg-transparent px-2 shadow-none outline-none placeholder:text-muted-foreground placeholder:opacity-100", mono && "font-mono md:pointer-fine:text-[13px]")}
           onBlur={() => {
             if (draft.trim()) add(draft);
           }}
@@ -83,9 +85,9 @@ export function TagInput<T extends string | string[]>({ id, value, onChange, pla
       {offered.length > 0 && (
         <div id={listId} className="flex flex-wrap gap-1.5">
           {offered.map((s) => (
-            <button key={s.value} type="button" className={cn("h-7 rounded-md border border-dashed px-2 text-xs text-muted-foreground outline-ring hover:border-solid hover:bg-muted hover:text-foreground focus-visible:outline-2", mono && "font-mono")} onMouseDown={(e) => e.preventDefault()} onClick={() => add(s.value)}>
+            <Button key={s.value} type="button" variant="quiet" size="xs" className={cn("h-7 border border-dashed px-2 text-xs text-muted-foreground outline-ring hover:border-solid hover:bg-muted hover:text-foreground focus-visible:outline-2", mono && "font-mono")} onMouseDown={(e) => e.preventDefault()} onClick={() => add(s.value)}>
               + {s.label ?? s.value}
-            </button>
+            </Button>
           ))}
         </div>
       )}

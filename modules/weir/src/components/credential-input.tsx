@@ -1,4 +1,5 @@
 import { Segmented } from "@luminyra/console/segmented";
+import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { FileKey, FileUp, KeyRound, KeySquare, Ticket } from "lucide-react";
 import { useRef, useState } from "react";
@@ -59,9 +60,10 @@ function VertexKey({ id, value, onChange, invalid }: { id?: string; value: strin
       {mode === "token" ? (
         <Input id={id} value={value} aria-invalid={invalid} type="password" autoComplete="off" placeholder="ya29...." onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <button
+        <Button
           id={id}
           type="button"
+          variant="ghost"
           aria-invalid={invalid}
           onClick={() => file.current?.click()}
           onDragOver={(e) => {
@@ -89,7 +91,7 @@ function VertexKey({ id, value, onChange, invalid }: { id?: string; value: strin
               <span className="text-xs text-muted-foreground">{t("credential.pickHint")}</span>
             </>
           )}
-        </button>
+        </Button>
       )}
       <input
         ref={file}

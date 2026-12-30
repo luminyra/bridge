@@ -41,7 +41,7 @@ export function Schemas() {
       header: ({ column }) => <DataTableColumnHeader column={column} title={t("events.event")} />,
       cell: ({ row: { original: s } }) => (
         <Named kind="template">
-          <Editor schema={s} trigger={<button type="button" className="rounded-sm text-left font-mono text-[13px] font-medium break-all text-link outline-ring focus-visible:outline-2">{s.name}</button>} />
+          <Editor schema={s} trigger={<Button type="button" size="xs" variant="link" className="h-auto rounded-sm p-0 text-left font-mono text-[13px] font-medium break-all">{s.name}</Button>} />
           {s.description && <span className="line-clamp-1 max-w-md text-xs font-normal text-muted-foreground">{s.description}</span>}
         </Named>
       ),

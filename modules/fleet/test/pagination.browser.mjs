@@ -17,8 +17,8 @@ test("Fleet preserves directory filters and page across detail views, and opens 
   );
   await page.getByRole("heading", { name: "离线巡检 22" }).waitFor();
   await page.waitForURL((u) => u.hash === "#/fleet/agents?agent=regression-22");
-  await page.getByRole("link", { name: "返回 Agent 目录" }).click();
-  const list = page.getByRole("region", { name: "Agent 列表" }),
+  await page.getByRole("link", { name: "返回智能体目录" }).click();
+  const list = page.getByRole("region", { name: "智能体列表" }),
     next = list.getByRole("button", { name: "下一页" });
   const row = list.getByRole("link", { name: /离线巡检 22/ });
   await list.getByText("第 1/2 页 · 25 项").waitFor();
@@ -28,20 +28,20 @@ test("Fleet preserves directory filters and page across detail views, and opens 
   await row.click();
   await page.getByRole("link", { name: "资源采样", exact: true }).click();
   await page.reload();
-  await page.getByRole("region", { name: "Agent 进程树" }).waitFor();
-  await page.getByRole("link", { name: "返回 Agent 目录" }).click();
+  await page.getByRole("region", { name: "智能体进程树" }).waitFor();
+  await page.getByRole("link", { name: "返回智能体目录" }).click();
   await list.getByText("第 2/2 页 · 25 项").waitFor();
   const search = list.getByRole("searchbox");
   await search.fill("REGRESSION-22");
   await list.getByText("第 1/1 页 · 1 项").waitFor();
   await row.waitFor();
   await list.getByRole("link", { name: "执行中", exact: true }).click();
-  await list.getByText("没有匹配的 Agent").waitFor();
+  await list.getByText("没有匹配的智能体").waitFor();
   await list.getByRole("link", { name: "已停止", exact: true }).click();
   await row.waitFor();
   await row.click();
   await page.reload();
-  await page.getByRole("link", { name: "返回 Agent 目录" }).click();
+  await page.getByRole("link", { name: "返回智能体目录" }).click();
   assert.equal(await search.inputValue(), "REGRESSION-22");
   await list.getByRole("link", { name: "全部", exact: true }).click();
   await search.fill("worker-east");

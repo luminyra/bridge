@@ -96,9 +96,9 @@ function Container({ samples, offline }: { samples: Sample[]; offline: boolean }
   const current = !expired ? latest : undefined;
   const status = offline ? t("历史采样", "Historical samples") : expired ? t("采样已过期", "Stale sample") : !latest ? t("暂无容器采样", "No container samples") : latest.cpu == null ? t("CPU 待计算", "Waiting for CPU usage") : t("采样正常", "Current");
   return (
-    <section aria-label={t("Atoll 工作容器", "Atoll work container")} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
+    <section aria-label={t("沙箱工作容器", "Atoll work container")} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{t("Atoll 工作容器", "Atoll work container")}</h3>
+        <h3 className="font-semibold">{t("沙箱工作容器", "Atoll work container")}</h3>
         <span className="text-xs text-muted-foreground">
           <span role="status" className={!offline && (expired || !latest) ? "text-foreground font-medium" : undefined}>
             {status}
@@ -129,7 +129,7 @@ function Container({ samples, offline }: { samples: Sample[]; offline: boolean }
           </div>
           <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs tabular-nums [&_dt]:text-muted-foreground">
             <div className="flex gap-2">
-              <dt>PIDs</dt>
+              <dt>{t("进程数", "PIDs")}</dt>
               <dd>{current?.pids ?? "—"}</dd>
             </div>
             <div className="flex gap-2">
@@ -144,7 +144,7 @@ function Container({ samples, offline }: { samples: Sample[]; offline: boolean }
         </>
       ) : (
         <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-          {offline ? t("没有可用的历史容器指标。", "No historical container metrics available.") : t("等待 Atoll 返回容器指标。如果持续无数据，请检查采集接口和租约状态。", "Waiting for Atoll metrics. If this continues, check the metrics endpoint and lease status.")}
+          {offline ? t("没有可用的历史容器指标。", "No historical container metrics available.") : t("等待沙箱服务返回容器指标。如果持续无数据，请检查采集接口和租约状态。", "Waiting for Atoll metrics. If this continues, check the metrics endpoint and lease status.")}
         </p>
       )}
     </section>
@@ -158,9 +158,9 @@ export function Resources({ agent, offline }: { agent: Agent; offline: boolean }
   const expired = !offline && !!latest && stale(latest.at, 12000);
   return (
     <>
-      <section aria-label={t("Agent 进程树", "Agent process tree")} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
+      <section aria-label={t("智能体进程树", "Agent process tree")} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">{t("Agent 进程树", "Agent process tree")}</h3>
+          <h3 className="font-semibold">{t("智能体进程树", "Agent process tree")}</h3>
           <span className="text-xs text-muted-foreground">
             {offline ? t("历史采样", "Historical samples") : expired ? t("采样已过期", "Stale sample") : t("执行节点", "Worker")}
             {latest && " · " + latest.processes + t(" 个进程 · ", " processes · ") + samples.length + t(" 次采样", " samples")}

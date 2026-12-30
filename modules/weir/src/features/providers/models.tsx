@@ -84,9 +84,9 @@ export function ProviderModels({ provider, path }: { provider: Provider; path: s
           {models.map((m) => (
             <li key={m} className="inline-flex h-7 items-center gap-1 rounded-md bg-muted pr-1 pl-2.5 font-mono text-[13px]">
               {m}
-              <button type="button" aria-label={t("providers.removeModel", { model: m })} disabled={remove.isPending} className="grid size-5 place-items-center rounded text-muted-foreground outline-ring hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2" onClick={() => remove.mutate(m)}>
+              <Button type="button" variant="quietDanger" size="icon-xs" aria-label={t("providers.removeModel", { model: m })} disabled={remove.isPending} className="grid size-5 place-items-center rounded text-muted-foreground outline-ring hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2" onClick={() => remove.mutate(m)}>
                 <X className="size-3.5" />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

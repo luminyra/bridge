@@ -58,7 +58,7 @@ export function Members() {
               {m.name}
             </Link>
             {m.id === me.member.id && <Badge variant="outline">{t("members.you")}</Badge>}
-            {m.ward_user_id && <Badge variant="secondary">ward</Badge>}
+            {m.ward_user_id && <Badge variant="secondary">{t("members.wardAccount")}</Badge>}
             {m.ward_deleted && <Badge variant="outline">{t("members.wardDeleted")}</Badge>}
           </span>
           {m.email && <span className="block text-xs text-muted-foreground sm:hidden">{m.email}</span>}

@@ -61,7 +61,7 @@ export function SecretDialog({ value, onClose }: { value: string | null; onClose
               onChange={setClient}
               items={[
                 { value: "claude", label: "Claude Code" },
-                { value: "openai", label: "OpenAI SDK" },
+                { value: "openai", label: t("secret.openaiSdk") },
                 { value: "curl", label: "curl" },
               ]}
             />

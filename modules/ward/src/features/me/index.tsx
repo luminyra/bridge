@@ -26,7 +26,7 @@ import { z } from "zod";
 
 import { DetailHeader } from "@/components/detail-header";
 import { useSession } from "@/context/session";
-import { api, enc, nameOf, type OpenSession } from "@/lib/api";
+import { account, nameOf, type OpenSession } from "@/lib/api";
 import { appsQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
 import { password, required } from "@/lib/schemas";
@@ -46,7 +46,7 @@ export function Me() {
         actions={<ChangePassword />}
         facts={[
           [t("users.displayName"), me.displayName],
-          ["ID", <Copyable key="id" value={me.userId} />],
+          [t("common.id"), <Copyable key="id" value={me.userId} />],
           [t("users.username"), me.username],
           [t("users.email"), me.email],
         ]}
@@ -78,7 +78,7 @@ function ChangePassword() {
       }}
       title={t("me.changePassword")}
       description={t("me.changePasswordHint")}
-      onSubmit={({ currentPassword, newPassword }) => api.post("/v1/me:changePassword", { currentPassword, newPassword })}
+      onSubmit={({ currentPassword, newPassword }) => account.changePassword(currentPassword, newPassword)}
     >
       <FormField control={form.control} name="currentPassword" label={t("me.currentPassword")}>
         {(field) => <Input {...field} type="password" autoComplete="current-password" />}
@@ -98,7 +98,7 @@ function ChangePassword() {
 // keep), or off again.
 function TwoFactor() {
   const { t } = useTranslation();
-  const factors = useQuery({ queryKey: qk.factors(), queryFn: () => api.get<{ totp: boolean; recoveryCodesLeft: number }>("/v1/me/factors") });
+  const factors = useQuery({ queryKey: qk.factors(), queryFn: account.factors });
   const [asking, setAsking] = useState(false);
   const [enrollment, setEnrollment] = useState<{ secret: string; uri: string } | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -130,9 +130,9 @@ function TwoFactor() {
         submitLabel={on ? t("me.turnOff") : t("me.next")}
         done={on ? undefined : null}
         onSubmit={async (v) => {
-          if (on) return api.post("/v1/me:disableTotp", v);
+          if (on) return account.disableTotp(v.password);
           confirm.reset();
-          setEnrollment(await api.post<{ secret: string; uri: string }>("/v1/me:enrollTotp", v));
+          setEnrollment(await account.enrollTotp(v.password));
         }}
       >
         <FormField control={ask.control} name="password" label={t("me.currentPassword")}>
@@ -147,7 +147,7 @@ function TwoFactor() {
         description={t("me.scanHint")}
         submitLabel={t("me.turnOn")}
         done={null}
-        onSubmit={async (v) => setCodes((await api.post<{ codes: string[] }>("/v1/me:confirmTotp", v)).codes)}
+        onSubmit={async (v) => setCodes(await account.confirmTotp(v.code))}
       >
         <div className="flex items-center gap-2">
           <code className="min-w-0 flex-1 rounded-lg border bg-muted px-3 py-2.5 font-mono text-[13px] break-all">{enrollment?.secret}</code>
@@ -169,8 +169,8 @@ function Sessions() {
   const { t } = useTranslation();
   const { signOut } = useSession();
   const apps = useQuery(appsQuery).data ?? [];
-  const list = useQuery({ queryKey: qk.sessions(), queryFn: () => api.get<{ sessions: OpenSession[] }>("/v1/me/sessions").then((r) => r.sessions ?? []) });
-  const end = useMutation({ mutationFn: (s: OpenSession) => api.post(`/v1/me/sessions/${enc(s.sessionId)}:revoke`) });
+  const list = useQuery({ queryKey: qk.sessions(), queryFn: account.sessions });
+  const end = useMutation({ mutationFn: (s: OpenSession) => account.revokeSession(s.sessionId) });
   const col = columns<OpenSession>();
   const cols = col.columns([
     col.accessor("appId", {
@@ -198,7 +198,7 @@ function Sessions() {
       className="lg:col-span-2"
       title={t("me.sessions")}
       description={t("me.sessionsHint")}
-      action={<ConfirmDialog trigger={<Button size="sm" variant="outline"><LogOut />{t("me.endAll")}</Button>} description={t("me.endAllConfirm")} confirmLabel={t("me.endAll")} onConfirm={() => api.post("/v1/me/sessions:revokeAll")} onDone={signOut} />}
+      action={<ConfirmDialog trigger={<Button size="sm" variant="outline"><LogOut />{t("me.endAll")}</Button>} description={t("me.endAllConfirm")} confirmLabel={t("me.endAll")} onConfirm={account.revokeAllSessions} onDone={signOut} />}
     >
       <DataTable error={list.error} columns={cols} rowId={(s) => s.sessionId} data={list.data} loading={list.isLoading} />
     </Section>

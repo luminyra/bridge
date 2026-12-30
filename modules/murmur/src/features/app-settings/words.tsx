@@ -5,6 +5,7 @@ import { Segmented } from "@luminyra/console/segmented";
 import { Button } from "@luminyra/console/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
+import { Textarea } from "@luminyra/console/ui/textarea";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
@@ -104,7 +105,7 @@ function Shown({ app, list }: { app: string; list: WordList }) {
             </div>
             {/* The field keeps its text itself, as React would copy all of it at
                 each key. No line wraps, so that each has the same height. */}
-            <textarea
+            <Textarea
               key={draft.epoch}
               ref={area}
               id={id}

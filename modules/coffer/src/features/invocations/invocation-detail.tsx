@@ -15,7 +15,7 @@ import { Decision } from "@/features/invocations/decision";
 import { ReviewDialog } from "@/features/invocations/review-dialog";
 import { useTarget } from "@/features/invocations/target";
 import { useLabel } from "@/hooks/use-label";
-import type { Invocation, Param } from "@/lib/api";
+import { isRecord, type Invocation } from "@/lib/api";
 import { type Hidden, hiddenIn, length, turns } from "@/lib/marks";
 import { invocationQuery, providersQuery } from "@/lib/queries";
 
@@ -40,7 +40,9 @@ function Shown({ invocation: v }: { invocation: Invocation }) {
   const { t } = useTranslation();
   const label = useLabel();
   const action = (useQuery(providersQuery).data ?? []).flatMap((p) => p.actions).find((a) => a.name === v.action);
-  const params = Object.entries(v.params ?? {});
+  const schema = action?.params;
+  const properties = isRecord(schema) && isRecord(schema.properties) ? schema.properties : {};
+  const params = Object.entries(isRecord(v.params) ? v.params : {});
   // What a machine wrote is counted here, too: see lib/marks.
   const hidden = hiddenIn(v.actor_name ?? "", v.hidden?.actor_name) + params.reduce((n, [name, value]) => n + hiddenIn(String(value), v.hidden?.[`params.${name}`]), 0);
   const turned = turns(v.actor_name ?? "") || params.some(([, value]) => turns(String(value)));
@@ -72,9 +74,9 @@ function Shown({ invocation: v }: { invocation: Invocation }) {
           <div className="flex min-w-0 flex-col gap-5 xl:col-span-8">
             <Section title={undecided ? t("approval.content") : t("invocations.content")} description={params.length > 0 ? t("approval.contentHint") : undefined}>
               {params.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{v.params ? t("invocations.noParams") : t("invocations.removedHint")}</p>
+                <p className="text-sm text-muted-foreground">{isRecord(v.params) ? t("invocations.noParams") : t("invocations.removedHint")}</p>
               ) : (
-                params.map(([name, value]) => <Parameter key={name} name={name} value={value} hidden={v.hidden?.[`params.${name}`]} about={action?.params?.properties?.[name]} known={v.approval?.scope?.[name]?.label} />)
+                params.map(([name, value]) => <Parameter key={name} name={name} value={value} hidden={v.hidden?.[`params.${name}`]} about={properties[name]} known={v.approval?.scope?.[name]?.label} />)
               )}
             </Section>
             {(undecided || v.state === "approved") && <Decision invocation={v} target={target} />}
@@ -111,7 +113,7 @@ function Shown({ invocation: v }: { invocation: Invocation }) {
 }
 
 // Parameter is one value of the call, whole, as the provider gets it.
-function Parameter({ name, value, hidden, about, known }: { name: string; value: unknown; hidden?: Hidden; about?: Param; known?: string }) {
+function Parameter({ name, value, hidden, about, known }: { name: string; value: unknown; hidden?: Hidden; about?: unknown; known?: string }) {
   const { t, i18n } = useTranslation();
   const label = useLabel();
   const text = typeof value === "string" ? value : JSON.stringify(value);
@@ -122,7 +124,7 @@ function Parameter({ name, value, hidden, about, known }: { name: string; value:
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-        <h3 className="font-medium" title={about?.description}>
+        <h3 className="font-medium" title={isRecord(about) && typeof about.description === "string" ? about.description : undefined}>
           {title} <span className="font-mono text-xs font-normal text-muted-foreground">{name}</span>
           {known && <span className="font-normal text-muted-foreground"> · {known}</span>}
         </h3>

@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { showServiceCode } from "@/lib/text";
 import { Failure } from "@/components/failure";
 import { Favorite } from "@/components/favorite";
 import { ServiceName } from "@/components/service-name";
@@ -35,7 +36,8 @@ export function Summary({
   visible: boolean;
   report: (name: Name, status: Attention) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const showCode = showServiceCode(i18n);
   const ref = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(priority);
   const update = useCallback((status: Attention) => report(service.name, status), [service.name, report]);
@@ -74,6 +76,7 @@ export function Summary({
                     appNames.get(item.appName ?? "") || item.appName || scope,
                     t("home.alertItem"),
                     t("home.pendingItem"),
+                    showCode,
                   )
               : null
           }

@@ -32,6 +32,12 @@
 @container (max-width: 30rem) { .deck-chart-row { grid-template-columns: 5.4rem minmax(0, 1fr); } }
 @container (min-width: 53rem) { .deck-columns { grid-template-columns:minmax(0,1fr) clamp(12rem,19cqw,15rem); } }
 .deck-surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; container-type:inline-size; }
+.deck-app-overview { @apply mb-4 flex items-center justify-between gap-4 p-4 sm:p-5; }
+.deck-app-overview-stat { @apply grid shrink-0 grid-cols-[auto_auto] items-baseline gap-x-1 text-end; }
+.deck-app-overview-stat strong { @apply col-span-1 text-3xl font-semibold tabular-nums; }
+.deck-app-overview-stat span { @apply text-sm text-muted-foreground; }
+.deck-app-overview-stat small { @apply col-span-2 text-xs text-muted-foreground; }
+.deck-service-group-heading { @apply border-b bg-muted/30 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:px-5; }
 .deck-inbox > h2, .deck-side > h2 { @apply text-section; }
 .deck-inbox > h2 { @apply px-4 pt-4 pb-2 sm:px-5; }
 .deck-side { @apply grid gap-4 p-4 sm:p-5; }

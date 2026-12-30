@@ -45,7 +45,7 @@ export function Organizations() {
         </span>
       ),
     }),
-    col.accessor("organizationId", { header: "ID", meta: { className: "max-sm:hidden @max-xl/table:hidden" }, cell: ({ getValue }) => <code className="font-mono text-xs text-muted-foreground">{getValue()}</code> }),
+    col.accessor("organizationId", { header: t("common.id"), meta: { className: "max-sm:hidden @max-xl/table:hidden" }, cell: ({ getValue }) => <code className="font-mono text-xs text-muted-foreground">{getValue()}</code> }),
     col.accessor("createTime", { header: t("common.created"), meta: { align: "right" }, cell: ({ getValue }) => <When value={getValue()} ago /> }),
     col.display({
       id: "actions",
