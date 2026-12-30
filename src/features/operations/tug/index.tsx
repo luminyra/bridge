@@ -6,7 +6,7 @@ import { List, Section } from "@luminyra/console/section";
 import { Segmented } from "@luminyra/console/segmented";
 import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { useLocation } from "@tanstack/react-router";
-import { ChevronRight, Network } from "lucide-react";
+import { Network } from "lucide-react";
 import { useState } from "react";
 
 import { useServices } from "@/context/services";
@@ -84,8 +84,7 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
         <List empty={!rows.length && empty}>
           {rows.map(({ name, pid, address, after }) => (
             <li key={name}>
-              <Disclosure className="group" summary={<span className="flex min-w-0 items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50 sm:px-5">
-                  <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-open:rotate-90" />
+              <Disclosure summary={<span className="flex min-w-0 items-center gap-3 py-3 ps-4 text-sm sm:ps-5">
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate font-medium">{name}</strong>
                     {address && <span className="block truncate text-xs text-muted-foreground" title={address}>{address}</span>}
@@ -93,7 +92,7 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
                   {!!pid && <span className="text-xs text-muted-foreground tabular-nums">{zh ? "进程号" : "PID"} {pid}</span>}
                   <StatusPill tone={pid ? "ok" : "off"}>{pid ? (zh ? "运行中" : "Running") : (zh ? "已停止" : "Stopped")}</StatusPill>
                 </span>}>
-                <dl className="grid gap-3 px-4 pb-4 text-sm sm:grid-cols-2 sm:pl-12">
+                <dl className="grid gap-3 px-4 pb-4 text-sm sm:grid-cols-2 sm:px-5">
                   <div>
                     <dt className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><Network aria-hidden="true" className="size-3.5" />{zh ? "启动前需要" : "Starts after"}</dt>
                     <dd className="wrap-anywhere">{after.join(", ") || none}</dd>
@@ -103,7 +102,7 @@ function Processes({ data, zh }: { data: Snapshot; zh: boolean }) {
                     <dd className="wrap-anywhere">{downstream.get(name)?.join(", ") || none}</dd>
                   </div>
                 </dl>
-                {available.some((s) => s.name === name) && <a className="mb-4 ml-12 inline-block text-sm underline" href={`#/${name}`}>{zh ? "打开管理页面" : "Open console"} · {name}</a>}
+                {available.some((s) => s.name === name) && <a className="mb-4 ms-4 inline-block sm:ms-5 text-sm underline" href={`#/${name}`}>{zh ? "打开管理页面" : "Open console"} · {name}</a>}
               </Disclosure>
             </li>
           ))}

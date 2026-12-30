@@ -11,6 +11,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Pass Atoll port previews and Berth's hosted runtime on in the image, which answered both with 404.
 - List the port previews of a lease, so that they can be revoked. The list always said that there were none.
 - Refuse in the development proxy and in `pnpm look` the service calls that the image refuses.
+- Make the nodes of the flow graphs readable again. Since they became Deck buttons, their labels had nearly the color of the background.
+- Show one arrow per service in the Tug list, and let its rows fill the width.
 
 ## [0.9.1] - 2026-12-30
 

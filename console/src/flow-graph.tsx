@@ -536,7 +536,8 @@ export function FlowGraph({
                         </Button>
                       );
                     return (
-                      <Button
+                      // Not a Button, whose styles for labels and icons would replace the tone.
+                      <button
                         key={x.id}
                         {...common}
                         aria-expanded={members ? false : detail ? pinned === x.id : undefined}
@@ -576,7 +577,7 @@ export function FlowGraph({
                           x.value && <span data-value="" className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums [&_svg]:size-3.5">{x.value}</span>
                         )}
                         <span className="sr-only">{said(x)}</span>
-                      </Button>
+                      </button>
                     );
                   })}
                   {tip && (

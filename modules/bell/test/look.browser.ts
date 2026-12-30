@@ -122,10 +122,10 @@ describe("what the console says", { concurrency: 3 }, () => {
 
   test("a provider's own words are kept beneath what they mean", async () => {
     const { page, close } = await open(story, { locale: "zh-CN" });
-    const raw = page.locator("details").first();
+    const raw = page.locator('[data-slot="disclosure"]').first();
     await raw.waitFor();
     assert.equal(await raw.locator("pre").isVisible(), false);
-    await raw.locator("summary").press("Enter");
+    await raw.getByRole("button").press("Enter");
     await raw.locator("pre").waitFor();
     await close();
   });

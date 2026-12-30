@@ -46,10 +46,10 @@ test("Tug opens direct dependents from its snapshot, including stopped services"
   const main = page.getByRole("main"), graph = main.getByRole("region", { name: "Startup dependencies" });
   await graph.getByRole("button", { name: /ward/ }).click();
   const services = main.getByRole("region", { name: "Local services" });
-  assert.deepEqual(await services.locator("summary strong").allTextContents(), ["atoll", "bell", "quay"]);
+  assert.deepEqual(await services.locator('[data-slot="disclosure-trigger"] strong').allTextContents(), ["atoll", "bell", "quay"]);
   await services.getByRole("button", {name: /Clear/i}).click();
-  await services.locator("summary").getByText("ward", { exact: true }).waitFor();
-  assert.equal(await services.locator("summary").count(), 4);
+  await services.locator('[data-slot="disclosure-trigger"]').getByText("ward", { exact: true }).waitFor();
+  assert.equal(await services.locator('[data-slot="disclosure-trigger"]').count(), 4);
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });

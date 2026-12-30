@@ -17,8 +17,8 @@ test("shared accounts are one choice per pool and an icon retry never recreates 
   const form = page.getByRole("dialog");
   const save = form.getByRole("button", { name: "创建", exact: true });
   await form.getByLabel("名称", { exact: true }).fill("测试书架");
-  assert.equal(await form.getByLabel("使用独立账号").isChecked(), true);
-  await form.getByLabel("与已有应用共用账号").check();
+  assert.equal(await form.getByRole("radio", { name: "使用独立账号" }).isChecked(), true);
+  await form.getByRole("radio", { name: "与已有应用共用账号" }).check();
   await save.click();
   await form.getByRole("alert").waitFor();
   assert.equal(creates, 0);
@@ -27,7 +27,7 @@ test("shared accounts are one choice per pool and an icon retry never recreates 
   assert.equal(await page.getByRole("option").count(), 3);
   assert.equal(await page.getByRole("option", { name: /Coffer/ }).count(), 0);
   await page.keyboard.press("Escape");
-  await form.getByLabel("包含其他应用分类的账号组").check();
+  await form.getByRole("checkbox", { name: "包含其他应用分类的账号组" }).check();
   await form.getByRole("combobox", { name: "选择账号组" }).click();
   await page.getByRole("option", { name: /Coffer/ }).waitFor();
   assert.equal(await page.getByRole("option").count(), 5);
@@ -61,10 +61,10 @@ test("Ward can switch back to independent accounts and the host reads its upload
   await page.getByRole("button", { name: "Create app" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Name", { exact: true }).fill("New independent app");
-  await form.getByLabel("Share accounts with existing apps").check();
+  await form.getByRole("radio", { name: "Share accounts with existing apps" }).check();
   await form.getByRole("combobox", { name: "Choose an account group" }).click();
   await page.getByRole("option", { name: /山隅书店, Fieldnotes/ }).click();
-  await form.getByLabel("Use separate accounts").check();
+  await form.getByRole("radio", { name: "Use separate accounts" }).check();
   const icon = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 128; return c.toDataURL().split(",")[1]; });
   await form.locator('input[type=file]').setInputFiles({ name: "app.png", mimeType: "image/png", buffer: Buffer.from(icon, "base64") });
   await form.locator('img[src^="data:"]').waitFor();

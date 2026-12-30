@@ -1148,7 +1148,7 @@ test("Operations: follow the scheduler and inspect a Tug dependency", async (t) 
   await page.getByLabel("搜索流程标识、类型或事件").fill("ack");
   await page.getByText(/crew:fleet.agent.*ack/).waitFor();
   await page.getByRole("navigation").getByRole("link", { name: "服务状态", exact: true }).click();
-  await page.locator("summary").filter({ hasText: "ward" }).click();
+  await page.locator('[data-slot="disclosure-trigger"]').filter({ hasText: "ward" }).click();
   await page.getByText("atoll, bell, quay").waitFor();
   assert.deepEqual(problems, []);
 });

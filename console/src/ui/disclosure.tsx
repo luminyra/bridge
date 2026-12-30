@@ -54,7 +54,7 @@ function Disclosure({
         className="group flex w-full items-center justify-between gap-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         onClick={toggle}
       >
-        <span>{summary}</span>
+        <span className="min-w-0 flex-1">{summary}</span>
         <ChevronDownIcon
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-180"
