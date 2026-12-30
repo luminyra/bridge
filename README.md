@@ -98,21 +98,19 @@ With both services enabled, open **插件与工具** in a Fleet agent with a con
 Node 24 and pnpm, which `package.json` pins:
 
 ```sh
-node scripts/prepare-platform-sdks.mjs
-pnpm install --frozen-lockfile
+pnpm install
 pnpm look           # deck over made-up data: no service has to run
 ```
 
 <p align="center"><img src="docs/images/work-queue-zh.webp" alt="The Deck workspace with service groups in the sidebar and pending work and alerts in the overview." width="760"></p>
 
-Deck downloads the current TypeScript SDK from each service's public `main`
-branch into the ignored `.platform-sdks/` directory. The preparation script
-uses the service-owned `sdk/typescript` package and copies contract metadata from
-`sdk/contract/`.
-Installation checks generated contracts and builds the clients. Deck does not
-maintain a commit pin for platform SDKs. Rerun the preparation script whenever
-you need to refresh the SDKs from the services' current branches, then run
-`pnpm install` before testing.
+Deck imports the published TypeScript SDK packages from the GitHub Packages npm
+registry. The `@luminyra` scope is configured in `.npmrc`, and GitHub Actions
+provides its read token through `NODE_AUTH_TOKEN`. Local installs of private
+packages need a GitHub token in that environment. Deck does not download service
+repositories, read sibling checkouts, or maintain SDK generation and release
+logic. Publishing the current SDK package remains the responsibility of each
+service's release workflow.
 
 ### Platform SDK coverage
 
