@@ -34,6 +34,13 @@ test("the operator file exposes only selected services and browser routes", () =
   assert.throws(() => operatorConfig({ services: { till: {} } }, names, false));
 });
 
+test("how upstreams prove who they are stays in the operator file", () => {
+  const cfg = { ...auth, upstream_ca_file: "/etc/deck/ca.pem", services: { till: { upstream: "https://10.0.0.7:8443", tls_name: "till.internal" } } };
+  assert.deepEqual(JSON.parse(JSON.stringify(publicConfig(operatorConfig(cfg, names, false)))), { ...auth, services: { till: { server: "/api/till/" } } });
+  for (const upstream_ca_file of ["", "ca.pem", "/etc/ca.pem;x", "/a b"]) assert.throws(() => operatorConfig({ ...cfg, upstream_ca_file }, names, false), /upstream_ca_file/);
+  for (const tls_name of ["", "https://till", "till;x", "a b"]) assert.throws(() => operatorConfig({ ...cfg, services: { till: { upstream: "https://a", tls_name } } }, names, false), /tls_name/);
+});
+
 test("mistyped fields, invalid addresses and unconfigured services fail explicitly", () => {
   for (const services of [
     {},

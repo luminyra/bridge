@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- The image checks the certificate of `https://` upstreams against the public authorities and the host name, and answers 502 when it does not hold. Set `UPSTREAM_CA_FILE` for a private authority, and `<SERVICE>_TLS_NAME` when the certificate is for another name than the one in `<SERVICE>_SERVER`. In `deck.json` these are `upstream_ca_file` and a service's `tls_name`.
+
 ## [0.10.0] - 2026-12-31
 
 Released as `v0.10.0`.

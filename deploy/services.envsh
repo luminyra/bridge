@@ -43,6 +43,16 @@ if [ -n "${WEIR_PUBLIC_URL:-}" ]; then
     }
 fi
 
+# The certificates of https upstreams are checked against the public
+# authorities of the image and, for a private one, those of UPSTREAM_CA_FILE.
+upstream_ca=/etc/ssl/certs/ca-certificates.crt
+if [ -n "${UPSTREAM_CA_FILE:-}" ]; then
+    plain UPSTREAM_CA_FILE "$UPSTREAM_CA_FILE"
+    grep -q -e '-----BEGIN CERTIFICATE-----' "$UPSTREAM_CA_FILE" || { echo "UPSTREAM_CA_FILE names no PEM certificates: $UPSTREAM_CA_FILE" >&2; exit 1; }
+    cat "$upstream_ca" "$UPSTREAM_CA_FILE" > /etc/nginx/deck-ca.crt
+    upstream_ca=/etc/nginx/deck-ca.crt
+fi
+
 routes=/etc/nginx/deck-services.conf
 upstreams=/etc/nginx/deck-upstreams.conf
 : > "$routes"
@@ -60,7 +70,8 @@ location $1 {
     if (\$request_uri !~ "^/api/$name(?<rest_$name>$under.*)\$") { return 404; }
     proxy_pass ${server%%://*}://deck_$name$path\$rest_$name;
     proxy_set_header Host $host;
-    proxy_ssl_name ${host%:*};
+    proxy_ssl_name $tls_name;
+    proxy_ssl_trusted_certificate $upstream_ca;
     include /etc/nginx/deck-proxy.conf;
 }
 EOF
@@ -70,10 +81,11 @@ EOF
 # same as in src/places.ts), and what nginx names its variables after.
 service() {
     name=$1 under=$2 upper=$3 app=
-    eval "server=\${${upper}_SERVER:-} app=\${${upper}_APP:-}"
+    eval "server=\${${upper}_SERVER:-} app=\${${upper}_APP:-} tls_name=\${${upper}_TLS_NAME:-}"
     [ -n "$server" ] || return 0
     plain "${upper}_SERVER" "$server"
     plain "${upper}_APP" "$app"
+    plain "${upper}_TLS_NAME" "$tls_name"
     server=${server%/}
     case "$server" in
     http://?*) port=80 ;;
@@ -86,6 +98,8 @@ service() {
     at=$host
     case "$host" in *:[0-9]*) ;; *) at=$host:$port ;; esac
     echo "upstream deck_$name { server $at; keepalive 8; }" >> "$upstreams"
+    # The name that the certificate of an https upstream must be for.
+    tls_name=${tls_name:-${host%:*}}
     # Of these services only the operations that deck calls are passed on.
     # Each line of <service>.routes is one of them, method:path?query as sent,
     # and the dev proxy (dev-proxy.ts) reads the same files. Atoll's command

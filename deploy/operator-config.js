@@ -19,20 +19,22 @@ export default function operatorConfig(raw, names, preview) {
   }
   const address = /^https?:\/\/(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?(?:\/[a-zA-Z0-9._~%/-]*)?$/;
   const id = /^[a-zA-Z0-9._~-]+$/;
-  const cfg = object(raw, "root", ["issuer", "client_id", "internal_app_ids", "look_domain", "services"]);
+  const cfg = object(raw, "root", ["issuer", "client_id", "internal_app_ids", "look_domain", "upstream_ca_file", "services"]);
   if (!preview || cfg.issuer !== undefined) string(cfg.issuer, "issuer", address);
   if (!preview || cfg.client_id !== undefined) string(cfg.client_id, "client_id", id);
   if (cfg.internal_app_ids !== undefined && !validAppIDs(cfg.internal_app_ids)) reject("internal_app_ids", "must be an array of app IDs");
   if (cfg.look_domain !== undefined) string(cfg.look_domain, "look_domain", /^[a-zA-Z0-9.-]+$/);
+  if (cfg.upstream_ca_file !== undefined) string(cfg.upstream_ca_file, "upstream_ca_file", /^\/[a-zA-Z0-9._/-]+$/);
   const services = object(cfg.services, "services", names);
   if (!Object.keys(services).length) reject("services", "must have at least one entry");
   for (const name of Object.keys(services)) {
     const path = "services." + name;
-    const fields = ["upstream", "client_id"];
+    const fields = ["upstream", "tls_name", "client_id"];
     if (name === "weir") fields.push("public_url");
     if (name === "crate" || name === "lark") fields.push("file_origins");
     const s = object(services[name], path, fields);
     if (!preview || s.upstream !== undefined) string(s.upstream, path + ".upstream", address);
+    if (s.tls_name !== undefined) string(s.tls_name, path + ".tls_name", /^[a-zA-Z0-9.-]+$/);
     if (s.client_id !== undefined) string(s.client_id, path + ".client_id", id);
     if (s.public_url !== undefined) string(s.public_url, path + ".public_url", /^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[A-Za-z0-9/_.~-]*)?$/);
     if (s.file_origins !== undefined) {

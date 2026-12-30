@@ -206,7 +206,7 @@ The workspace app directory opens on external business apps. Switch to **Interna
 | Ward | The business app is already registered here. |
 | Quay, Coffer, Fleet, Atoll, Isle, Crew, Tide, Tug, Pier | These consoles manage other resources. There is no equivalent business-app enrollment operation. |
 
-For real services with `pnpm dev` or Docker, supply the Ward issuer and Deck client ID in the lowercase fields `issuer` and `client_id`. Give each enabled service an `upstream` management API base that the proxy can reach. Each service may have a separate `client_id`. Optional settings include `look_domain`, `services.weir.public_url` and `file_origins` for Crate or Lark. Keep credentials out of the file.
+For real services with `pnpm dev` or Docker, supply the Ward issuer and Deck client ID in the lowercase fields `issuer` and `client_id`. Give each enabled service an `upstream` management API base that the proxy can reach. Each service may have a separate `client_id`. Optional settings include `look_domain`, `upstream_ca_file` and a service's `tls_name` for the image (see [Image](#image)), `services.weir.public_url` and `file_origins` for Crate or Lark. Keep credentials out of the file.
 
 ~~~sh
 docker run --rm -p 127.0.0.1:8080:80 --mount "type=bind,source=$PWD/config/deck.json,target=/etc/deck/deck.json,readonly" deck
@@ -343,6 +343,8 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 | `DECK_INTERNAL_APP_IDS` | Optional space-separated Ward app IDs for additional internal apps, equivalent to the JSON array `internal_app_ids`. |
 | `<SERVICE>_SERVER` | where the service's console API is, such as `TILL_SERVER`: `http://` or `https://`, with a path if it has one. A service without it is not shown. At least one is needed |
 | `<SERVICE>_APP` | the service's own app at ward, as for `COFFER_APP` |
+| `UPSTREAM_CA_FILE` | Optional path in the container of a PEM file with the certificate authorities of private upstreams, trusted beside the public ones |
+| `<SERVICE>_TLS_NAME` | Optional name that the certificate of the service's `https://` upstream must be for, as for `TILL_TLS_NAME`. By default the host in `<SERVICE>_SERVER` |
 | `WEIR_PUBLIC_URL` | Optional HTTPS client base, e.g. `https://models.example.com/relay`. `WEIR_SERVER` still determines the admin API upstream. |
 | `CRATE_FILES`, `LARK_FILES` | Space-separated origins serving Crate files and Lark attachments. The image allows those image sources in its content security policy. |
 | `LOOK_DOMAIN` | `look_domain` |
@@ -350,6 +352,7 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 - **Only the console API is passed on** under `/api/<service>/`. Operations routes allow specific methods and paths for leases, port previews, templates, stats and the three Fleet reads (`GET /api/crew`, `GET /api/tide`, `GET /api/tug`). Under `/v1/admin/` Pier allows GET for `status`, `cluster`, `audit` and paged `devices` queries, and POST for `publish`, `rollback`, `drain` and `kick`. The worker endpoint `/crew/` and sandbox commands and files stay private. `deploy/<service>.routes` lists the operations of each restricted service, one per line, for both nginx and the development proxy.
 - Other consoles use `/v1/admin/` for bell, crate, murmur and lark, `/weir/v1/` for weir, `/api/` for Fleet and `/v1/` for the rest. For example, `/api/fleet/api/info` reaches Fleet's `/api/info`.
 - The `Origin` and `Cookie` headers are dropped on the way, so no service needs CORS for deck. Tokens travel in `Authorization` alone.
+- **The certificate of an `https://` upstream is checked**, as the operator's token goes there: one that is expired, for another name or from an unknown authority gives 502. For a private authority, mount its certificate and name it in `UPSTREAM_CA_FILE`. A certificate is matched by DNS name, so for an upstream given by IP address set `<SERVICE>_TLS_NAME`. There is no setting to skip the check. An `http://` upstream has none and belongs on the same host or a network you trust.
 - **Addresses are resolved as the container starts.** Restart it when a service's name leads elsewhere.
 - Put TLS in front: browsers offer the cryptography that signing in needs to secure origins alone. A service behind deck sees the proxies in `X-Forwarded-For`; list deck among its trusted proxies where it has such a setting.
 

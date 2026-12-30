@@ -6,7 +6,7 @@
 set -eu
 image=$1
 net=deck-test-$$
-trap 'docker rm -f "$net-echo" "$net-web" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1' EXIT
+trap 'docker rm -f "$net-echo" "$net-secure" "$net-web" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1' EXIT
 docker network create "$net" >/dev/null
 docker run -d --name "$net-echo" --network "$net" --network-alias echo node:24-alpine node -e '
   require("node:http").createServer((q, r) => q.resume().on("end", () => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`))).listen(8081)' >/dev/null
@@ -115,6 +115,36 @@ for setting in 'DECK_INTERNAL_APP_IDS=valid "bad"' 'DECK_INTERNAL_APP_IDS=*' "CR
         failed=1
     fi
 done
+# Over https an upstream must show a certificate for its name from an authority
+# that Deck trusts, or it gets no request, the operator's token least of all.
+config_dir=$(mktemp -d)
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=secure.internal \
+    -addext subjectAltName=DNS:secure.internal -keyout "$config_dir/key.pem" -out "$config_dir/ca.pem" 2>/dev/null
+chmod 755 "$config_dir"; chmod 644 "$config_dir/key.pem" "$config_dir/ca.pem"
+docker run -d --name "$net-secure" --network "$net" --network-alias secure.internal --network-alias other.internal -v "$config_dir:/tls:ro" node:24-alpine node -e '
+  const fs = require("node:fs");
+  require("node:https").createServer({ key: fs.readFileSync("/tls/key.pem"), cert: fs.readFileSync("/tls/ca.pem") }, (q, r) => { console.log("asked"); r.end(`${q.url} auth=${q.headers.authorization}`); }).listen(8443)' >/dev/null
+sleep 1
+secure() {
+    docker rm -f "$net-web" >/dev/null
+    docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -v "$config_dir:/tls:ro" -e WARD_ISSUER=https://auth.example.com -e DECK_APP=app "$@" "$image" >/dev/null
+    web=http://$(docker port "$net-web" 80)
+    curl -fsS --retry 20 --retry-connrefused --retry-all-errors --retry-delay 1 -o /dev/null "$web/config.json"
+    curl -s -w ' %{http_code}' -H 'Authorization: Bearer x' "$web/api/till/v1/me" | tail -n 1
+}
+refused() { case "$2" in *' 502') ;; *) same "$1" "$2" 502 ;; esac; }
+refused "a certificate of an unknown authority" "$(secure -e TILL_SERVER=https://secure.internal:8443)"
+refused "a certificate for another name" "$(secure -e TILL_SERVER=https://other.internal:8443 -e UPSTREAM_CA_FILE=/tls/ca.pem)"
+same "requests sent to unproven upstreams" "$(docker logs "$net-secure" 2>&1)" ""
+same "a private authority" "$(secure -e TILL_SERVER=https://secure.internal:8443 -e UPSTREAM_CA_FILE=/tls/ca.pem)" "/v1/me auth=Bearer x 200"
+same "a certificate for the name set" "$(secure -e TILL_SERVER=https://other.internal:8443 -e TILL_TLS_NAME=secure.internal -e UPSTREAM_CA_FILE=/tls/ca.pem)" "/v1/me auth=Bearer x 200"
+for setting in UPSTREAM_CA_FILE=/missing.pem UPSTREAM_CA_FILE=/etc/hosts 'TILL_TLS_NAME=a;b'; do
+    if check -e TILL_SERVER=https://a.example -e "$setting" >/dev/null 2>&1; then
+        echo "$setting was taken" >&2
+        failed=1
+    fi
+done
+rm "$config_dir/key.pem" "$config_dir/ca.pem"; rmdir "$config_dir"
 # The mounted operator file selects both the visible services and the upstreams.
 config_dir=$(mktemp -d)
 file="$config_dir/deck.json"

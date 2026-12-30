@@ -10,10 +10,12 @@ setting("WARD_ISSUER", cfg.issuer);
 setting("DECK_APP", cfg.client_id);
 setting("DECK_INTERNAL_APP_IDS", (cfg.internal_app_ids || []).join(" "));
 setting("LOOK_DOMAIN", cfg.look_domain);
+setting("UPSTREAM_CA_FILE", cfg.upstream_ca_file);
 for (const name of names) {
   const s = cfg.services[name] || {};
   setting(name.toUpperCase() + "_SERVER", s.upstream);
   setting(name.toUpperCase() + "_APP", s.client_id);
+  setting(name.toUpperCase() + "_TLS_NAME", s.tls_name);
   if (name === "weir") setting("WEIR_PUBLIC_URL", s.public_url);
   if (name === "crate" || name === "lark") setting(name.toUpperCase() + "_FILES", (s.file_origins || []).join(" "));
 }
