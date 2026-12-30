@@ -31,6 +31,13 @@ for name in atoll isle crew tide tug; do
 done
 same "config.json" "$(curl -fsS "$web/config.json")" \
     '{"issuer":"https://auth.example.com","client_id":"app","look_domain":"","internal_app_ids":["staff-ops","review.tools"],"services":{"till":{"server":"/api/till/"},"beacon":{"server":"/api/beacon/"},"parley":{"server":"/api/parley/"},"weir":{"server":"/api/weir/","public_url":"https://models.example.com/relay"},"coffer":{"server":"/api/coffer/","client_id":"machines"},"fleet":{"server":"/api/fleet/"},"berth":{"server":"/api/berth/","client_id":"plugins"}'"$operations"',"pier":{"server":"/api/pier/","client_id":"pier-operators"}}}'
+# Every call of the console, and what stays closed around it.
+while read -r verdict method url; do
+    case "$verdict" in
+    pass) same "$method $url" "$(curl -s --path-as-is -X "$method" "$web$url")" "$method /${url#/api/*/} host=echo:8081 auth=undefined origin=undefined cookie=undefined" ;;
+    refuse) same "$method $url" "$(curl -s --path-as-is -X "$method" -o /dev/null -w '%{http_code}' "$web$url")" 404 ;;
+    esac
+done < "$(dirname "$0")/proxy-requests.txt"
 for path in operator 'enrollments?app_id=store-1' 'overview?app_id=store-1' 'sessions?app_id=store-1' 'sessions?app_id=store-1&kind=video&status=open&q=design+%26+%E4%BC%9A&before=01944000-0000-7000-8000-000000000001' 'sessions/01944000-0000-7000-8000-000000000001/presence?app_id=store-1' 'sessions/ab-cd/people?app_id=store-1&offset=20' 'users/ab-cd/sessions?app_id=store-1'; do
     same "Parley $path" "$(curl -fsS "$web/api/parley/v1/admin/$path" -H 'Authorization: Bearer operator')" "GET /v1/admin/$path host=echo:8081 auth=Bearer operator origin=undefined cookie=undefined"
 done

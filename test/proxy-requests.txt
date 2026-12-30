@@ -1,0 +1,143 @@
+# What Deck's proxy passes on, and what it refuses, for each service with a
+# route file in deploy/. test/image.sh sends these to nginx and
+# src/lib/proxy-routes.test.ts to the dev proxy. "pass" has every call that the
+# console makes: add a new one here, and to the service's route file.
+
+# src/features/operations/sandbox
+pass GET /api/atoll/v1/templates
+pass GET /api/atoll/v1/leases
+pass GET /api/atoll/v1/leases?active=true
+pass POST /api/atoll/v1/leases
+pass POST /api/atoll/v1/leases/01944000-0000-7000-8000-000000000001/extend
+pass DELETE /api/atoll/v1/leases/01944000-0000-7000-8000-000000000001
+pass GET /api/atoll/v1/leases/01944000-0000-7000-8000-000000000001/previews
+pass POST /api/atoll/v1/leases/01944000-0000-7000-8000-000000000001/previews
+pass DELETE /api/atoll/v1/leases/01944000-0000-7000-8000-000000000001/previews/01944000-0000-7000-8000-000000000002
+refuse GET /api/atoll/v1/leases?active=true&other=1
+refuse POST /api/atoll/v1/leases?active=true
+refuse GET /api/atoll/v1/leases/ab-cd
+refuse GET /api/atoll/v1/leases/ab-cd?wait=30s
+refuse GET /api/atoll/v1/leases/ab-cd/stats
+refuse GET /api/atoll/v1/leases/ab-cd/commands
+refuse POST /api/atoll/v1/leases/ab-cd/commands
+refuse GET /api/atoll/v1/leases/ab-cd/commands/ab/output
+refuse GET /api/atoll/v1/leases/ab-cd/files
+refuse GET /api/atoll/v1/leases/ab-cd/files?path=%2Fetc%2Fpasswd
+refuse PUT /api/atoll/v1/leases/ab-cd/files?path=x
+refuse DELETE /api/atoll/v1/leases/ab-cd/files?path=x
+refuse GET /api/atoll/v1/leases/ab-cd/files/list
+refuse PUT /api/atoll/v1/leases/ab-cd/previews
+refuse DELETE /api/atoll/v1/leases/ab-cd/previews
+refuse GET /api/atoll/v1/leases/ab-cd/previews?wait=30s
+refuse GET /api/atoll/v1/leases/ab-cd/previews/ab
+refuse DELETE /api/atoll/v1/leases/ab-cd/previews/ab/cd
+refuse DELETE /api/atoll/v1/leases/ab-cd/previews/ab%2Fcd
+refuse GET /api/atoll/v1/leases/ab-cd/previews/../files
+refuse GET /api/atoll/v1/leases/ab-cd/%70reviews
+refuse GET /api/atoll/healthz
+
+pass GET /api/isle/v1/leases
+pass GET /api/isle/v1/leases?active=true
+pass GET /api/isle/v1/leases/01944000-0000-7000-8000-000000000001/stats
+refuse POST /api/isle/v1/leases
+refuse GET /api/isle/v1/leases?active=false
+refuse DELETE /api/isle/v1/leases/ab-cd
+refuse GET /api/isle/v1/leases/ab-cd/previews
+refuse GET /api/isle/v1/leases/ab-cd/stats?x=1
+
+# src/features/operations/scheduler and tug
+pass GET /api/crew/api/crew
+refuse POST /api/crew/api/crew
+refuse GET /api/crew/api/crew?all=true
+refuse GET /api/crew/crew/
+pass GET /api/tide/api/tide
+refuse POST /api/tide/api/tide
+refuse GET /api/tide/api/tide/extra
+pass GET /api/tug/api/tug
+refuse POST /api/tug/api/tug
+refuse GET /api/tug/api/tug/extra
+
+# src/features/operations/pier
+pass GET /api/pier/v1/admin/status
+pass GET /api/pier/v1/admin/cluster
+pass GET /api/pier/v1/admin/audit
+pass GET /api/pier/v1/admin/devices?node=us%2Bwest&offset=100
+pass POST /api/pier/v1/admin/publish
+pass POST /api/pier/v1/admin/rollback
+pass POST /api/pier/v1/admin/drain
+pass POST /api/pier/v1/admin/kick
+refuse POST /api/pier/v1/admin/status
+refuse GET /api/pier/v1/admin/devices
+refuse GET /api/pier/v1/admin/devices?node=x&offset=0&node=y
+refuse GET /api/pier/v1/admin/kick
+refuse GET /api/pier/metrics
+
+# modules/parley and src/features/apps/enrollment-control.tsx
+pass GET /api/parley/v1/admin/operator
+pass GET /api/parley/v1/admin/overview?app_id=store-1
+pass GET /api/parley/v1/admin/enrollments?app_id=store-1
+pass POST /api/parley/v1/admin/enrollments
+pass GET /api/parley/v1/admin/sessions?app_id=store-1
+pass GET /api/parley/v1/admin/sessions?app_id=store-1&kind=video&status=open&q=design+%26+%E4%BC%9A%7E*&before=01944000-0000-7000-8000-000000000001
+pass GET /api/parley/v1/admin/users/01944000-0000-7000-8000-000000000001/sessions?app_id=store-1&status=expired
+pass GET /api/parley/v1/admin/sessions/01944000-0000-7000-8000-000000000001/presence?app_id=store-1
+pass GET /api/parley/v1/admin/sessions/01944000-0000-7000-8000-000000000001/people?app_id=store-1
+pass GET /api/parley/v1/admin/sessions/01944000-0000-7000-8000-000000000001/people?app_id=store-1&offset=20
+pass POST /api/parley/v1/admin/sessions/01944000-0000-7000-8000-000000000001/user-links?app_id=store-1
+pass DELETE /api/parley/v1/admin/sessions/01944000-0000-7000-8000-000000000001/user-links?app_id=store-1
+refuse GET /api/parley/v1/admin/sessions
+refuse POST /api/parley/v1/admin/sessions?app_id=store-1
+refuse GET /api/parley/v1/admin/sessions?app_id=x&app_id=y
+refuse GET /api/parley/v1/admin/sessions/ab-cd/user-links?app_id=x
+refuse GET /api/parley/v1/backend/meetings
+
+# modules/berth, modules/fleet/src/plugins.tsx and enrollment-control.tsx
+pass GET /api/berth/v1/plugins
+pass GET /api/berth/v1/plugins/notebook
+pass GET /api/berth/v1/installs
+pass POST /api/berth/v1/installs
+pass PATCH /api/berth/v1/installs/install-1
+pass DELETE /api/berth/v1/installs/install-1
+pass GET /api/berth/v1/installs/install-1/tools
+pass POST /api/berth/v1/installs/install-1:authorize
+pass PUT /api/berth/v1/installs/install-1/credentials/api_token
+pass DELETE /api/berth/v1/installs/install-1/credentials/api_token
+pass GET /api/berth/v1/approvals?limit=100&all=true&callerId=machine_1&state=APPROVAL_STATE_DONE&cursor=a%2Bb
+pass POST /api/berth/v1/approvals/approval-1:decide
+pass GET /api/berth/v1/console/me
+pass GET /api/berth/v1/console/hosted
+pass POST /api/berth/v1/console/hosted:reap
+pass GET /api/berth/v1/console/sources
+pass POST /api/berth/v1/console/sources
+pass POST /api/berth/v1/console/sources/source-1:sync
+pass DELETE /api/berth/v1/console/sources/source-1
+pass GET /api/berth/v1/console/plugins
+pass POST /api/berth/v1/console/plugins:addRemote
+pass POST /api/berth/v1/console/plugins:import
+pass GET /api/berth/v1/console/plugins/notebook/versions
+pass POST /api/berth/v1/console/plugins/notebook/versions/1.0.0%2Bmeta:review
+pass GET /api/berth/v1/console/app/plugins
+pass PUT /api/berth/v1/console/app/plugins/notebook
+pass GET /api/berth/v1/console/app/approvals?limit=50
+pass POST /api/berth/v1/console/app/approvals/approval-1:decide
+pass GET /api/berth/v1/console/app/audit?limit=50&actorId=a&installId=&cursor=
+pass GET /api/berth/v1/console/enrollments?app_id=store-1
+pass POST /api/berth/v1/console/enrollments
+refuse POST /api/berth/v1/console/hosted
+refuse GET /api/berth/v1/console/hosted:reap
+refuse GET /api/berth/v1/console/hosted/cells
+refuse DELETE /api/berth/v1/plugins
+refuse GET /api/berth/v1/plugins/x%2Fy
+refuse GET /api/berth/v1/admin/plugins
+refuse GET /api/berth/v1/console/../admin/sources
+refuse GET /api/berth/v1/console/%2e%2E/admin/sources
+refuse POST /api/berth/v1/bridge/tools/x:call
+refuse GET /api/berth/mcp
+
+# Without a route file, everything under the console's API passes.
+pass GET /api/till/v1/payments/a%2Fb?q=1%20..
+refuse GET /api/till/metrics
+refuse GET /api/till/v1/../metrics
+refuse GET /api/till/v1/.%2E%2fmetrics
+pass POST /api/beacon/v1/admin/invitations/invite%2F1/revoke?app_id=store-1
+refuse GET /api/beacon/v1/events

@@ -346,7 +346,7 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 | `CRATE_FILES`, `LARK_FILES` | Space-separated origins serving Crate files and Lark attachments. The image allows those image sources in its content security policy. |
 | `LOOK_DOMAIN` | `look_domain` |
 
-- **Only the console API is passed on** under `/api/<service>/`. Operations routes allow specific methods and paths for leases, templates, stats and the three Fleet reads (`GET /api/crew`, `GET /api/tide`, `GET /api/tug`). Under `/v1/admin/` Pier allows GET for `status`, `cluster`, `audit` and paged `devices` queries, and POST for `publish`, `rollback`, `drain` and `kick`. The worker endpoint `/crew/` and sandbox commands, files and previews stay private.
+- **Only the console API is passed on** under `/api/<service>/`. Operations routes allow specific methods and paths for leases, port previews, templates, stats and the three Fleet reads (`GET /api/crew`, `GET /api/tide`, `GET /api/tug`). Under `/v1/admin/` Pier allows GET for `status`, `cluster`, `audit` and paged `devices` queries, and POST for `publish`, `rollback`, `drain` and `kick`. The worker endpoint `/crew/` and sandbox commands and files stay private. `deploy/<service>.routes` lists the operations of each restricted service, one per line, for both nginx and the development proxy.
 - Other consoles use `/v1/admin/` for bell, crate, murmur and lark, `/weir/v1/` for weir, `/api/` for Fleet and `/v1/` for the rest. For example, `/api/fleet/api/info` reaches Fleet's `/api/info`.
 - The `Origin` and `Cookie` headers are dropped on the way, so no service needs CORS for deck. Tokens travel in `Authorization` alone.
 - **Addresses are resolved as the container starts.** Restart it when a service's name leads elsewhere.
@@ -381,5 +381,5 @@ CI runs each module's browser tests as a separate job. The Deck workflows cover 
 
 1. Use [Till](modules/till/src/embed.tsx) as an example for a routed module, or [Operations](src/features/operations/operation.tsx) for a single view. Keep dependencies and build configuration at the root.
 2. Add the service and its probe to `src/places.ts`, register its loader in `src/services.ts`, and import any module stylesheet in `src/styles.css`. Add the navigation group and labels in both languages.
-3. Add proxy paths in `deploy/services.envsh` and exercise them in `test/image.sh`. Expose only the APIs the console uses.
+3. Add the service in `deploy/services.envsh`. To restrict it to single operations, list them in `deploy/<service>.routes`, name the service in the `case` there, and add its requests to `test/proxy-requests.txt`, which the tests send to both nginx and the development proxy. Expose only the APIs the console uses.
 4. Register sample data in `look/mock.ts`, cover the page in `test/look.browser.ts` and keep module-specific tests beside their code. Include each new isolated browser suite in the CI module matrix.

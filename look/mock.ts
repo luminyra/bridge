@@ -2,8 +2,9 @@ import path from "node:path";
 
 import { type Connect, type Plugin, runnerImport } from "vite";
 
+import { passes } from "../deploy/dev-proxy.ts";
 import type { OperatorConfig } from "../deploy/operator-config.js";
-import type { Name } from "../src/places.ts";
+import { type Name, places } from "../src/places.ts";
 import { cofferConsole, internalLab } from "./app-ids.ts";
 import { beacon } from "./beacon.ts";
 import { berth } from "./berth.ts";
@@ -62,6 +63,14 @@ function translated(handle: Handle, called: Record<string, string>): Handle {
     res.end = ((body?: unknown) => end(typeof body === "string" ? swap(body, pairs.map(([a, b]) => [b, a])) : body)) as typeof res.end;
     handle(req, res, next);
   };
+}
+
+// refusedByProxy tells whether deck's proxy would refuse a call to a service,
+// whose address names a state here (look-empty) that no real one has. The files
+// that crate and lark show (look-files) are the storage's, not behind the proxy.
+export function refusedByProxy(method = "GET", url = ""): boolean {
+  const [, name, rest] = /^\/api\/([a-z]+)(?:\/look-(?!files\/)\w+)?(\/.*)$/.exec(url) ?? [];
+  return !!name && name in places && !rest.startsWith("/look-files/") && !passes(name as Name, method, `/api/${name}${rest}`);
 }
 
 const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -135,6 +144,8 @@ export async function mock(config?: () => OperatorConfig | undefined): Promise<P
     if (name && selected && !Object.hasOwn(selected, name)) { res.statusCode = 404; return json({ message: "Service is disabled" }); }
     const api = name && apis.get(name);
     if (!api) return next();
+    // What the image would not pass on fails here too.
+    if (refusedByProxy(req.method, req.url)) { res.statusCode = 404; return json({ message: `Deck's proxy does not pass on ${req.method} ${req.url} (deploy/)` }); }
     req.url = `${url.pathname.slice(`/api/${name}`.length)}${url.search}`;
     if (operations.has(name)) {
       if (req.headers.authorization !== "Bearer look") return void res.writeHead(401).end();

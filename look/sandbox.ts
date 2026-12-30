@@ -2,7 +2,7 @@ import { reviewLease } from "./fleet.ts";
 import { randomUUID } from "node:crypto";
 import type { Connect } from "vite";
 
-import type { Lease, Template } from "../src/features/operations/sandbox/model";
+import type { Lease, Preview, Template } from "../src/features/operations/sandbox/model";
 
 const templates: Template[] = [
   { name: "python", version: 7, cpu: 2, memory_mib: 2048, default_ttl_seconds: 1800, max_ttl_seconds: 14400, public: false, domains: ["pypi.org", "files.pythonhosted.org"], previews: true },
@@ -21,6 +21,7 @@ function create(t: Template, ttl = t.default_ttl_seconds, age = 0): Lease {
 // have a work container and therefore a stats endpoint.
 export function sandbox(): Connect.NextHandleFunction {
   const leases = [create(templates[0], 3600, 120), { ...create(templates[1], 7200, 480), id: reviewLease }, create(templates[0], 1800, 3600)];
+  const previews = new Map<string, Preview[]>();
   const orders = new Map<string, { lease: Lease; ttl: number }>();
   return async (req, res) => {
     const json = (data: unknown, status = 200) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
@@ -39,7 +40,7 @@ export function sandbox(): Connect.NextHandleFunction {
       return json({ leases: leases.filter((l) => l.state !== "ended").slice(0, 100), active_only: true });
     }
     if (req.method === "GET" && req.url === "/v1/leases") return json({ leases: leases.slice(0, 100) });
-    const [, id, action] = /^\/v1\/leases\/([a-f0-9-]+)(?:\/(stats|extend))?$/.exec(req.url ?? "") ?? [];
+    const [, id, action, preview] = /^\/v1\/leases\/([a-f0-9-]+)(?:\/(stats|extend|previews(?:\/([a-f0-9-]+))?))?$/.exec(req.url ?? "") ?? [];
     const l = leases.find((lease) => lease.id === id);
     if (id && !l) return json({ detail: "Forbidden" }, 403);
     if (l && !action && req.method === "DELETE") {
@@ -58,8 +59,14 @@ export function sandbox(): Connect.NextHandleFunction {
         memoryLimit: l.memory_mib * 1024 ** 2, pids: l.cpu * 5, readBytes: 34603008, writeBytes: 7340032,
       });
     }
-    if (req.method !== "POST" || (req.url !== "/v1/leases" && action !== "extend")) return json({ detail: "Not found" }, 404);
-    let input: { template?: string; ttl_seconds?: number };
+    const links = (l && previews.get(l.id)) ?? [];
+    if (l && action === "previews" && req.method === "GET") return json({ previews: links, mode: "integrated" });
+    if (l && preview && req.method === "DELETE") {
+      previews.set(l.id, links.filter((link) => link.id !== preview));
+      return res.writeHead(204).end();
+    }
+    if (req.method !== "POST" || (req.url !== "/v1/leases" && action !== "extend" && action !== "previews")) return json({ detail: "Not found" }, 404);
+    let input: { template?: string; ttl_seconds?: number; port?: number };
     try {
       let body = "";
       for await (const chunk of req) body += chunk;
@@ -69,6 +76,12 @@ export function sandbox(): Connect.NextHandleFunction {
     }
     const ttl = input?.ttl_seconds ?? 0;
     if (!Number.isInteger(ttl) || ttl < 0) return json({ detail: "Invalid lifetime" }, 400);
+    if (l && action === "previews") {
+      if (!templates.find((o) => o.name === l.template)?.previews) return json({ detail: "The template allows no previews" }, 403);
+      const link = { id: randomUUID(), port: input.port ?? 0, created_at: at(0), expires_at: at(ttl) };
+      previews.set(l.id, [...links, link]);
+      return json({ ...link, url: `https://${link.id}.preview.example.com/`, mode: "integrated" });
+    }
     if (l) {
       const expiry = at(ttl);
       if (!ttl || expiry > l.max_expires_at) return json({ detail: "Invalid expiry" }, 400);

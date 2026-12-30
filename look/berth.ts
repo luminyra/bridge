@@ -42,6 +42,7 @@ export function berth(): Connect.NextHandleFunction {
   const policies: Policy[] = [{ pluginId: plugins[0].id, allowed: true, pinnedVersion: "" }];
   const sources = [{ id: "demo", url: "https://example.com/catalog.json", trusted: true, syncTime: now(), syncError: "" }];
   const events = [{ id: "event-1", occurTime: now(), actorKind: "user", actorId: userId, action: "plugin.install", resourceType: "install", resourceId: installs[0].id, outcome: "success", attrsJson: "{}" }];
+  let idle = 2;
   return async (req, res) => {
     const json = (value: unknown, status = 200) => {
       res.writeHead(status, { "Content-Type": "application/json" });
@@ -124,6 +125,12 @@ export function berth(): Connect.NextHandleFunction {
       if (!approval || (!path.startsWith("console/app/") && approval.ownerId !== userId)) return json({}, 404);
       if (approval.state !== "APPROVAL_STATE_PENDING") return json({}, 400);
       return json(Object.assign(approval, { state: body.approve ? "APPROVAL_STATE_DONE" : "APPROVAL_STATE_DENIED", reason: body.reason, decidedBy: userId }));
+    }
+    if (path === "console/hosted") return json({ mode: "isle", isolation: "shared", network: "deny", max_cells: 8, idle_seconds: 300, local_cells: idle, active_calls: 0 });
+    if (path === "console/hosted:reap" && method === "POST") {
+      const local_cells = idle;
+      idle = 0;
+      return json({ local_cells, shared_cells: 0 });
     }
     if (path === "console/app/audit") return json({ events: visible(events) });
     if (path === "console/app/plugins") return json({ plugins: visible(policies) });
