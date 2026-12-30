@@ -1,0 +1,1 @@
+GET:/api/isle/v1/leases([?]active=true|/[a-f0-9-]+/stats)?

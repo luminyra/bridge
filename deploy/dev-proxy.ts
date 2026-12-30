@@ -1,34 +1,25 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { ProxyOptions } from "vite";
-import { names } from "../src/places.ts";
+import { type Name, names, places } from "../src/places.ts";
 import type { OperatorConfig } from "./operator-config.js";
 
 // The development proxy reads the operator file, or the legacy environment.
-// Share the nginx method/path allowlist. Reject traversal before proxy rewriting.
-const routes = readFileSync(new URL("./berth.routes", import.meta.url), "utf8").trim().split(/\r?\n/);
-const berth = new RegExp(`^(?:${routes.join("|")})$`);
-const guard: ProxyOptions["bypass"] = (req) => {
-  const path = req.url?.split("?")[0] ?? "";
-  if (path.includes("..") || !berth.test(`${req.method}:${path}`)) return false;
-};
-function operationGuard(rule: RegExp): NonNullable<ProxyOptions["bypass"]> {
-  return (req) => { if (!rule.test(req.method + ":" + req.url)) return false; };
+// It passes on what the image's nginx does (services.envsh): of a service with
+// a <service>.routes file only the operations in it, of any other what is under
+// its console's API, and never a path that climbs.
+const routes = new Map(readdirSync(import.meta.dirname).filter((file) => file.endsWith(".routes")).map((file) => {
+  const lines = readFileSync(new URL(file, import.meta.url), "utf8").trimEnd().split("\n");
+  return [file.slice(0, -".routes".length), new RegExp(`^(${lines.join("|")})$`)];
+}));
+export const guarded = [...routes.keys()].sort();
+
+// passes tells whether a request goes on, by its method and its address as it
+// was sent, such as /api/till/v1/me?x=1.
+export function passes(name: Name, method = "", url = ""): boolean {
+  if (/^[^?]*(\.|%2e)(\.|%2e)/i.test(url) || !url.startsWith(`/api/${name}${places[name].under}`)) return false;
+  return routes.get(name)?.test(`${method}:${url}`) ?? true;
 }
-const parleyRoute = readFileSync(new URL("./parley.routes", import.meta.url), "utf8").trim();
-const parleyGuard = operationGuard(new RegExp("^(" + parleyRoute + ")$"));
-const pierRoute = readFileSync(new URL("./pier.routes", import.meta.url), "utf8").trim();
-const pier: ProxyOptions = {
-  bypass: operationGuard(new RegExp("^(" + pierRoute + ")$")),
-  configure(proxy) {
-    proxy.on("proxyReq", (outgoing) => {
-      outgoing.removeHeader("cookie");
-      outgoing.removeHeader("origin");
-    });
-  },
-};
-const beaconGuard: ProxyOptions["bypass"] = (req) => {
-  if (!/^\/api\/beacon\/v1\/admin\/[a-z]+$/.test(req.url?.split("?")[0] ?? "")) return false;
-};
+
 export function proxyFor(cfg?: OperatorConfig): Record<string, ProxyOptions> {
   const proxy: Record<string, ProxyOptions> = {};
   for (const name of names) {
@@ -37,10 +28,14 @@ export function proxyFor(cfg?: OperatorConfig): Record<string, ProxyOptions> {
     const prefix = "/api/" + name;
     proxy[prefix] = {
       target, changeOrigin: true, rewrite: (path) => path.slice(prefix.length),
-      ...(name === "berth" && { bypass: guard }),
-      ...(name === "parley" && { bypass: parleyGuard }),
-      ...(name === "beacon" && { bypass: beaconGuard }),
-      ...(name === "pier" && pier),
+      bypass: (req) => passes(name, req.method, req.url) ? undefined : false,
+      // As in proxy.conf.
+      configure(proxy) {
+        proxy.on("proxyReq", (outgoing) => {
+          outgoing.removeHeader("cookie");
+          outgoing.removeHeader("origin");
+        });
+      },
     };
   }
   return proxy;

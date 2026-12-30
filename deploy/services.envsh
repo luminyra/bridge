@@ -86,22 +86,17 @@ service() {
     at=$host
     case "$host" in *:[0-9]*) ;; *) at=$host:$port ;; esac
     echo "upstream deck_$name { server $at; keepalive 8; }" >> "$upstreams"
-    # Only these tenant and operator endpoints are needed. In particular the
-    # sandbox command, file and preview APIs are not part of this console.
-    allow=
-    case "$name" in
-    berth)
-        allow="($(paste -sd '|' /etc/nginx/berth.routes))([?].*)?" ;;
-    parley|pier) allow="$(cat "/etc/nginx/$name.routes")" ;;
-    atoll) allow='GET:/api/atoll/v1/(templates|leases([?]active=true)?)|POST:/api/atoll/v1/leases(/[a-f0-9-]+/extend)?|DELETE:/api/atoll/v1/leases/[a-f0-9-]+' ;;
-    isle) allow='GET:/api/isle/v1/leases([?]active=true|/[a-f0-9-]+/stats)?' ;;
-    crew|tide|tug) allow="GET:/api/$name/api/$name" ;;
-    esac
+    # Of these services only the operations that deck calls are passed on.
+    # Each line of <service>.routes is one of them, method:path?query as sent,
+    # and the dev proxy (dev-proxy.ts) reads the same files. Atoll's command
+    # and file APIs are not part of this console and stay closed.
     guard=
-    if [ -n "$allow" ]; then
+    case "$name" in
+    atoll|berth|crew|isle|parley|pier|tide|tug)
+        allow=$(paste -sd '|' "/etc/nginx/$name.routes")
         guard="set \$operation \"\$request_method:\$request_uri\";
-    if (\$operation !~ \"^($allow)\$\") { return 404; }"
-    fi
+    if (\$operation !~ \"^($allow)\$\") { return 404; }" ;;
+    esac
     # The path goes on as it was sent, by a variable: nginx would decode the
     # %2F in the name of a model, say. So one that climbs is refused here.
     proxy_location "^~ /api/$name$under" 4m
