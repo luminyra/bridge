@@ -2,6 +2,7 @@ import { CSPProvider } from "@base-ui/react/csp-provider";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { i18n } from "i18next";
 import { createContext, type ReactNode, StrictMode, useContext } from "react";
+import { useTranslation } from "react-i18next";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 
@@ -17,6 +18,7 @@ export interface Product {
   // name is the product's, such as "ward": in the sidebar, in the tab's
   // title and in front of what the console keeps in localStorage.
   name: string;
+  displayName?: string;
   // logo and cover can be remote URLs or paths relative to index.html.
   logo?: string;
   cover?: string;
@@ -31,15 +33,17 @@ const ProductContext = createContext<Product | null>(null);
 export function useProduct() {
   const product = useContext(ProductContext);
   if (!product) throw new Error("useProduct must be used within a ConsoleProvider");
-  return { logo: "./logo.webp", cover: "./cover.webp", ...product };
+  return { displayName: product.name, logo: "./logo.webp", cover: "./cover.webp", ...product };
 }
 
 // DocumentTitle names the browser's tab after the page and the product. While
 // a record is open over the page, the tab has the record's name.
 export function DocumentTitle({ children }: { children: string }) {
-  const { name } = useProduct();
+  const { displayName } = useProduct();
+  const { t } = useTranslation();
+  const titleName = displayName === "deck" ? t("product.name", { defaultValue: displayName }) : displayName;
   if (useUnderRecord()) return null;
-  return <title>{`${children} · ${name}`}</title>;
+  return <title>{children === titleName ? children : `${children} · ${titleName}`}</title>;
 }
 
 // Own is what a console has to itself on the page: its name, its texts and

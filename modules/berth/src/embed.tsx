@@ -46,7 +46,7 @@ function View() {
   return (
     <>
       <DocumentTitle>{title}</DocumentTitle>
-      <Crumbs items={[{ label: "Berth" }, { label: title }]} />
+      <Crumbs items={[{ label: t("插件", "Berth") }, { label: title }]} />
       {host.panel && createPortal(<NavGroups groups={[{ items: pages.map((p) => ({ ...p, active: page === p })) }]} />, host.panel)}
       <div className="grid min-w-0 gap-5 text-sm">
         <header className={row}>

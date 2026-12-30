@@ -86,7 +86,7 @@ function View() {
   const title = t("services.parley.name");
   return (
     <>
-      <Crumbs items={[{ label: "Parley" }, { label: title }]} />
+      <Crumbs items={[{ label: t("nav.groups.apps") }, { label: title }]} />
       <PageHeader
         title={title}
         description={t("services.parley.about")}

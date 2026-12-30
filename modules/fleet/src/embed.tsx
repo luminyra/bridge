@@ -36,7 +36,7 @@ export default {
     }, [legacy, host.history, host.base, search]);
     const pages = [
       { to: host.base, label: t("运行概览", "Operations overview"), icon: Activity },
-      { to: host.base + "/agents", label: t("Agent", "Agents"), icon: Bot },
+      { to: host.base + "/agents", label: t("智能体", "Agents"), icon: Bot },
       { to: host.base + "/nodes", label: t("执行节点", "Execution nodes"), icon: Server },
       { to: host.base + "/tasks", label: t("任务历史", "Task history"), icon: History },
       { to: host.base + "/audit", label: t("操作审计", "Audit log"), icon: ScrollText },
@@ -48,7 +48,7 @@ export default {
     const crumbs = [{ label: title, to: host.base }, { label: page.label, to: page.to }, ...(detail ? [{ label: detail }] : [])];
     return (
       <>
-        <DocumentTitle>{(detail || page.label) + " · Fleet"}</DocumentTitle>
+        <DocumentTitle>{(detail || page.label) + " · " + title}</DocumentTitle>
         <Crumbs items={crumbs} />
         {host.panel && createPortal(<NavGroups groups={[{ items: pages.map(p => ({ ...p, active: p === page })) }]} />, host.panel)}
         {page === pages[0] ? <FleetOverview fleet={fleet} /> : page === pages[1] ? <Dashboard fleet={fleet} /> : page === pages[2] ? <FleetNodes fleet={fleet} /> : <FleetHistory kind={page === pages[3] ? "tasks" : "audit"} fleet={fleet} />}
@@ -66,15 +66,15 @@ export default {
         loading={!data}
         error={error}
         figures={[
-          { label: zh ? "全部 Agent" : "Agents", value: summary?.total },
+          { label: zh ? "全部智能体" : "Agents", value: summary?.total },
           { label: zh ? "在线" : "Online", value: summary?.online },
           { label: zh ? "异常" : "Failed", value: failed, tone: failed ? "bad" : undefined },
         ]}
         count={failed}
-        done={zh ? "没有异常的 Agent" : "No failed agents"}
+        done={zh ? "没有异常的智能体" : "No failed agents"}
       >
         {failed > 0 && (
-          <Todo icon={<CircleAlert />} tone="bad" title={zh ? "检查异常 Agent 的事件记录" : "Check the events of failed agents"}>
+          <Todo icon={<CircleAlert />} tone="bad" title={zh ? "检查异常智能体的事件记录" : "Check the events of failed agents"}>
             {summary?.failedNames.join(zh ? "、" : ", ")}{failed > 3 && "…"}
           </Todo>
         )}

@@ -20,8 +20,8 @@
   },
   "appLookup": {
     "choose": "选择应用",
-    "search": "按应用名称或 ID 搜索",
-    "enterId": "手动输入应用 ID"
+    "search": "按应用名称或标识搜索",
+    "enterId": "手动输入应用标识"
   },
   "appAudience": {
     "label": "应用分类",
@@ -82,7 +82,7 @@
     "close": "关闭",
     "description": "查找页面，或更改偏好设置。",
     "empty": "没有找到「{{query}}」相关的内容。",
-    "language": "切换到{{name}}",
+    "language": "切换到英语",
     "move": "选择",
     "open": "搜索页面",
     "openHint": "打开",
@@ -122,25 +122,28 @@
     "submit": "去登录",
     "errors": {
       "not_started": "这次登录不是在这个标签页开始的，或已经用过，请重新登录。",
-      "mismatched": "ward 的答复与这次登录不符，请重新登录。",
-      "misconfigured": "配置里的 ward 地址与 ward 自己给出的不一致。",
-      "unreachable": "无法连接 ward。",
-      "unanswered": "ward 没有正常响应（{{status}}），请稍后再试。",
+      "mismatched": "身份服务的答复与这次登录不符，请重新登录。",
+      "misconfigured": "配置的身份服务地址与服务返回的地址不一致。",
+      "unreachable": "无法连接身份服务。",
+      "unanswered": "身份服务没有正常响应（{{status}}），请稍后再试。",
       "access_denied": "登录已取消或不被允许。",
-      "login_required": "还没有在 ward 登录。",
+      "login_required": "尚未登录身份服务。",
       "temporarily_unavailable": "尝试次数过多，请稍后再试。",
-      "server_error": "ward 出错了，请稍后再试。",
+      "server_error": "身份服务出错了，请稍后再试。",
       "invalid_grant": "这次登录已过期，请重新登录。",
-      "refused": "ward 拒绝了这次请求（{{code}}）。"
+      "refused": "身份服务拒绝了这次请求（{{code}}）。"
     }
   },
   "nav": {
+    "commandTitle": "命令面板",
+    "commandDescription": "搜索要执行的命令…",
     "appearance": "外观",
     "breadcrumb": "当前位置",
     "dark": "深色",
     "language": "语言",
     "light": "浅色",
     "menu": "菜单",
+    "more": "更多",
     "signOut": "退出",
     "system": "跟随系统",
     "toggleSidebar": "切换侧边栏"

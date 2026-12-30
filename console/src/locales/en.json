@@ -82,7 +82,7 @@
     "close": "Close",
     "description": "Find a page, or change preferences.",
     "empty": "Nothing matches “{{query}}”.",
-    "language": "Switch to {{name}}",
+    "language": "Switch to 中文",
     "move": "Move",
     "open": "Search pages",
     "openHint": "Open",
@@ -135,12 +135,15 @@
     }
   },
   "nav": {
+    "commandTitle": "Command Palette",
+    "commandDescription": "Search for a command to run...",
     "appearance": "Appearance",
     "breadcrumb": "Breadcrumb",
     "dark": "Dark",
     "language": "Language",
     "light": "Light",
     "menu": "Menu",
+    "more": "More",
     "signOut": "Sign out",
     "system": "System",
     "toggleSidebar": "Toggle sidebar"

@@ -1,4 +1,4 @@
-import type { Person as Of } from "@luminyra/console/embed";
+import { type Person as Of, Unserved } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { moreLink } from "@luminyra/console/overview";
 import { Section } from "@luminyra/console/section";
@@ -19,7 +19,7 @@ export function Person({ app, user }: Of) {
   const { me } = useSession();
   const served = me.apps.some((a) => a.appId === app);
   const { data: a, error } = useQuery({ ...activityQuery(app, user), enabled: served });
-  if (!served) return <p className="text-sm text-muted-foreground">{t("embed.unserved", { name: "murmur" })}</p>;
+  if (!served) return <Unserved />;
   if (error && !a) return <ErrorAlert error={error} />;
   if (!a) return <Skeleton className="h-36 rounded-xl" />;
   const known = [a.postCount, a.commentCount, a.reportCount, a.openCaseCount, a.settledCaseCount, a.takenDownPostCount, a.takenDownCommentCount].some((v) => int(v) > 0);

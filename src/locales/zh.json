@@ -1,4 +1,7 @@
 {
+  "product": {
+    "name": "智能体工作台"
+  },
   "enrollment": {
     "enabled": "服务已开通",
     "activate": "为应用开通{{name}}",
@@ -7,10 +10,10 @@
     "unavailable": "此应用尚未准备好，或当前账号没有该应用的开通权限。",
     "parleyHint": "首次创建会返回一次性后端密钥。请准备好应用后端的密钥存储。",
     "keyTitle": "一次性后端密钥",
-    "keyHint": "现在将密钥保存到该应用后端的密钥存储。关闭后无法在 Deck 再次查看。",
+    "keyHint": "现在将密钥保存到该应用后端的密钥存储。关闭后无法在控制台再次查看。",
     "saved": "我已保存，关闭",
     "invalid": "服务返回了无法确认的开通结果，请重新检查。",
-    "lost": "没有收到响应，请先检查开通状态。如果 Parley 已开通但未收到密钥，请联系部署管理员处理，不要重复创建。"
+    "lost": "没有收到响应，请先检查开通状态。如果音视频服务已开通但未收到密钥，请联系部署管理员处理，不要重复创建。"
   },
   "deploymentApps": {
     "confirmed": "已确认可访问",
@@ -23,17 +26,17 @@
     "unknown": "当前运营账号无法确认此租户已注册并完成委派。请让部署管理员核对注册记录和委派范围。",
     "open": "打开音视频与会议",
     "register": "已有租户会原样保留。具有开通权限时可在此创建新租户；仅部署端操作时也可使用 parley app-create APP_ID。",
-    "authorize": "请部署管理员将 {{app}} 加入 PARLEY_ADMIN_TENANTS，并设置 Ward 签发方和运营应用。",
+    "authorize": "请部署管理员将 {{app}} 加入 PARLEY_ADMIN_TENANTS，并设置身份服务签发方和运营应用。",
     "verify": "查看房间需要 parley_admin，维护用户关联另需 parley_link_users，开通应用另需 parley_enroll。首次生成的密钥只交付给应用后端。"
   },
   "berthAccess": {
-    "title": "Berth 插件",
-    "available": "Berth 已确认当前会话登录的就是此 Ward 应用。",
-    "unknown": "Berth 只返回当前会话登录的应用。要核实所选应用是否已接入，请检查部署配置。",
+    "title": "插件管理",
+    "available": "插件服务已确认当前会话登录的就是此身份服务应用。",
+    "unknown": "插件服务只返回当前会话登录的应用。要核实所选应用是否已接入，请检查部署配置。",
     "open": "打开插件管理",
-    "register": "在 Berth TOML 中为 {{app}} 准备独立的 [[apps]] 配置，设 requires_enrollment = true。",
+    "register": "在插件服务 TOML 中为 {{app}} 准备独立的 [[apps]] 配置，设 requires_enrollment = true。",
     "authorize": "在运营应用配置 enrollment_role 和 enrollment_targets，并将 {{app}} 列入委派范围。密钥和插件策略由部署管理员配置。",
-    "verify": "使用运营应用中持有开通角色的人员账号激活。目标应用激活后可使用 Berth，已有插件策略仍然生效。"
+    "verify": "使用运营应用中持有开通角色的人员账号激活。目标应用激活后可使用插件服务，已有插件策略仍然生效。"
   },
   "meetings": {
     "overLimit": "超出上限 {{n}} 间",
@@ -57,8 +60,8 @@
     "ended": "已结束",
     "expired": "已过期",
     "rooms": "房间记录",
-    "historyHint": "按标题或 ID 查找房间，打开后可查看用户关联、房间详情和媒体活动。",
-    "search": "房间标题或 ID",
+    "historyHint": "按标题或标识查找房间，打开后可查看用户关联、房间详情和媒体活动。",
+    "search": "房间标题或标识",
     "find": "搜索房间",
     "type": "房间类型",
     "state": "房间状态",
@@ -72,7 +75,7 @@
     "previous": "上一页",
     "next": "下一页",
     "page": "第 {{page}} 页",
-    "id": "房间 ID",
+    "id": "房间标识",
     "createdAt": "创建时间",
     "endedAt": "结束时间",
     "expiresAt": "到期时间",
@@ -139,7 +142,7 @@
       "security": "身份与安全",
       "apps": "应用服务",
       "traffic": "网关与连接",
-      "ai": "AI 基础设施",
+      "ai": "人工智能基础设施",
       "operations": "运行与调度"
     },
     "pages": {
@@ -160,22 +163,22 @@
     "found_other": "{{count}} 个服务"
   },
   "beaconAccess": {
-    "title": "Beacon 推广管理",
+    "title": "推广管理",
     "confirmed": "已配置且可管理",
     "environment": "你可以管理此应用在 {{env}} 环境中的推广活动。",
-    "signIn": "请先登录 Beacon，再核对此应用的管理权限。",
-    "unconfirmed": "无法确认此应用的 Beacon 管理权限。可能尚未加入部署配置，也可能是当前账号没有对应管理角色。",
-    "open": "在 Beacon 中管理此应用",
+    "signIn": "请先登录推广服务，再核对此应用的管理权限。",
+    "unconfirmed": "无法确认此应用的推广服务管理权限。可能尚未加入部署配置，也可能是当前账号没有对应管理角色。",
+    "open": "在推广服务中管理此应用",
     "check": "重新检查权限",
-    "instructions": "如何在 Beacon 服务端配置接入",
+    "instructions": "如何在推广服务端配置接入",
     "config": "在 beacon.toml 的 [[enrollment.targets]] 中为 {{app}} 准备专用配置；已有静态 [[apps]] 保持启用。",
     "roles": "在 [enrollment] 设置 admin_app 和 role，只把这个应用角色授予可开通目标的人员。活动管理角色单独授权。",
-    "secrets": "在 Mast 配置相同的应用和环境。仅在服务端设置此应用专用的 mast_key 和至少 32 字节的随机 conversion_key，重启 Beacon 后重新检查权限。"
+    "secrets": "在功能开关服务配置相同的应用和环境。仅在服务端设置此应用专用的 mast_key 和至少 32 字节的随机 conversion_key，重启推广服务后重新检查权限。"
   },
   "weirLink": {
-    "title": "Weir 模型接入",
-    "hint": "Weir 会用服务端配置的 Ward 只读密钥核验此应用。保存前可选择允许的模型和供应商；发起推理调用还需要 Weir 密钥。",
-    "admin": "需要 Weir 管理员权限才能查看和管理关联。",
+    "title": "模型接入",
+    "hint": "模型网关会用服务端配置的身份服务只读密钥核验此应用。保存前可选择允许的模型和供应商；发起推理调用还需要模型网关密钥。",
+    "admin": "需要模型网关管理员权限才能查看和管理关联。",
     "disabled": "已关联 {{name}}（已停用）",
     "linked": "已关联 {{name}}",
     "manage": "管理模型权限",
@@ -191,10 +194,36 @@
     "searchInternal": "搜索服务或内部应用",
     "launchHint": "直接进入已启用的服务控制台，也可以管理其他内部应用。",
     "status": "状态",
-    "searchBy": "按应用名称或 ID 搜索",
+    "searchBy": "按应用名称或标识搜索",
     "internalApp": "内部应用",
     "externalApp": "外部应用",
     "scope": "应用范围",
+    "overview": "应用概览",
+    "healthy": "应用运行正常",
+    "needsAttention": "应用需要处理",
+    "serviceSummary": "{{enrolled}} 项已接入 · {{pending}} 项待接入 · {{attention}} 项异常",
+    "businessServices": "业务服务",
+    "platformCapabilities": "平台能力",
+    "platformCapabilitiesHint": "面向应用的扩展能力和平台接入",
+    "serviceEntry": "服务接入方式和类别",
+    "entryMode": {
+      "native": "原生插件",
+      "embedded": "受控内嵌",
+      "external": "独立后台"
+    },
+    "category": {
+      "platform": "平台能力",
+      "business": "业务服务",
+      "developer": "开发运维"
+    },
+    "manageService": "管理{{name}}",
+    "groups": {
+      "communication": "用户沟通",
+      "commerce": "商业能力",
+      "content": "内容与数据",
+      "product": "产品运营",
+      "other": "其他服务"
+    },
     "enrollment": "服务开通",
     "coverage": "开通情况",
     "enrolled": "已开通",
@@ -205,7 +234,7 @@
     "unreadState": "尚未确认",
     "noMatches": "没有符合筛选条件的服务。",
     "setUpOne": "开通{{name}}",
-    "configNote": "应用身份由 Ward 管理，各服务独立保存配置。",
+    "configNote": "应用身份由身份服务管理，各服务独立保存配置。",
     "title": "应用",
     "every": "全部应用",
     "switch": "当前应用：{{name}}，点击切换",
@@ -228,7 +257,7 @@
     "standingOf": "{{name}}：{{standing}}",
     "unknown": "没有这个应用。",
     "about": "应用信息",
-    "id": "应用 ID",
+    "id": "应用标识",
     "manageIcon": "设置图标",
     "atWard": "登录设置",
     "servicesHint": "这个应用开通了哪些服务。设置由各服务自己保存。",
@@ -238,12 +267,12 @@
     "setUp": "开通服务",
     "setUpDo": "开通",
     "pickOne": "请至少选一个。",
-    "keyHint": "所选服务会收到同一把应用在 ward 的只读密钥。密钥由 deck 创建，deck 不保存。",
-    "noKeyHint": "你没有权限创建应用在 ward 的密钥，开通后需要到各服务里另行设置。",
+    "keyHint": "所选服务会收到同一把应用在身份服务的只读密钥。密钥由控制台创建，控制台不保存。",
+    "noKeyHint": "你没有权限创建应用在身份服务的密钥，开通后需要到各服务里另行设置。",
     "create": "新建应用",
-    "createHint": "应用会建在 ward 里，并在你选的服务中开通。",
+    "createHint": "应用会建在身份服务里，并在你选的服务中开通。",
     "created": "应用已创建",
-    "maybeMade": "没有收到 ward 的回应，应用可能已经建好。请先看一下列表再重试。",
+    "maybeMade": "没有收到身份服务的回应，应用可能已经建好。请先看一下列表再重试。",
     "users": "用户",
     "ownUsers": "使用自己的用户",
     "shareWith": "与 {{name}} 共用用户",
@@ -260,11 +289,11 @@
     "steps": {
       "icon": "保存应用图标",
       "close": "关闭注册",
-      "makeKey": "在 ward 创建只读密钥",
+      "makeKey": "在身份服务创建只读密钥",
       "serve": "开通{{name}}",
       "giveKey": "为{{name}}设置密钥"
     },
-    "larkKey": "聊天可以用这把密钥发送推送通知，但无法告诉 ward 哪些设备已经失效。需要的话，请在聊天的应用设置里换成 sk_ 开头的密钥。",
+    "larkKey": "聊天可以用这把密钥发送推送通知，但无法告诉身份服务哪些设备已经失效。需要的话，请在聊天的应用设置里换成 sk_ 开头的密钥。",
     "again": "重试",
     "credentials": {
       "checking": "正在检查凭据…",
@@ -274,12 +303,12 @@
       "ready": "凭据已配置",
       "unused": "仅接收平台事件",
       "repair": "补配凭据",
-      "title": "为{{name}}补配 Ward 凭据？",
-      "description": "Deck 会在 Ward 为这个应用创建只读密钥，并交给当前服务。如果服务已有凭据，会保留原凭据。",
+      "title": "为{{name}}补配身份服务凭据？",
+      "description": "控制台会在身份服务为这个应用创建只读密钥，并交给当前服务。如果服务已有凭据，会保留原凭据。",
       "confirm": "补配凭据",
       "badResponse": "服务未返回可识别的当前应用设置。",
       "notConfirmed": "服务尚未确认凭据可用，请检查应用设置后再试。",
-      "noKey": "Ward 没有返回只读密钥，未向服务写入凭据。",
+      "noKey": "身份服务没有返回只读密钥，未向服务写入凭据。",
       "brokenSettings": "服务无法读取应用设置，请先到应用设置中修复，再补配凭据。"
     },
     "retryService": "重试{{name}}",
@@ -338,15 +367,15 @@
     "noServices": "当前范围没有可见服务。"
   },
   "people": {
-    "description": "在所有应用里查找一个用户，查看各服务里与 TA 有关的信息。",
-    "descriptionOf": "在「{{name}}」里查找一个用户，查看各服务里与 TA 有关的信息。",
-    "unavailable": "当前应用在 Ward 中不可用，尚未查询用户。",
+    "description": "在所有应用里查找一个用户，查看各服务里与该用户有关的信息。",
+    "descriptionOf": "在「{{name}}」里查找一个用户，查看各服务里与该用户有关的信息。",
+    "unavailable": "当前应用在身份服务中不可用，尚未查询用户。",
     "searchAll": "切换到全部应用查找",
-    "by": "完整的邮箱、用户名、手机号或用户 ID",
+    "by": "完整的邮箱、用户名、手机号或用户标识",
     "lookUp": "查找用户「{{query}}」",
-    "start": "输入完整的邮箱、用户名、手机号或用户 ID。",
+    "start": "输入完整的邮箱、用户名、手机号或用户标识。",
     "none": "没有找到「{{query}}」。只能按完整的名称查找。",
-    "noWard": "这里无法查找用户：deck 要向 ward 查询，而这个账号无权使用 ward，或 config.json 没有配置 ward。",
+    "noWard": "这里无法查找用户：控制台要向身份服务查询，而这个账号无权使用身份服务，或 config.json 没有配置身份服务。",
     "user": "用户",
     "contact": "联系方式",
     "app": "应用",
@@ -358,7 +387,7 @@
     "email": "邮箱",
     "phone": "手机号",
     "username": "用户名",
-    "id": "用户 ID",
+    "id": "用户标识",
     "incomplete": "部分用户池未能完成查询",
     "poolError": "{{names}} · {{reason}}",
     "separator": "、",
@@ -370,22 +399,37 @@
     "what": "页面、服务、应用或用户…"
   },
   "login": {
-    "title": "登录 deck",
-    "unconfigured": "config.json 必须写明 ward（issuer）、deck 在 ward 中的应用（client_id）和至少一个服务（services）。详见 deck 的 README。"
+    "title": "登录控制台",
+    "unconfigured": "config.json 必须写明身份服务（issuer）、控制台在身份服务中的应用（client_id）和至少一个服务（services）。详见控制台的 README。"
+  },
+  "serviceEntry": {
+    "appRequired": "请先选择一个应用",
+    "appRequiredHint": "这个服务需要应用上下文。先从应用切换器选择应用，再打开服务。",
+    "nativeOnly": "服务接入协议配置有误",
+    "nativeOnlyHint": "当前服务声明为原生插件，却没有可加载的 Deck 模块。请联系部署管理员检查服务注册。",
+    "externalTitle": "独立后台",
+    "externalHint": "该服务在自己的后台中运行，Deck 会带上当前应用上下文。",
+    "openExternal": "打开独立后台",
+    "contextHint": "不会把 Deck 的长期令牌放进链接，目标后台仍需独立校验权限。",
+    "embeddedTitle": "受控内嵌",
+    "embeddedHint": "该服务以内嵌页面运行，Deck 只传递公开的应用上下文。",
+    "frameTitle": "{{name}}服务页面",
+    "loadFailed": "内嵌页面无法加载",
+    "loadFailedHint": "请检查服务地址和跨域配置，或联系部署管理员。"
   },
   "noAccess": {
     "title": "没有访问权限",
-    "description": "你已登录，但没有任何服务允许这个账号进入控制台。请让 ward 的管理员在 deck 的应用里给它一个角色，例如 till.viewer；或者退出后换一个账号。"
+    "description": "你已登录，但没有任何服务允许这个账号进入控制台。请让身份服务的管理员在控制台的应用里给它一个角色，例如 till.viewer；或者退出后换一个账号。"
   },
   "services": {
     "unreachable": "无法连接。",
-    "refusesToken": "它不接受这次登录：它在 ward 中的控制台应用可能与 deck 的不同。",
+    "refusesToken": "它不接受这次登录：它在身份服务中的控制台应用可能与控制台的不同。",
     "forbidden": "这个账号没有权限。",
-    "answered": "它返回了错误（{{status}}）。",
+    "answered": "服务返回错误（{{status}}）。",
     "sessionOver": "登录已过期，请重新登录。",
     "failing": "没有正常响应：{{reason}}",
     "apart": "登录 {{name}}",
-    "apartHint": "这个服务的管理员在 ward 中有单独的应用。",
+    "apartHint": "这个服务的管理员在身份服务中有单独的应用。",
     "signIn": "登录",
     "ward": {
       "name": "身份与访问",
@@ -424,8 +468,8 @@
       "about": "查看此应用的语音通话、视频通话和会议记录，关联应用用户，检查麦克风、摄像头和屏幕共享状态。"
     },
     "quay": {
-      "name": "API 网关",
-      "about": "API 网关的路由和集群"
+      "name": "接口网关",
+      "about": "接口网关的路由和集群"
     },
     "weir": {
       "name": "模型",
@@ -433,7 +477,7 @@
     },
     "fleet": {
       "name": "智能体工作台",
-      "about": "管理 Agent，查看运行状态、执行节点、资源采样和相关调度命令。"
+      "about": "管理智能体，查看运行状态、执行节点、资源采样和相关调度命令。"
     },
     "berth": {
       "name": "插件",
@@ -445,15 +489,15 @@
     },
     "isle": {
       "name": "容器",
-      "about": "通过 Atoll 查看当前身份的工作容器资源，不含网络边车。"
+      "about": "通过沙箱服务查看当前身份的工作容器资源，不含网络边车。"
     },
     "crew": {
       "name": "执行器",
-      "about": "查看 Fleet 的远程执行器会话和调度命令。"
+      "about": "查看智能体工作台的远程执行器会话和调度命令。"
     },
     "tide": {
       "name": "流程",
-      "about": "查看本次 Fleet 启动以来最近的流程状态变更。"
+      "about": "查看本次智能体工作台启动以来最近的流程状态变更。"
     },
     "pier": {
       "name": "长连接网关",
@@ -461,13 +505,50 @@
     },
     "tug": {
       "name": "服务状态",
-      "about": "查看 Tug 工作区的进程快照和服务依赖。刷新会重新读取快照。"
+      "about": "查看工作区的进程快照和服务依赖。刷新会重新读取快照。"
     },
     "coffer": {
       "name": "凭据",
-      "about": "给 agent 用的凭据、授权和审批"
+      "about": "给智能体使用的凭据、授权和审批"
     },
     "denied": "此账号无权访问「{{name}}」，请联系管理员开通权限。",
     "deniedLink": "返回工作台"
+  },
+  "orderOps": {
+    "title": "订单运营接入示例",
+    "description": "以「{{app}}」为当前应用，查看业务订单管理如何接入 Deck。",
+    "demoBadge": "本地演示",
+    "overviewTitle": "一个应用，三种接入方式",
+    "overviewDescription": "订单、售后等业务数据仍由业务方负责。Deck 提供统一的应用上下文、权限边界和运营入口。下面三栏使用同一组演示订单，方便比较三种组织方式。",
+    "currentApp": "当前应用",
+    "modesTitle": "订单 Ops 的三种接入方式",
+    "modesDescription": "选择适合业务边界的方式。需要深度融入时使用原生插件，需要快速复用现有系统时使用受控内嵌，需要完全独立部署时使用独立后台。",
+    "nativeLabel": "native · 原生插件",
+    "nativeTitle": "直接运行在 Deck 内",
+    "nativeDescription": "界面、权限和路由由 Deck 统一管理，适合高频运营动作。",
+    "embeddedLabel": "embedded · 受控内嵌",
+    "embeddedTitle": "嵌入业务方页面",
+    "embeddedDescription": "业务方保留页面实现，Deck 负责 iframe 沙箱和上下文传递。",
+    "embeddedFrameTitle": "订单 Ops 受控内嵌界面",
+    "embeddedHint": "页面通过 deck.service.resize 和 deck.service.ready 与 Deck 协作。",
+    "externalLabel": "external · 独立后台",
+    "externalTitle": "打开业务方后台",
+    "externalDescription": "业务方完全独立部署和演进，Deck 只提供入口和安全的应用上下文。",
+    "externalPanelTitle": "独立订单运营后台",
+    "externalPanelDescription": "适合已有订单系统或需要独立发布节奏的团队。打开后会在新标签页展示独立后台。",
+    "contextApp": "应用标识",
+    "contextLocale": "语言",
+    "contextVersion": "上下文协议",
+    "openExternal": "打开独立后台",
+    "externalHint": "打开链接会携带短期上下文，不在 URL 中放置长期令牌。",
+    "protocolNote": "演示上下文已按 v1 协议编码（{{token}}），仅用于展示接入流程。",
+    "searchPlaceholder": "搜索订单号或客户",
+    "stateFilter": "订单状态",
+    "orderList": "订单列表",
+    "orderId": "订单与客户",
+    "amount": "金额",
+    "orderState": "状态",
+    "noMatches": "没有符合条件的订单。",
+    "nativeDataHint": "原生插件直接使用 Deck 页面状态。这里的数据是本地演示数据。"
   }
 }

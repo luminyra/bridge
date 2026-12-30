@@ -93,7 +93,7 @@ function View() {
   return (
     <>
       <DocumentTitle>{title}</DocumentTitle>
-      <Crumbs items={[{ label: "Beacon" }, { label: title }]} />
+      <Crumbs items={[{ label: t("增长与运营", "Beacon") }, { label: title }]} />
       {host.panel && createPortal(<NavGroups groups={[{ items: pages.map((page) => ({ ...page, active: page === current })) }]} />, host.panel)}
       <div className="grid min-w-0 gap-5 text-sm">
         <header className="flex flex-wrap items-center gap-3">

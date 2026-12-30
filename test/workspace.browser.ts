@@ -176,7 +176,7 @@ test("directory search is bilingual and a visit in another tab preserves favorit
   await favorite(page).click();
   const pinned = (tab: typeof page) => favorite(tab).and(tab.locator('[aria-pressed="true"]'));
   await pinned(other).waitFor();
-  await other.getByRole("main").getByRole("link", { name: /quay/ }).click();
+  await other.getByRole("main").getByRole("link", { name: /接口网关/ }).click();
   await other.getByRole("main").getByRole("heading", { level: 1 }).first().waitFor();
   await page.reload();
   await pinned(page).waitFor();
@@ -344,7 +344,7 @@ test("the service index stays in place and each console supplies its own page li
   const rail = page.locator(".deck-rail");
   const payments = page.getByRole("navigation", { name: "支付页面导航" });
   await payments.getByRole("link", { name: "支付记录", exact: true }).waitFor();
-  const gateway = rail.getByRole("link", { name: /网关.*quay/ });
+  const gateway = rail.getByRole("link", { name: "接口网关", exact: true });
   const top = () => gateway.evaluate((el) => el.getBoundingClientRect().top);
   const initial = await top();
   assert.equal(await rail.getByRole("link", { name: "争议", exact: true }).count(), 0);

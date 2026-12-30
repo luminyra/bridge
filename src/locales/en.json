@@ -1,4 +1,7 @@
 {
+  "product": {
+    "name": "Agent workspace"
+  },
   "enrollment": {
     "enabled": "Service enabled",
     "activate": "Enable {{name}} for app",
@@ -195,6 +198,32 @@
     "internalApp": "Internal app",
     "externalApp": "External app",
     "scope": "App scope",
+    "overview": "App overview",
+    "healthy": "App is running normally",
+    "needsAttention": "App needs attention",
+    "serviceSummary": "{{enrolled}} set up · {{pending}} to set up · {{attention}} with issues",
+    "businessServices": "Business services",
+    "platformCapabilities": "Platform capabilities",
+    "platformCapabilitiesHint": "Extensions and platform access for this app",
+    "serviceEntry": "Service entry mode and category",
+    "entryMode": {
+      "native": "Native plugin",
+      "embedded": "Controlled embed",
+      "external": "Standalone console"
+    },
+    "category": {
+      "platform": "Platform capability",
+      "business": "Business service",
+      "developer": "Developer and operations"
+    },
+    "manageService": "Manage {{name}}",
+    "groups": {
+      "communication": "Communication",
+      "commerce": "Commerce",
+      "content": "Content and data",
+      "product": "Product operations",
+      "other": "Other services"
+    },
     "enrollment": "Service setup",
     "coverage": "Setup summary",
     "enrolled": "Set up",
@@ -373,6 +402,21 @@
     "title": "Sign in to deck",
     "unconfigured": "config.json must name ward (issuer), deck's app there (client_id) and at least one service (services). See deck's README."
   },
+  "serviceEntry": {
+    "appRequired": "Choose an app first",
+    "appRequiredHint": "This service needs an app context. Choose an app in the app switcher, then open the service.",
+    "nativeOnly": "Invalid service entry configuration",
+    "nativeOnlyHint": "The service is declared as a native plugin but has no loadable Deck module. Ask the deployment administrator to check its registration.",
+    "externalTitle": "Standalone console",
+    "externalHint": "This service runs in its own console. Deck will include the current app context.",
+    "openExternal": "Open standalone console",
+    "contextHint": "Deck does not put a long-lived token in the link. The target console still checks permissions itself.",
+    "embeddedTitle": "Controlled embed",
+    "embeddedHint": "This service runs in an embedded page. Deck passes only public app context.",
+    "frameTitle": "{{name}} service page",
+    "loadFailed": "The embedded page could not load",
+    "loadFailedHint": "Check the service URL and cross-origin settings, or ask the deployment administrator."
+  },
   "noAccess": {
     "title": "You have no access",
     "description": "You are signed in, but none of the services lets this account into its console. Ask an operator of ward for a role in deck's app, such as till.viewer, or sign out and use another account."
@@ -469,5 +513,42 @@
     },
     "denied": "This account cannot open {{name}}. Ask your administrator for access.",
     "deniedLink": "Back to the workspace"
+  },
+  "orderOps": {
+    "title": "Order operations integration",
+    "description": "Compare how business order operations can join Deck for {{app}}.",
+    "demoBadge": "Local demo",
+    "overviewTitle": "One app, three integration modes",
+    "overviewDescription": "The business team still owns orders and after-sales data. Deck provides a shared app context, permission boundary and operations entry. All three panels use the same demo orders for comparison.",
+    "currentApp": "Current app",
+    "modesTitle": "Three ways to integrate order Ops",
+    "modesDescription": "Choose the boundary that fits the business. Use a native plugin for deep integration, a controlled embed to reuse an existing surface, or an independent back office for a separate release cycle.",
+    "nativeLabel": "native · plugin",
+    "nativeTitle": "Runs inside Deck",
+    "nativeDescription": "Deck owns the surface, permissions and routing. This fits frequent operations workflows.",
+    "embeddedLabel": "embedded · controlled",
+    "embeddedTitle": "Embed the business surface",
+    "embeddedDescription": "The business team keeps the page implementation while Deck provides an iframe sandbox and context.",
+    "embeddedFrameTitle": "Controlled embedded order Ops",
+    "embeddedHint": "The page uses deck.service.resize and deck.service.ready to coordinate with Deck.",
+    "externalLabel": "external · independent",
+    "externalTitle": "Open the business back office",
+    "externalDescription": "The business team deploys and evolves it independently. Deck provides the entry and app context.",
+    "externalPanelTitle": "Independent order back office",
+    "externalPanelDescription": "Useful for an existing order system or a team with an independent release cycle. It opens in a new tab.",
+    "contextApp": "App id",
+    "contextLocale": "Locale",
+    "contextVersion": "Context protocol",
+    "openExternal": "Open independent back office",
+    "externalHint": "The link carries short-lived context. Long-lived tokens are never placed in the URL.",
+    "protocolNote": "The demo context is encoded with the v1 protocol ({{token}}) for the integration flow.",
+    "searchPlaceholder": "Search order or customer",
+    "stateFilter": "Order status",
+    "orderList": "Order list",
+    "orderId": "Order and customer",
+    "amount": "Amount",
+    "orderState": "Status",
+    "noMatches": "No matching orders.",
+    "nativeDataHint": "The native plugin uses Deck page state directly. These are local demo records."
   }
 }

@@ -3,6 +3,8 @@
     "admin": "Administrator"
   },
   "common": {
+    "id": "ID",
+    "rolePlaceholder": "Enter a role name",
     "disable": "Disable",
     "editTitle": "Edit {{name}}",
     "enable": "Enable",

@@ -94,7 +94,7 @@ export function CommandPalette({ open, onOpenChange, query, onQueryChange, place
                 {(Object.keys(languages) as Language[])
                   .filter((lng) => lng !== i18n.resolvedLanguage)
                   .map((lng) => (
-                    <PaletteRow key={lng} value={`language ${lng}`} keywords={[languages[lng], t("nav.language")]} icon={Languages} title={t("finder.language", { name: languages[lng] })} runs={() => pickLanguage(lng)} />
+                    <PaletteRow key={lng} value={`language ${lng}`} keywords={[languages[lng], t("nav.language")]} icon={Languages} title={t("finder.language")} runs={() => pickLanguage(lng)} />
                   ))}
                 <PaletteRow value="sign out" keywords={[t("nav.signOut")]} icon={LogOut} title={t("nav.signOut")} tone="destructive" runs={onSignOut} />
               </PaletteGroup>

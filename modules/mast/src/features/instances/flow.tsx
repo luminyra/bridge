@@ -43,7 +43,7 @@ export function RolloutFlow({ instances, active, each, table }: { instances: Ins
       const state = instanceState(i, active);
       const to = `v:${Number(i.appliedVersion)}`;
       if (each) {
-        nodes.push({ id: `i:${i.instanceId}`, column: 1, group: i.service, label: i.instanceId, sub: i.sdkVersion && `SDK ${i.sdkVersion}`, icon: <EntityIcon kind="endpoint" />, tone: tones[state], state: state === "current" ? undefined : t(`instances.states.${state}`), keywords: i.service });
+        nodes.push({ id: `i:${i.instanceId}`, column: 1, group: i.service, label: i.instanceId, sub: i.sdkVersion && t("instances.sdkVersion", { version: i.sdkVersion }), icon: <EntityIcon kind="endpoint" />, tone: tones[state], state: state === "current" ? undefined : t(`instances.states.${state}`), keywords: i.service });
         links.push({ from: `s:${i.service}`, to: `i:${i.instanceId}`, value: 1, color: inks[state], tone: tones[state] }, { from: `i:${i.instanceId}`, to, value: 1, color: inks[state], tone: tones[state] });
         continue;
       }

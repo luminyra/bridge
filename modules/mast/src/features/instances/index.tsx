@@ -40,7 +40,7 @@ export function Instances() {
           <EntityIcon kind="endpoint" className="max-sm:hidden" />
           <span className="flex min-w-0 flex-col">
             <span className="font-mono text-[13px] break-all">{i.instanceId}</span>
-            {i.sdkVersion && <span className="text-xs font-normal text-muted-foreground">SDK {i.sdkVersion}</span>}
+            {i.sdkVersion && <span className="text-xs font-normal text-muted-foreground">{t("instances.sdkVersion", { version: i.sdkVersion })}</span>}
             {!i.takesKills && <span className="text-xs font-normal text-warning">{t("instances.older")}</span>}
           </span>
         </span>

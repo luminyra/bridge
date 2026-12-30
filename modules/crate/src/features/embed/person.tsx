@@ -1,5 +1,5 @@
 import { DataTable } from "@luminyra/console/data-table/data-table";
-import type { Person as Of } from "@luminyra/console/embed";
+import { type Person as Of, Unserved } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { columns } from "@luminyra/console/lib/table";
 import { moreLink } from "@luminyra/console/overview";
@@ -21,9 +21,8 @@ import { latestFilesQuery, uploaderQuery } from "@/lib/queries";
 // in a unified console: their newest files, what all of them hold, and what
 // they uploaded today against the limits.
 export function Person({ app, user }: Of) {
-  const { t } = useTranslation();
   const { me } = useSession();
-  if (!me.apps.some((a) => a.appId === app)) return <p className="text-sm text-muted-foreground">{t("embed.unserved", { name: "crate" })}</p>;
+  if (!me.apps.some((a) => a.appId === app)) return <Unserved />;
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Latest app={app} user={user} />

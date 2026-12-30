@@ -2,7 +2,7 @@
   "common": {
     "app": "应用",
     "author": "作者",
-    "authorId": "作者的用户 ID",
+    "authorId": "作者的用户标识",
     "audience": "谁能看到",
     "audienceName": "可见人群的名称",
     "state": "状态",
@@ -40,19 +40,19 @@
     "settings": "应用设置"
   },
   "login": {
-    "title": "登录 murmur",
-    "unconfigured": "config.json 需要写明 ward（issuer）、控制台在 ward 的应用（client_id）和 murmur 的 API（server），见 Deck 的 README。",
-    "off": "murmur 没有开启控制台。请在 murmur 的配置里用 console.app 写明控制台的应用。"
+    "title": "登录动态服务",
+    "unconfigured": "config.json 需要写明身份服务（issuer）、控制台在身份服务的应用（client_id）和动态服务的接口地址（server），见控制台的 README。",
+    "off": "动态服务没有开启控制台。请在动态服务的配置里用 console.app 写明控制台的应用。"
   },
   "noAccess": {
     "title": "没有权限",
-    "description": "你已登录，但这个账号不能使用 murmur 的控制台。请让 ward 的管理员在控制台的应用里给它 murmur.viewer、murmur.admin 或 murmur.settings 角色，或者退出后换一个账号。",
+    "description": "你已登录，但这个账号不能使用动态服务的控制台。请让身份服务的管理员在控制台的应用里给它 murmur.viewer、murmur.admin 或 murmur.settings 角色，或者退出后换一个账号。",
     "signOut": "退出登录"
   },
   "finder": {
-    "open": "搜索页面，或按 ID 打开",
-    "description": "打开页面，按 ID 打开帖子、评论、举报或用户，或更改偏好设置。",
-    "placeholder": "页面，或帖子、评论、举报、用户的 ID…",
+    "open": "搜索页面，或按标识打开",
+    "description": "打开页面，按标识打开帖子、评论、举报或用户，或更改偏好设置。",
+    "placeholder": "页面，或帖子、评论、举报、用户的标识…",
     "pages": "页面",
     "lookUp": "在 {{name}} 中查找",
     "post": "打开帖子",
@@ -61,11 +61,11 @@
     "user": "查看这个用户的记录"
   },
   "start": {
-    "description": "murmur 一次只看一个应用。",
+    "description": "动态服务一次只看一个应用。",
     "pick": "选择应用",
-    "none": "murmur 还没有服务任何应用。请添加第一个需要发帖功能的 ward 应用。",
+    "none": "动态服务还没有服务任何应用。请添加第一个需要发帖功能的身份服务应用。",
     "noneTitle": "还没有应用",
-    "noneReader": "murmur 还没有服务任何应用。有 murmur.settings 角色的人可以添加第一个。"
+    "noneReader": "动态服务还没有服务任何应用。有 murmur.settings 角色的人可以添加第一个。"
   },
   "subjects": {
     "post": "帖子",
@@ -157,7 +157,7 @@
     "allDown": "下架的帖子",
     "noDown": "还没有下架过内容。",
     "setup": "当前设置",
-    "setupHint": "举报原因是这个应用的设置。能看哪些文字，由整个 murmur 统一规定。",
+    "setupHint": "举报原因是这个应用的设置。能看哪些文字，由整个动态服务统一规定。",
     "reporting": "举报原因",
     "off": "没有开启举报",
     "reading": "能看的文字",
@@ -168,7 +168,8 @@
     "mayChange": "下架、处理举报",
     "mayRead": "只能查看",
     "toSettings": "应用设置",
-    "maySet": "修改应用设置"
+    "maySet": "修改应用设置",
+    "openNote_one": "一共被举报 {{count}} 次"
   },
   "cases": {
     "one": "举报详情",
@@ -211,7 +212,7 @@
     "toComment": "查看评论",
     "written": "发布于",
     "who": "谁举报了它",
-    "whoHint": "murmur 不会告诉作者是谁举报的。",
+    "whoHint": "动态服务不会告诉作者是谁举报的。",
     "whoShut": "举报附言可能引用原文，会和内容一起打开。",
     "nobody": "没有留下举报记录。",
     "more": "再看一些（还有 {{count}} 条）",
@@ -221,7 +222,13 @@
     "wasDown": "下架人：",
     "off": "这个应用没有开启举报。",
     "offHint": "有 murmur.settings 角色的人可以开启。",
-    "offTurnOn": "你可以开启它。"
+    "offTurnOn": "你可以开启它。",
+    "people_one": "{{count}} 人",
+    "reportedBy_one": "{{count}} 人举报",
+    "waiting_one": "{{count}} 条待处理",
+    "waitsHereNote_one": "有 {{count}} 人举报了它，还没有人处理。",
+    "waitsMore_one": "{{kind}}等 · {{count}} 人举报 · 最早在{{time}}",
+    "waits_one": "{{kind}} · {{count}} 人举报 · 最早在{{time}}"
   },
   "opening": {
     "title": "还没有打开",
@@ -235,7 +242,8 @@
     "told": "它不是对所有人公开的。打开后，你会看到全部内容。",
     "unknown": "打开之前，不知道它是不是对所有人公开。如果不是，这次打开会被记录。",
     "comments_other": "打开 {{count}} 条评论",
-    "commentsNote": "评论同样不是对所有人公开的，需要和帖子分开打开。"
+    "commentsNote": "评论同样不是对所有人公开的，需要和帖子分开打开。",
+    "comments_one": "打开 {{count}} 条评论"
   },
   "act": {
     "takeDown": "下架",
@@ -249,7 +257,7 @@
     "upholdTitle": "认定举报属实",
     "upheld": "举报已处理",
     "reasonOptional": "理由（可不填）",
-    "reasonHint": "理由会告知应用，并和你的 ID 一起记入审计日志。",
+    "reasonHint": "理由会告知应用，并和你的标识一起记入审计日志。",
     "example": "例如：发布广告，违反社区规则第 3 条",
     "dismissExample": "例如：语气重了些，但没有违规",
     "postGoes": "所有人都不再看得到这条帖子，不能恢复。",
@@ -262,7 +270,9 @@
     "commentStays": "评论保持原样。",
     "dismissGone": "内容已经不在了，也不会恢复。",
     "maybeAgain": "如果再有人举报，会重新列为待处理。",
-    "appHears": "如果应用接收 murmur 的事件，会得知结果和理由。"
+    "appHears": "如果应用接收动态服务的事件，会得知结果和理由。",
+    "commentsGo_one": "它的 {{count}} 条评论会一起消失。",
+    "reportsClose_one": "{{count}} 人的举报一起了结。"
   },
   "gone": {
     "down": "下架者：{{who}}",
@@ -287,13 +297,15 @@
     "facts": "帖子信息",
     "content": "内容",
     "files": "附件",
-    "filesHint": "murmur 只知道附件的名称和类型，文件本身在应用的存储里。",
+    "filesHint": "动态服务只知道附件的名称和类型，文件本身在应用的存储里。",
     "refs": "相关内容",
     "attributes": "应用附加的信息",
     "commentsHint": "最早的在前。",
     "noComments": "没有评论。",
     "more": "再看一些",
-    "moreRecorded": "再看一些（也会记录）"
+    "moreRecorded": "再看一些（也会记录）",
+    "fileCount_one": "{{count}} 个附件",
+    "onlyFiles_one": "{{count}} 个附件，没有文字"
   },
   "comments": {
     "description": "这个应用里所有帖子下的评论，最新的在前。",
@@ -340,7 +352,10 @@
     "madeComment": "举报评论：{{kind}}",
     "madeAll": "查看全部 {{count}} 条和附言",
     "madeMore": "再看一些",
-    "madeRecorded": "其中如有针对不公开内容的附言，每次查看都会记入审计日志。"
+    "madeRecorded": "其中如有针对不公开内容的附言，每次查看都会记入审计日志。",
+    "downComments_one": "{{count}} 条评论",
+    "downPosts_one": "{{count}} 条帖子",
+    "noneOpen_one": "没有待处理的，已处理过 {{count}} 条。"
   },
   "audit": {
     "description": "谁打开了不公开的内容、下架了什么、处理了哪些举报、改了哪些应用设置，最新的在前。",
@@ -348,13 +363,13 @@
     "action": "操作",
     "about": "相关",
     "operator": "操作人",
-    "operatorId": "操作人 ID",
-    "resource": "对象的 ID",
+    "operatorId": "操作人标识",
+    "resource": "对象的标识",
     "from": "来自 {{ip}}",
     "you": "{{name}}（你）",
     "notes_other": "{{count}} 条附言",
-    "import": "murmur import",
-    "system": "murmur 系统",
+    "import": "动态服务 import",
+    "system": "动态服务系统",
     "enabled": "已启用",
     "disabled": "已停用",
     "fields": "改动：{{names}}",
@@ -371,23 +386,24 @@
       "user_read_reports": "查看用户提交的举报",
       "app_create": "开通应用",
       "app_update": "修改应用",
-      "app_ward_key": "设置应用的 ward 密钥",
+      "app_ward_key": "设置应用的身份服务密钥",
       "app_delete": "删除应用",
       "key_create": "创建密钥",
       "key_revoke": "吊销密钥",
-      "webhook_save": "修改 Webhook",
-      "webhook_delete": "删除 Webhook",
+      "webhook_save": "修改回调",
+      "webhook_delete": "删除回调",
       "filter_save": "修改词库",
       "other": "其他操作"
-    }
+    },
+    "notes_one": "{{count}} 条附言"
   },
   "standing": {
     "off": "这个应用已停用。",
     "offHint": "重新启用之前，它的用户不能看也不能发。已有的内容都在，你仍然可以在这里处理。",
-    "stopped": "murmur 现在没有为这个应用提供服务。",
+    "stopped": "动态服务现在没有为这个应用提供服务。",
     "stoppedHint": "它的设置无法使用，需要有 murmur.settings 角色的人重新保存。",
     "problem": "这个应用的新设置没有生效。",
-    "problemHint": "murmur 仍在使用之前的设置，需要有 murmur.settings 角色的人重新保存。",
+    "problemHint": "动态服务仍在使用之前的设置，需要有 murmur.settings 角色的人重新保存。",
     "toSettings": "前往设置"
   },
   "settings": {
@@ -415,7 +431,8 @@
     "commentsToday": "今天的评论",
     "waitsIn_other": "{{app}}：{{count}} 条举报待处理",
     "toQueue": "去处理 {{app}} 的举报",
-    "nothing": "这个用户没有发过内容，也没有举报记录。"
+    "nothing": "这个用户没有发过内容，也没有举报记录。",
+    "waitsIn_one": "{{app}}：{{count}} 条举报待处理"
   },
   "changed": {
     "title": "刚才有人修改了这项设置。",
@@ -424,9 +441,9 @@
     "keep": "保留我的，继续编辑"
   },
   "appSettings": {
-    "description": "这个应用的用户能做什么、内容怎么检查，以及应用后端和 murmur 怎么互相调用。",
+    "description": "这个应用的用户能做什么、内容怎么检查，以及应用后端和动态服务怎么互相调用。",
     "readOnly": "你可以查看这些设置，修改需要 murmur.settings 角色。",
-    "id": "应用 ID",
+    "id": "应用标识",
     "status": "帖子和评论",
     "statusHint": "停用期间，用户不能看也不能发，应用后端的调用会被拒绝。",
     "on": "已启用",
@@ -437,14 +454,14 @@
     "turnOn": "启用",
     "turnOff": "停用",
     "turnOffTitle": "停用 {{name}}？",
-    "turnOffConfirm": "约 1 秒后，用户不能看也不能发，应用后端的调用会被拒绝。这期间发生的事不会通知 Webhook，之后也不会补发。已有的内容会保留，可以随时重新启用。",
+    "turnOffConfirm": "约 1 秒后，用户不能看也不能发，应用后端的调用会被拒绝。这期间发生的事不会通知回调，之后也不会补发。已有的内容会保留，可以随时重新启用。",
     "turnedOn": "应用已启用",
     "turnedOff": "应用已停用",
     "changed": "修改于",
     "askTitle": "保存这些修改？",
     "problem": "这个应用的设置读不出来。",
-    "stopped": "重新保存之前，murmur 不为它提供服务，用户不能看也不能发。",
-    "kept": "murmur 仍在使用之前的设置，也就是下面显示的这些。请先重新保存，再做其他修改，并且要赶在 murmur 重启之前。",
+    "stopped": "重新保存之前，动态服务不为它提供服务，用户不能看也不能发。",
+    "kept": "动态服务仍在使用之前的设置，也就是下面显示的这些。请先重新保存，再做其他修改，并且要赶在动态服务重启之前。",
     "repair": "重新保存设置",
     "repairTitle": "重新保存设置？",
     "repairKept": "存储的内容会替换成现在正在使用的设置。",
@@ -485,7 +502,7 @@
     "title": "谁可以参与",
     "description": "用户本来就可以浏览、发帖和评论，这里设置其他情况。",
     "machines": "智能体可以浏览和发帖",
-    "machinesHint": "开启后，这个应用在 ward 的智能体等机器账号可以和用户一样使用这里的功能。",
+    "machinesHint": "开启后，这个应用在身份服务的智能体等机器账号可以和用户一样使用这里的功能。",
     "subscriptions": "用户自己决定关注谁",
     "subscriptionsHint": "关闭时由应用后端决定，用户不能自己修改。切换后，现有的关注会保留。"
   },
@@ -494,8 +511,8 @@
     "description": "让用户只能使用自己的文件：附件存放在其他位置的帖子会被拒绝。对用户之后发的帖子有效，应用后端代发的不受限制。",
     "label": "附件必须存放的位置",
     "any": "任何位置",
-    "anyHint": "留空表示可以附上任何文件。填写 {author}/ 表示文件必须在以用户 ID 命名的文件夹里。",
-    "example": "{author} 代表用户的 ID。可以使用的文件例如：{{path}}"
+    "anyHint": "留空表示可以附上任何文件。填写 {author}/ 表示文件必须在以用户标识命名的文件夹里。",
+    "example": "{author} 代表用户的标识。可以使用的文件例如：{{path}}"
   },
   "limitRules": {
     "title": "频率限制",
@@ -562,22 +579,24 @@
     "onLine": "第 {{line}} 行：{{problem}}",
     "emptied": "词库里不再有词语。原来的词语没有备份，无法找回。",
     "problem": "存储的词库无法使用。",
-    "problemHint": "murmur 仍在使用之前的词库；如果没有，所有新帖子和评论都会被拒绝。请重新保存，有问题的行会提示出来。"
+    "problemHint": "动态服务仍在使用之前的词库；如果没有，所有新帖子和评论都会被拒绝。请重新保存，有问题的行会提示出来。",
+    "allowed_one": "{{n}} 个例外",
+    "count_one": "{{n}} 个词"
   },
   "webhook": {
-    "title": "Webhook",
-    "description": "murmur 把发生的事通知到应用后端：帖子和评论的发布与删除、表态、举报。通知里不包含任何人写的内容。",
+    "title": "回调",
+    "description": "动态服务把发生的事通知到应用后端：帖子和评论的发布与删除、表态、举报。通知里不包含任何人写的内容。",
     "absent": "还没有设置，应用后端不会收到通知。",
-    "problem": "存储的 Webhook 设置无法使用。",
-    "problemHint": "murmur 仍在使用之前的设置；如果没有，通知会等到重新保存后再发送。",
-    "problemSecrets": "murmur 无法再读取保存的地址和密钥，请重新填写。在此之前仍使用原来的设置；如果没有，通知会等待发送。",
+    "problem": "存储的回调设置无法使用。",
+    "problemHint": "动态服务仍在使用之前的设置；如果没有，通知会等到重新保存后再发送。",
+    "problemSecrets": "动态服务无法再读取保存的地址和密钥，请重新填写。在此之前仍使用原来的设置；如果没有，通知会等待发送。",
     "url": "接收地址",
     "secret": "签名密钥",
     "previous_secret": "上一个签名密钥",
     "events": "通知哪些事",
     "hints": {
       "url": "必须能从公网访问。地址里可能含有密钥，所以会加密保存。",
-      "secret": "应用后端用它确认请求来自 murmur。保存前请先复制到后端，之后不再显示。",
+      "secret": "应用后端用它确认请求来自动态服务。保存前请先复制到后端，之后不再显示。",
       "previous_secret": "更换密钥期间同时用它签名，避免后端拒收。后端换好后请移除。"
     },
     "optional": "选填",
@@ -591,7 +610,7 @@
     "removeOf": "移除{{name}}",
     "all": "全部",
     "some": "只选一部分",
-    "allHint": "也包括 murmur 以后新增的通知。",
+    "allHint": "也包括动态服务以后新增的通知。",
     "others": "另外还设置了，会保留：{{names}}",
     "types": {
       "post_created": "有新帖子",
@@ -605,14 +624,14 @@
     "first": "保存并启用",
     "turnOn": "启用",
     "turnOff": "停用",
-    "turnedOn": "Webhook 已启用",
-    "turnedOff": "Webhook 已停用",
-    "turnOffTitle": "停用 Webhook？",
+    "turnedOn": "回调已启用",
+    "turnedOff": "回调已停用",
+    "turnOffTitle": "停用回调？",
     "turnOffConfirm": "停用期间发生的事不会通知应用后端，之后也不会补发。设置会保留。",
     "delete": "删除",
-    "deleteTitle": "删除 Webhook？",
+    "deleteTitle": "删除回调？",
     "deleteConfirm": "等待发送的通知会丢弃，地址和密钥会删除，再用时需要重新填写。只是暂时不用，停用即可。",
-    "deleted": "Webhook 已删除",
+    "deleted": "回调已删除",
     "mistakes": {
       "required": "请填写。",
       "url": "请填写以 https:// 或 http:// 开头的完整地址。",
@@ -625,57 +644,57 @@
     }
   },
   "wardKey": {
-    "title": "ward 密钥",
-    "description": "这个应用在 ward 的密钥。如果 murmur 漏掉了用户注销的通知，运行 murmur 的人可以让它用这个密钥向 ward 查询，把这些用户写的内容也删除。用 rk_ 开头的只读密钥就够。",
+    "title": "身份服务密钥",
+    "description": "这个应用在身份服务的密钥。如果动态服务漏掉了用户注销的通知，运行动态服务的人可以让它用这个密钥向身份服务查询，把这些用户写的内容也删除。用 rk_ 开头的只读密钥就够。",
     "saved": "已保存 {{hint}}",
     "none": "未设置",
     "set": "设置密钥",
     "replace": "更换",
     "remove": "移除",
     "removed": "密钥已移除",
-    "removeTitle": "移除 ward 密钥？",
-    "removeConfirm": "murmur 不能再向 ward 查询哪些用户已注销。ward 主动发来的通知不受影响。",
+    "removeTitle": "移除身份服务密钥？",
+    "removeConfirm": "动态服务不能再向身份服务查询哪些用户已注销。身份服务主动发来的通知不受影响。",
     "label": "密钥",
-    "checked": "保存前会向 ward 核对它是否属于这个应用。",
+    "checked": "保存前会向身份服务核对它是否属于这个应用。",
     "problem": "保存的密钥无法使用。",
     "problemHint": "请重新设置。"
   },
   "appKeys": {
     "title": "后端密钥",
-    "description": "应用后端用它调用 murmur。拿到密钥就能以任何用户的身份发帖，也能删除任何帖子。murmur 不保存密钥原文。",
+    "description": "应用后端用它调用动态服务。拿到密钥就能以任何用户的身份发帖，也能删除任何帖子。动态服务不保存密钥原文。",
     "full": "这个应用已有 {{max}} 个密钥，达到上限。要创建新的，请先吊销不再使用的。",
     "name": "名称",
     "nameHint": "写明用途，例如 shop-api。",
     "new": "创建密钥",
-    "none": "还没有密钥，应用后端不能调用 murmur。",
+    "none": "还没有密钥，应用后端不能调用动态服务。",
     "made": "密钥 {{name}} 已创建",
     "madeHint": "请把它配置到应用后端。",
     "revoke": "吊销",
     "revokeOf": "吊销 {{name}}",
     "revokeTitle": "吊销 {{name}}？",
-    "revokeConfirm": "使用这个密钥的程序约 1 秒后将无法调用 murmur，不能恢复。",
+    "revokeConfirm": "使用这个密钥的程序约 1 秒后将无法调用动态服务，不能恢复。",
     "revoked": "密钥已吊销"
   },
   "addApp": {
     "title": "开通应用",
-    "description": "开通后，murmur 开始为 ward 中的这个应用服务，名称和图标来自 ward。接下来可以设置表态和举报。",
-    "idHint": "在 ward 的应用页面复制。",
+    "description": "开通后，动态服务开始为身份服务中的这个应用服务，名称和图标来自身份服务。接下来可以设置表态和举报。",
+    "idHint": "在身份服务的应用页面复制。",
     "done": "应用已添加"
   },
   "deleteApp": {
     "title": "删除应用",
     "description": "只有从未使用过的应用才能删除，其他的请停用。",
-    "ask": "从 murmur 中删除 {{name}}？",
-    "confirm": "它在 murmur 中的设置、词库、Webhook 和密钥都会删除，不能恢复。ward 中的应用不受影响。",
-    "type": "输入应用 ID 以确认",
-    "wrong": "这不是这个应用的 ID。",
+    "ask": "从动态服务中删除 {{name}}？",
+    "confirm": "它在动态服务中的设置、词库、回调和密钥都会删除，不能恢复。身份服务中的应用不受影响。",
+    "type": "输入应用标识以确认",
+    "wrong": "这不是这个应用的标识。",
     "done": "应用已删除"
   },
   "invalid": {
     "codeName": "请用小写字母、数字和下划线，以字母开头，最多 32 个字符。",
-    "appId": "请填写应用在 ward 的 ID，不含空格和斜杠。",
-    "operatorsApp": "运营人员用这个应用登录，murmur 不能为它服务，否则它的后端可以把任何人变成运营人员。",
-    "noSuchApp": "ward 里没有这个 ID 的应用，请从 ward 的应用页面复制。",
+    "appId": "请填写应用在身份服务的标识，不含空格和斜杠。",
+    "operatorsApp": "运营人员用这个应用登录，动态服务不能为它服务，否则它的后端可以把任何人变成运营人员。",
+    "noSuchApp": "身份服务里没有这个标识的应用，请从身份服务的应用页面复制。",
     "repairFirst": "这个应用的设置读不出来，请先重新保存。",
     "filePath": "最多 256 个字符，不能有空格，除 {author} 外不能有花括号。",
     "reactions": "有一个表态不正确，原始信息里有说明。",
@@ -683,13 +702,13 @@
     "limits": "有一项频率限制不正确，原始信息里有说明。",
     "keyName": "请填写 1 到 64 个字符。",
     "tooManyKeys": "这个应用已有 20 个密钥，请先吊销不再使用的。",
-    "wardKeyForm": "这不是 ward 的密钥，ward 的密钥以 rk_ 或 sk_ 开头。",
-    "wardKeyOther": "ward 不认为它是这个应用的密钥，可能属于别的应用，或者已经吊销。",
+    "wardKeyForm": "这不是身份服务的密钥，身份服务的密钥以 rk_ 或 sk_ 开头。",
+    "wardKeyOther": "身份服务不认为它是这个应用的密钥，可能属于别的应用，或者已经吊销。",
     "url": "请填写以 https:// 或 http:// 开头的完整地址。",
-    "internalAddress": "这个地址在内部网络里，murmur 不会访问。运行 murmur 的人可以在配置里允许这个网络。",
+    "internalAddress": "这个地址在内部网络里，动态服务不会访问。运行动态服务的人可以在配置里允许这个网络。",
     "signingSecret": "必须是以 whsec_ 开头、至少 16 字节的密钥。",
-    "secretAgain": "murmur 无法再读取这里保存的内容，请重新填写。",
-    "events": "其中有 murmur 不认识的事件，原始信息里有说明。",
+    "secretAgain": "动态服务无法再读取这里保存的内容，请重新填写。",
+    "events": "其中有动态服务不认识的事件，原始信息里有说明。",
     "wordsSize": "词库太大，最多 1 MB。",
     "wordsNone": "请添加词语，或者改为「不处理」。",
     "wordsEmpty": "「{{word}}」里没有可以识别的文字或数字。",
@@ -700,22 +719,22 @@
     "lineAllowed": "第 {{line}} 行：[allow] 下面的例外不能带分类，请删除制表符后面的内容。"
   },
   "errors": {
-    "unreachable": "连接不上 murmur。请检查网络后重试，不会重复处理。",
+    "unreachable": "连接不上动态服务。请检查网络后重试，不会重复处理。",
     "MURMUR_UNAUTHENTICATED": "登录已过期，请重新登录。",
     "MURMUR_FORBIDDEN": "你的权限不能这样做。",
-    "MURMUR_NOT_FOUND": "这个应用里没有这个 ID 的内容，也可能早已删除。",
+    "MURMUR_NOT_FOUND": "这个应用里没有这个标识的内容，也可能早已删除。",
     "MURMUR_INVALID_ARGUMENT": "有内容填写得不对，原始信息里有说明。",
     "MURMUR_INVALID_PAGE_TOKEN": "列表的这一页已经失效，请刷新。",
     "MURMUR_CASE_SETTLED": "已经有人处理过了，而且结果不同。请刷新查看。",
     "MURMUR_APP_UNUSABLE": "现在读不到这个应用的设置。请重试；如果一直这样，需要重新保存它的设置。",
-    "MURMUR_UNKNOWN_APP": "murmur 没有服务这个应用。",
+    "MURMUR_UNKNOWN_APP": "动态服务没有服务这个应用。",
     "MURMUR_RATE_LIMITED": "请求太频繁，请稍后再试。",
-    "server": "murmur 出错了。请重试；如果一直这样，请查看它的日志。",
+    "server": "动态服务出错了。请重试；如果一直这样，请查看它的日志。",
     "busy": "请求太频繁，请稍后再试。",
-    "request": "murmur 没有接受这个请求，原始信息里有说明。",
+    "request": "动态服务没有接受这个请求，原始信息里有说明。",
     "MURMUR_SETTINGS_CHANGED": "刚才有人修改了这项设置，所以没有保存。页面已更新，请重试。",
-    "MURMUR_APP_EXISTS": "murmur 已经在为这个应用服务。",
+    "MURMUR_APP_EXISTS": "动态服务已经在为这个应用服务。",
     "MURMUR_APP_IN_USE": "这个应用已经使用过，这里有它的帖子、可见人群或用户，请改为停用。",
-    "MURMUR_WARD_UNAVAILABLE": "ward 没有响应，无法核对，所以没有保存。请重试。"
+    "MURMUR_WARD_UNAVAILABLE": "身份服务没有响应，无法核对，所以没有保存。请重试。"
   }
 }

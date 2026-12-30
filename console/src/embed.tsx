@@ -106,9 +106,10 @@ export function defineModule({ product, texts, connect, client, router, Session,
   let started: Promise<void> | undefined;
 
   function Own({ spot, children }: { spot: Spot; children: ReactNode }) {
+    const label = useHost()?.serviceLabel;
     if (!own) throw new Error(`connect ${product.name} before it is drawn`);
     return (
-      <OwnProvider product={product} i18n={texts.i18n} queryClient={own}>
+      <OwnProvider product={label ? { ...product, displayName: label } : product} i18n={texts.i18n} queryClient={own}>
         <SpotContext value={spot}>{children}</SpotContext>
       </OwnProvider>
     );
@@ -184,7 +185,7 @@ export function defineModule({ product, texts, connect, client, router, Session,
 // until then a placeholder, or why it has not.
 export function SessionGate<T>({ query, children }: { query: UseQueryResult<T>; children: (who: T) => ReactNode }) {
   const { t } = useTranslation();
-  const { name } = useProduct();
+  const { displayName: name } = useProduct();
   const spot = useContext(SpotContext);
   useReport(spot === "home" && query.error ? "alert" : undefined);
   if (query.data !== undefined) return children(query.data);
@@ -204,7 +205,7 @@ export function SessionGate<T>({ query, children }: { query: UseQueryResult<T>; 
 // Waiting stands in for a part of a console that is on its way.
 function Waiting() {
   const { t } = useTranslation();
-  const { name } = useProduct();
+  const { displayName: name } = useProduct();
   const spot = useContext(SpotContext);
   if (spot === "home") return <HomeBody loading figures={[]} count={0} done="" />;
   return (
@@ -222,7 +223,7 @@ function Waiting() {
 export function Unserved() {
   useReport("clear");
   const { t } = useTranslation();
-  const { name } = useProduct();
+  const { displayName: name } = useProduct();
   const title = t("embed.unserved", { name });
   if (useContext(SpotContext) !== "page") return <p className="px-4 py-4 text-sm text-pretty text-muted-foreground sm:px-5">{title}</p>;
   return (

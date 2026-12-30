@@ -4,6 +4,7 @@ import { ArrowUpRight, Blocks, CircleAlert, Copy } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { showServiceCode } from "@/lib/text";
 import type { Shown } from "@/context/services";
 import type { serviceGroups } from "@/lib/navigation";
 import type { workspacePages } from "@/lib/workspace-pages";
@@ -12,7 +13,8 @@ import type { Name } from "@/places";
 export function ServiceRail({ groups, open, pathname, pages }: {
   groups: ReturnType<typeof serviceGroups<Shown>>; open?: Name; pathname: string; pages: ReturnType<typeof workspacePages>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const showCode = showServiceCode(i18n);
   const { openMobile, setOpenMobile } = useSidebar();
   const rail = useRef<HTMLDivElement>(null);
   const close = () => setOpenMobile(false);
@@ -52,9 +54,9 @@ export function ServiceRail({ groups, open, pathname, pages }: {
             <ul>{services.map((s) => {
               const active = s.name === open;
               const label = t(`services.${s.name}.name`);
-              return <li key={s.name}><Link to={`/${s.name}` as "/"} onClick={close} title={label + " · " + s.name} aria-current={active ? "location" : undefined} data-current={active} className="deck-service-entry">
+              return <li key={s.name}><Link to={`/${s.name}` as "/"} onClick={close} title={showCode ? label + " · " + s.name : label} aria-current={active ? "location" : undefined} data-current={active} className="deck-service-entry">
                 <s.icon className="size-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:sr-only">{label}</span>
-                <span className={active ? "font-mono text-[11px] font-normal group-data-[collapsible=icon]:sr-only" : "sr-only"}>{s.name}</span>
+                {showCode && <span className={active ? "font-mono text-[11px] font-normal group-data-[collapsible=icon]:sr-only" : "sr-only"}>{s.name}</span>}
                 {s.standing === "failed" && <span className="text-destructive"><CircleAlert className="size-3.5" aria-hidden /><span className="sr-only">{t("services.failing", { reason: s.error?.message ?? "" })}</span></span>}
               </Link></li>;
             })}</ul>

@@ -10,7 +10,7 @@ export function pageFromArray(agents: Agent[], q: string, offset: number, limit:
   const query = q.trim().toLowerCase();
   const labels = { stopped: "已停止", starting: "启动中", running: "运行中", busy: "执行中", stopping: "停止中", failed: "异常" };
   const matches = agents.filter(a => (!assignedNode || a.assignedNode === assignedNode) && (!status || a.status === status) && (!query || [a.id, a.name, a.model, a.workspace, a.status, labels[a.status],
-    !a.node || a.node === "local" ? "本机 local" : a.node === "auto" ? "自动调度 automatic" : a.node, a.assignedNode, a.template, a.sandboxId,
+    !a.node || a.node === "local" ? "本机" : a.node === "auto" ? "自动调度" : a.node, a.assignedNode, a.template, a.sandboxId,
   ].some(v => v?.toLowerCase().includes(query))));
   const online = agents.filter(a => a.pid > 0);
   const now = Date.now();

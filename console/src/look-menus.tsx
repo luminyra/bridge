@@ -3,7 +3,7 @@ import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccentPicker } from "./accent-picker";
-import { languages, loadLanguage, pickLanguage } from "./lib/i18n";
+import { loadLanguage, pickLanguage } from "./lib/i18n";
 import { fade } from "./lib/fade";
 import { useTheme } from "./theme-provider";
 import { Button } from "./ui/button";
@@ -37,7 +37,7 @@ export function LookMenus({ plain = false }: { plain?: boolean }) {
 
   return (
     <div className="flex items-center sm:gap-1">
-      <LookButton label={t("finder.language", { name: languages[nextLanguage] })} onClick={switchLanguage}>
+      <LookButton label={t("finder.language")} onClick={switchLanguage}>
         <Languages />
       </LookButton>
       {!plain && (

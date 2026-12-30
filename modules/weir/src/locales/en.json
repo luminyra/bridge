@@ -54,6 +54,7 @@
     "amount": "Enter an amount above 0, such as 20."
   },
   "secret": {
+    "openaiSdk": "OpenAI SDK",
     "title": "Copy it now",
     "description": "Hand it to the person or program that will use it.",
     "created": "Key created",
@@ -848,6 +849,7 @@
     },
     "disabled": "Disabled",
     "active": "Active",
+    "wardAccount": "Ward account",
     "wardDeleted": "Deleted in ward",
     "readmit": "Let in again",
     "readmitTitle": "Let {{name}} in again?",

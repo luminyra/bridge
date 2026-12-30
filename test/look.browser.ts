@@ -1067,6 +1067,16 @@ describe("going around", { concurrency: 3 }, () => {
     await page.getByRole("heading", { name: "支付记录", level: 1 }).waitFor();
     await page.getByRole("navigation").getByRole("link", { name: "争议" }).waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
+    assert.equal(await page.title(), "支付记录 · 支付");
+    const services = page.getByRole("region", { name: "应用服务" });
+    await services.getByRole("link", { name: "支付" }).waitFor();
+    assert.doesNotMatch(await services.innerText(), /\b(till|bell|beacon|murmur|crate|lark)\b/i);
+    await page.getByRole("button", { name: "切换到英语" }).click();
+    await page.getByRole("heading", { name: "Payments", level: 1 }).waitFor();
+    await page.getByRole("button", { name: "Switch to 中文" }).click();
+    await page.getByRole("heading", { name: "支付记录", level: 1 }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: "支付记录", level: 1 }).waitFor();
     await close();
   });
 
@@ -1074,7 +1084,7 @@ describe("going around", { concurrency: 3 }, () => {
     const { page, close } = await open("", looks[2]);
     await page.locator("[data-slot=sidebar-trigger]").click();
     const sheet = page.getByRole("dialog");
-    await sheet.getByRole("region", { name: "应用服务" }).getByRole("link", { name: /支付.*till/ }).click();
+    await sheet.getByRole("region", { name: "应用服务" }).getByRole("link", { name: "支付" }).click();
     await sheet.waitFor({ state: "hidden" });
     await page.getByRole("navigation", { name: "支付页面导航" }).getByRole("link", { name: "争议", exact: true }).click();
     await page.getByRole("heading", { name: "争议", level: 1 }).waitFor();
@@ -1122,7 +1132,7 @@ test("Operations: create, extend and end an Atoll lease and read a container sam
   await row.getByRole("button", { name: "结束" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "结束", exact: true }).click();
   await row.getByText("已结束", { exact: true }).waitFor();
-  await page.getByRole("navigation").getByRole("link", { name: /容器.*isle/ }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "容器", exact: true }).click();
   await page.getByRole("heading", { name: "资源使用率" }).waitFor();
   assert.equal(await page.getByRole("meter").count(), 2);
   assert.deepEqual(problems, []);
@@ -1132,12 +1142,12 @@ test("Operations: follow the scheduler and inspect a Tug dependency", async (t) 
   const { page, close, problems } = await open("crew", looks[1]);
   t.after(close);
   await page.getByRole("heading", { name: "执行器会话" }).waitFor();
-  await page.getByLabel("搜索执行器或命令 ID").fill("worker-east");
+  await page.getByLabel("搜索执行器或命令标识").fill("worker-east");
   await page.getByText("worker-west", { exact: true }).waitFor({ state: "hidden" });
-  await page.getByRole("navigation").getByRole("link", { name: /流程.*tide/ }).click();
-  await page.getByLabel("搜索流程 ID、类型或事件").fill("ack");
+  await page.getByRole("navigation").getByRole("link", { name: "流程", exact: true }).click();
+  await page.getByLabel("搜索流程标识、类型或事件").fill("ack");
   await page.getByText(/crew:fleet.agent.*ack/).waitFor();
-  await page.getByRole("navigation").getByRole("link", { name: /服务状态.*tug/ }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "服务状态", exact: true }).click();
   await page.locator("summary").filter({ hasText: "ward" }).click();
   await page.getByText("atoll, bell, quay").waitFor();
   assert.deepEqual(problems, []);
@@ -1152,13 +1162,13 @@ test("Fleet opens in deck with the shared session", async (t) => {
   await summary.getByRole("link").click();
   await page.getByRole("heading", { name: "运行概览", level: 1 }).waitFor();
   await page.getByText("worker-east", { exact: true }).first().waitFor();
-  await page.getByRole("link", { name: "Agent", exact: true }).click();
+  await page.getByRole("link", { name: "智能体", exact: true }).click();
   await page.getByRole("main").getByRole("link", { name: /代码审阅/ }).click();
   await page.getByRole("link", { name: "资源采样", exact: true }).click();
-  await page.getByRole("region", { name: "Atoll 工作容器" }).getByText("采样正常").waitFor();
-  await page.getByRole("link", { name: "返回 Agent 目录", exact: true }).click();
+  await page.getByRole("region", { name: "沙箱工作容器" }).getByText("采样正常").waitFor();
+  await page.getByRole("link", { name: "返回智能体目录", exact: true }).click();
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
-  await click("新建 Agent");
+  await click("新建智能体");
   assert.equal(await page.locator("input[name=workspace]").inputValue(), "/work");
   await page.locator("input[name=name]").fill("预览助手");
   await click("保存");
@@ -1193,6 +1203,19 @@ test("Berth opens from the Deck home and installs a personal plugin", async (t) 
   assert.deepEqual(problems, []);
 });
 
+test("Chinese service breadcrumbs use localized names", async () => {
+  for (const [address, label] of [["beacon/sources", "增长与运营"], ["berth/approvals", "插件"], ["parley", "应用服务"]]) {
+    const { page, close } = await open(address, { locale: "zh-CN" }, "", shop);
+    try {
+      const crumbs = page.locator('[data-slot="breadcrumb"]');
+      await crumbs.getByText(label, { exact: true }).waitFor();
+      assert.doesNotMatch(await crumbs.innerText(), /\b(Beacon|Berth|Parley)\b/i);
+    } finally {
+      await close();
+    }
+  }
+});
+
 test("Berth keeps cancelled calls in history without decision controls", async (t) => {
   const { page, close, problems } = await open("berth/approvals", { locale: "zh-CN" });
   t.after(close);
@@ -1219,8 +1242,8 @@ test("Fleet uses Berth's separate Ward session for plugin access", async (t) => 
   t.after(close);
   const toggle = page.getByRole("button", { name: "插件与工具" });
   await toggle.click();
-  await page.getByText("请先进入 Berth 登录。").waitFor();
-  await page.getByRole("link", { name: "进入 Berth" }).click();
+  await page.getByText("请先登录插件服务。").waitFor();
+  await page.getByRole("link", { name: "进入插件服务" }).click();
   await page.getByRole("heading", { name: "Notebook" }).waitFor();
   await page.goto(`${base}/#/fleet/agents?agent=review`);
   await toggle.click();

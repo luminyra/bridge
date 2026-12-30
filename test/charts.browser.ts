@@ -11,7 +11,7 @@ test("the status chart respects scope and links to the responding service", asyn
     });
   }, "zh-CN");
   const main = page.getByRole("main"), chart = main.getByRole("region", {name: "服务状态分布"});
-  const gateway = chart.getByRole("link", {name: /长连接网关.*pier.*无待办或告警/});
+  const gateway = chart.getByRole("link", {name: "长连接网关 · 无待办或告警", exact: true});
   await gateway.waitFor();
   assert.equal(await chart.getByRole("link").count(), 2);
   await main.getByRole("combobox", {name: "范围"}).click();

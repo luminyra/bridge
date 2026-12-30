@@ -221,10 +221,13 @@
     "403": "You may not do this. Only administrators and approvers of the organization may.",
     "404": "It is not here, or belongs to another organization.",
     "409": "It has changed meanwhile. Look at it again.",
+    "422": "Check the request and try again.",
     "429": "Too many requests. Wait a moment and try again.",
     "500": "coffer failed. Try again later.",
     "502": "coffer cannot be reached. Try again later.",
     "503": "coffer or ward is not available at the moment. Try again later.",
+    "cannotSwitch": "This session cannot switch organizations.",
+    "organizations": "Could not load the organizations. Try again later.",
     "other": "coffer answered with status {{status}}. Try again later.",
     "unreachable": "coffer cannot be reached. Check the connection and try again."
   },

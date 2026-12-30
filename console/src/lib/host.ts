@@ -31,6 +31,8 @@ export interface Host {
   // such as /till.
   history: RouterHistory;
   base: string;
+  // Localized service name for display inside the embedded console.
+  serviceLabel?: string;
   // app is the app picked in the host, empty for every app.
   app: string;
   pickApp: (app: string) => void;

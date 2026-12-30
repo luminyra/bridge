@@ -5,6 +5,7 @@ import { Outlet } from "@tanstack/react-router";
 import { lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { showServiceCode } from "@/lib/text";
 import { AppSwitcher } from "@/components/layout/app-switcher";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppsProvider } from "@/context/apps";
@@ -22,7 +23,8 @@ const CommandMenu = lazy(() => import("@/components/layout/command-menu"));
 // Layout is the signed-in console: the rail of services and the pages of the
 // one that is open, the top bar, and the page.
 export function Layout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const showCode = showServiceCode(i18n);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const pathname = usePagePath();
   const services = useServices();
@@ -36,7 +38,7 @@ export function Layout() {
         <PanelContext value={panel}>
           <Shell width="15.5rem" page={serviceOf(pathname) ?? pathname} sidebar={<AppSidebar />} scope={service?.of !== "platform" && <AppSwitcher />} menu={CommandMenu} user={<NavUser />}>
             {current && <div className="deck-section-nav mb-5 min-w-0">
-              <div className="mb-2 flex items-baseline gap-2.5"><span className="text-2xl font-semibold tracking-tight">{t(`services.${current.name}.name`)}</span><code className="text-sm text-muted-foreground">{current.name}</code></div>
+              <div className="mb-2 flex items-baseline gap-2.5"><span className="text-2xl font-semibold tracking-tight">{t(`services.${current.name}.name`)}</span>{showCode && <code className="text-sm text-muted-foreground">{current.name}</code>}</div>
               <nav aria-label={t("nav.servicePages", { name: t(`services.${current.name}.name`) })} ref={setPanel} className="min-w-0 empty:hidden" />
             </div>}
             <Outlet />

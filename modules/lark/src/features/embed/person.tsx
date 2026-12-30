@@ -1,5 +1,5 @@
 import { DataTable } from "@luminyra/console/data-table/data-table";
-import type { Person as Of } from "@luminyra/console/embed";
+import { type Person as Of, Unserved } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Facts } from "@luminyra/console/facts";
 import { moreLink } from "@luminyra/console/overview";
@@ -23,7 +23,7 @@ export function Person({ app, user }: Of) {
   const q = useQuery({ ...userQuery(app, user), enabled: served });
   const groups = useQuery({ ...latestUserGroupsQuery(app, user), enabled: served });
   const cols = useGroupColumns(app);
-  if (!served) return <p className="text-sm text-muted-foreground">{t("embed.unserved", { name: "lark" })}</p>;
+  if (!served) return <Unserved />;
   const u = q.data;
   const all = <Link to="/apps/$app/users/$user" params={{ app, user }} className={moreLink}>{t("users.all")}</Link>;
   return (

@@ -1,6 +1,6 @@
 import { StatusPill } from "@luminyra/console/cells";
 import { DataTable } from "@luminyra/console/data-table/data-table";
-import type { Person as Of } from "@luminyra/console/embed";
+import { type Person as Of, Unserved } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Facts } from "@luminyra/console/facts";
 import { columns } from "@luminyra/console/lib/table";
@@ -24,8 +24,7 @@ import { searchRecipient } from "@/lib/recipient";
 // in a unified console: what it sent them last and what they chose. It shows
 // no address: those of a notification are on its own page, masked for viewers.
 export function Person({ app, user }: Of) {
-  const { t } = useTranslation();
-  if (!useApp(app)) return <p className="text-sm text-muted-foreground">{t("embed.unserved", { name: "bell" })}</p>;
+  if (!useApp(app)) return <Unserved />;
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Latest app={app} user={user} />

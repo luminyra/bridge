@@ -1,4 +1,4 @@
-import type { Person as Of } from "@luminyra/console/embed";
+import { type Person as Of, Unserved } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Facts } from "@luminyra/console/facts";
 import { moreLink } from "@luminyra/console/overview";
@@ -20,10 +20,9 @@ import { accessQuery, latestUserEventsQuery, ownedMachinesQuery, useApp, userQue
 // organizations and machines that are theirs. What changes the account is on
 // its own page here, which this leads to.
 export function Person({ app, user }: Of) {
-  const { t } = useTranslation();
   const known = useApp(app);
   const { error } = useQuery(userQuery(app, user));
-  if (!known) return <p className="text-sm text-muted-foreground">{t("embed.unserved", { name: "ward" })}</p>;
+  if (!known) return <Unserved />;
   if (error) return <ErrorAlert error={error} />;
   return (
     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-3">

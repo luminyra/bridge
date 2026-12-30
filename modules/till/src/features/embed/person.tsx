@@ -1,5 +1,5 @@
 import { DataTable } from "@luminyra/console/data-table/data-table";
-import type { Person as Of } from "@luminyra/console/embed";
+import { type Person as Of, Unserved } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Facts } from "@luminyra/console/facts";
 import { columns } from "@luminyra/console/lib/table";
@@ -25,9 +25,8 @@ import { creditCustomerQuery, latestPaymentsQuery, latestSubscriptionsQuery } fr
 // user in a unified console: their newest payments, their credit and their
 // subscriptions, each leading to the whole of it here.
 export function Person({ app, user }: Of) {
-  const { t } = useTranslation();
   const { me } = useSession();
-  if (!me.apps.includes(app)) return <p className="text-sm text-muted-foreground">{t("embed.unserved", { name: "till" })}</p>;
+  if (!me.apps.includes(app)) return <Unserved />;
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Payments app={app} user={user} />

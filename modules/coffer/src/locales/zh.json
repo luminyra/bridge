@@ -62,13 +62,17 @@
       "allKnown": "每次调用都有结果",
       "credentials": "可用凭据",
       "grants": "有效授权",
-      "attended": "写入都要审批"
+      "attended": "写入都要审批",
+      "noneExpires_one": "{{count}} 天内没有到期的",
+      "renew_one": "{{count}} 份需要更换密钥",
+      "unattended_one": "{{count}} 个写入不经审批"
     },
     "todo": "待处理",
     "queue": "等待决定",
     "queueHint": "打开后可以看到将要发送的全部内容。",
     "check": "去核对",
-    "renew": "去更换"
+    "renew": "去更换",
+    "hidden_one": "这次调用里有 {{count}} 个不可见字符"
   },
   "audit": {
     "action": "做了什么",
@@ -96,13 +100,13 @@
       "result_delete": "删除调用结果"
     },
     "actor": "操作人",
-    "actorId": "操作人 ID",
+    "actorId": "操作人标识",
     "description": "谁在什么时候做了什么。这里的记录不能修改。",
     "empty": "还没有任何记录。",
     "kinds": {
       "agent": "机器",
       "service": "服务",
-      "system": "coffer 自身",
+      "system": "凭据服务自身",
       "user": "用户"
     },
     "noAction": "没有这项操作",
@@ -115,12 +119,12 @@
       "unknown": "结果不明"
     },
     "pendingOrUnknown": "进行中或结果不明",
-    "resourceId": "对象 ID"
+    "resourceId": "对象标识"
   },
   "common": {
     "details": "详情",
     "expires": "到期",
-    "id": "ID",
+    "id": "标识",
     "notHere": "这里没有这条内容。它可能属于别的组织，可在侧栏切换组织后再看。",
     "reason": "原因",
     "state": "状态",
@@ -136,9 +140,9 @@
     "activateTitle": "启用版本 {{version}}？",
     "activateVersion": "启用版本 {{version}}",
     "activated": "已启用",
-    "description": "coffer 代机器使用的密钥。密钥只能填写，不能查看。",
+    "description": "凭据服务代机器使用的密钥。密钥只能填写，不能查看。",
     "destroy": "销毁",
-    "destroyHint": "coffer 会清除这份密钥，无法恢复。它在服务方仍然有效，需要到那里吊销。",
+    "destroyHint": "凭据服务会清除这份密钥，无法恢复。它在服务方仍然有效，需要到那里吊销。",
     "destroyTitle": "销毁版本 {{version}}？",
     "destroyVersion": "销毁版本 {{version}}",
     "destroyed": "已销毁",
@@ -150,7 +154,7 @@
     "empty": "还没有凭据。先登记一份，再授权使用。",
     "expiredHint": "使用中的密钥已过期，机器无法使用这份凭据，请轮换。",
     "expires": "到期日",
-    "expiresHint": "密钥能用的最后一天，没有就不填。过期后 coffer 不再使用它。",
+    "expiresHint": "密钥能用的最后一天，没有就不填。过期后凭据服务不再使用它。",
     "expiresPast": "这一天已经过去。",
     "lastUsed": "最近使用",
     "nameHint": "机器会看到这个名称。用小写字母、数字和连字符。",
@@ -206,20 +210,26 @@
     "of": "凭据归属：{{name}}",
     "oldest": "最早的一条发起于",
     "see": "查看",
-    "unknown_other": "{{shown}} 次调用结果不明"
+    "unknown_other": "{{shown}} 次调用结果不明",
+    "failed_one": "{{count}} 天内失败",
+    "failures_one": "最近有 {{shown}} 次调用失败",
+    "unknown_one": "{{shown}} 次调用结果不明"
   },
   "errors": {
-    "400": "coffer 没有接受这次请求。",
+    "400": "凭据服务没有接受这次请求。",
     "401": "登录已失效，请重新登录。",
     "403": "你没有权限这样做，只有该组织的管理员或审批人可以。",
     "404": "没有这条内容，或它属于别的组织。",
     "409": "内容已有变化，请重新查看。",
+    "422": "请求参数有误，请检查后重试。",
     "429": "请求太频繁，请稍等再试。",
-    "500": "coffer 出错了，请稍后再试。",
-    "502": "暂时连不上 coffer，请稍后再试。",
-    "503": "coffer 或 ward 暂时不可用，请稍后再试。",
-    "other": "coffer 返回了状态 {{status}}，请稍后再试。",
-    "unreachable": "连不上 coffer，请检查网络后重试。"
+    "500": "凭据服务出错了，请稍后再试。",
+    "502": "暂时连不上凭据服务，请稍后再试。",
+    "503": "凭据服务或身份服务暂时不可用，请稍后再试。",
+    "cannotSwitch": "当前会话无法切换组织。",
+    "organizations": "无法读取组织列表，请稍后重试。",
+    "other": "凭据服务返回了状态 {{status}}，请稍后再试。",
+    "unreachable": "连不上凭据服务，请检查网络后重试。"
   },
   "filters": {
     "from": "从",
@@ -228,7 +238,7 @@
   "finder": {
     "invocation": "打开这次调用",
     "pages": "页面",
-    "what": "页面、凭据或调用 ID…"
+    "what": "页面、凭据或调用标识…"
   },
   "grants": {
     "approval": "审批",
@@ -246,7 +256,7 @@
     "noCredential": "没有可用的凭据，请先登记。",
     "none": "不需要",
     "pickAction": "选择操作",
-    "searchChoices": "搜索已加载凭据的名称或 ID",
+    "searchChoices": "搜索已加载凭据的名称或标识",
     "loadChoices": "加载更多凭据",
     "retryChoices": "重试读取凭据",
     "noLoadedMatch": "当前已加载的凭据没有匹配项，可继续加载。",
@@ -257,8 +267,8 @@
     "revokeTitle": "撤销这项授权？",
     "revoked": "已撤销",
     "scope": "范围",
-    "scopeHint": "填 owner/name 或数字 ID，每个后面按回车。coffer 只记住 ID。",
-    "scopeInvalid": "填 1 到 {{max}} 个 owner/name 或数字 ID。",
+    "scopeHint": "填 owner/name 或数字标识，每个后面按回车。凭据服务只记住标识。",
+    "scopeInvalid": "填 1 到 {{max}} 个 owner/name 或数字标识。",
     "states": {
       "ended": "已失效",
       "expired": "已到期",
@@ -266,8 +276,8 @@
       "revoked": "已撤销"
     },
     "subject": "机器",
-    "subjectHint": "机器在 ward 里的 ID，或带智能体角色的用户 ID。",
-    "subjectInvalid": "请填写 ID，不含空格。",
+    "subjectHint": "机器在身份服务里的标识，或带智能体角色的用户标识。",
+    "subjectInvalid": "请填写标识，不含空格。",
     "unattended": "机器写的内容在发送前没有人看。内容会以凭据所有者的名义发出，仓库里的机器人或工作流因此执行的部署、合并等操作也会发生。",
     "unattendedTitle": "写入不经审批",
     "until": "最后一天",
@@ -282,14 +292,14 @@
     "description": "授权允许的每次调用及其结果。",
     "empty": "还没有机器发起调用。",
     "finished": "完成时间",
-    "grant": "授权 ID",
+    "grant": "授权标识",
     "machine": "机器",
-    "machineId": "机器 ID",
+    "machineId": "机器标识",
     "noParams": "没有参数。",
     "one": "调用",
     "removed": "内容已清理",
-    "removedHint": "coffer 已不再保留这次调用的内容。",
-    "request": "请求 ID",
+    "removedHint": "凭据服务已不再保留这次调用的内容。",
+    "request": "请求标识",
     "reviewed": "已核对",
     "started": "发送时间",
     "states": {
@@ -304,14 +314,14 @@
     "status": "HTTP 状态",
     "toReview": "待核对",
     "unknown": "不知道是否已经发出",
-    "unknownHint": "coffer 不会重发。请到服务方查看是否已有这条内容，再记录结果。",
-    "upstream": "服务方请求 ID",
+    "unknownHint": "凭据服务不会重发。请到服务方查看是否已有这条内容，再记录结果。",
+    "upstream": "服务方请求标识",
     "version": "版本 {{version}}",
     "who": "谁要做什么"
   },
   "login": {
-    "refused": "ward 不再接受这次登录，请重新登录。",
-    "title": "登录 coffer",
+    "refused": "身份服务不再接受这次登录，请重新登录。",
+    "title": "登录凭据服务",
     "unconfigured": "控制台缺少 config.json，或其中没有 issuer、client_id 和 server。写法见 README。"
   },
   "nav": {
@@ -327,10 +337,11 @@
     "switchOrganization": "当前：{{name}}。切换组织",
     "tagline": "凭据代管",
     "waitingMore": "至少 {{count}} 条等待决定",
-    "waiting_other": "{{count}} 条等待决定"
+    "waiting_other": "{{count}} 条等待决定",
+    "waiting_one": "{{count}} 条等待决定"
   },
   "noAccess": {
-    "description": "只有管理员或审批人能管理凭据。请让 ward 的管理员给你相应角色。",
+    "description": "只有管理员或审批人能管理凭据。请让身份服务的管理员给你相应角色。",
     "goTo": "切换到 {{name}}",
     "inOrganization": "你不是 {{name}} 的管理员或审批人。",
     "signOut": "退出登录",
@@ -364,13 +375,13 @@
     "new": "新调用",
     "no_grant": "没有授权",
     "no_longer_in_force": "授权已失效",
-    "no_longer_vouched_for": "ward 不再认可该机器或授权人",
+    "no_longer_vouched_for": "身份服务不再认可该机器或授权人",
     "not_a_manager": "不是管理员或审批人",
     "not_an_agent": "不是机器或智能体",
     "not_found": "找不到，或凭据看不到",
     "observed": "在服务方查到",
     "out_of_scope": "超出授权范围",
-    "principal_deleted": "已在 ward 中删除",
+    "principal_deleted": "已在身份服务中删除",
     "provider_error": "服务方出错",
     "rate_limited": "达到服务方的频率上限",
     "redirected": "服务方返回了跳转",
@@ -384,7 +395,7 @@
   "review": {
     "done": "已记录",
     "evidence": "依据",
-    "evidenceHint": "便于日后查找的编号，例如事件编号或评论 ID。",
+    "evidenceHint": "便于日后查找的编号，例如事件编号或评论标识。",
     "evidenceInvalid": "1 到 100 个字母、数字、连字符或下划线。",
     "finding": "结论",
     "findings": {
@@ -404,6 +415,9 @@
     "characters_other": "{{count}} 个字符",
     "hiddenCharacter": "看不见，或可能盖住别的文字的字符",
     "hidden_other": "{{count}} 个不可见字符",
-    "lines_other": "{{count}} 行"
+    "lines_other": "{{count}} 行",
+    "characters_one": "{{count}} 个字符",
+    "hidden_one": "{{count}} 个不可见字符",
+    "lines_one": "{{count}} 行"
   }
 }

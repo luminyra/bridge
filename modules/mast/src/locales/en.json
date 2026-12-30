@@ -415,6 +415,7 @@
     }
   },
   "instances": {
+    "sdkVersion": "SDK {{version}}",
     "description": "The backends that sync flags through the SDK, and the release each has taken. One that has not reported for a while is no longer listed.",
     "instance": "Instance",
     "service": "Service",

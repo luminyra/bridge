@@ -18,11 +18,12 @@ test("Fleet opens on an instance summary; alerts identify a real worker or a sea
   }, "zh-CN");
   const main = page.getByRole("main");
   await main.getByRole("heading", {level: 1, name: "运行概览"}).waitFor();
+  assert.match(await page.title(), /运行概览 · 智能体工作台/);
   const queue = main.getByRole("region", {name: "需要处理"});
   const worker = queue.getByRole("link", {name: "查看节点"});
   await worker.waitFor();
   assert.equal(await worker.getAttribute("href"), "#/fleet/nodes?node=worker-west");
-  const failed = queue.getByRole("link", {name: "查找 Agent"});
+  const failed = queue.getByRole("link", {name: "查找智能体"});
   assert.equal(await failed.count(), 2);
   const match = new URLSearchParams((await failed.first().getAttribute("href"))!.split("?")[1]);
   assert.deepEqual([match.get("q"), match.get("status")], ["审核 / A", "failed"]);
@@ -30,7 +31,7 @@ test("Fleet opens on an instance summary; alerts identify a real worker or a sea
   const kpi = main.getByText("在线节点空闲名额", {exact:true});
   await kpi.waitFor();
   assert.match(await kpi.locator("../..").innerText(), /3/);
-  await main.getByRole("list", {name: "Agent 运行分布"}).waitFor();
+  await main.getByRole("list", {name: "智能体运行分布"}).waitFor();
   await main.getByRole("region", {name: "资源汇总"}).getByText("进程树 CPU", {exact: true}).waitFor();
   assert.ok(calls.some(u => u.pathname === "/api/fleet/api/agents" && u.searchParams.get("limit") === "1"));
   assert.ok(!calls.some(u => u.pathname.includes("/agents/") || ["crew", "tide", "atoll", "isle"].some(s => u.pathname.startsWith("/api/" + s + "/"))));

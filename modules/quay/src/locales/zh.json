@@ -48,7 +48,7 @@
     },
     "signOut": "退出登录",
     "breadcrumb": "面包屑导航",
-    "viaWard": "{{role}}，通过 ward 登录",
+    "viaWard": "{{role}}，通过身份服务登录",
     "viaKey": "{{role}}，通过密钥登录"
   },
   "finder": {
@@ -62,19 +62,19 @@
     "description": "这个地址没有页面。"
   },
   "login": {
-    "title": "登录 quay",
-    "wardHint": "用 ward 账号登录。你能做什么取决于你在 ward 中的角色，也就是 quay 配置的角色，例如 quay.viewer。",
+    "title": "登录网关",
+    "wardHint": "用身份服务账号登录。你能做什么取决于你在身份服务中的角色，也就是网关配置的角色，例如 quay.viewer。",
     "keyHint": "使用控制平面密钥登录。密钥的角色决定了你能做什么。",
-    "withWard": "用 ward 登录",
+    "withWard": "用身份服务登录",
     "or": "或",
     "useKey": "使用控制平面密钥",
     "key": "控制平面密钥",
-    "keyNote": "以 qcp_ 开头，由运维人员用 quay apikey -role 生成。",
+    "keyNote": "以 qcp_ 开头，由运维人员用网关 apikey -role 生成。",
     "withKey": "用密钥登录",
     "remember": "在此设备上记住密钥",
     "rejected": "控制平面没有接受这个凭据，它可能有误或已过期。",
-    "callbackFailed": "在 ward 登录失败：{{reason}}",
-    "leaving": "正在前往 ward"
+    "callbackFailed": "在身份服务登录失败：{{reason}}",
+    "leaving": "正在前往身份服务"
   },
   "errors": {
     "INVALID_BODY": "控制平面读不懂这个请求。",
@@ -83,8 +83,8 @@
     "VERSION_REQUIRED": "请求没有说明针对哪个版本。请刷新页面后重试。",
     "MESSAGE_REQUIRED": "请说明这个修订版本改了什么。",
     "UNAUTHENTICATED": "控制平面没有接受这个凭据，它可能有误或已过期。",
-    "NO_ROLE": "你的 ward 账号没有 quay 配置的任何角色，例如 quay.viewer、quay.editor 或 quay.publisher。",
-    "ROLE_REQUIRED": "这个操作需要{{required}}角色，即 ward 中 quay 为此配置的角色，例如 {{example}}。",
+    "NO_ROLE": "你的身份服务账号没有网关配置的任何角色，例如 quay.viewer、quay.editor 或 quay.publisher。",
+    "ROLE_REQUIRED": "这个操作需要{{required}}角色，请在身份服务中为此账号分配对应的网关角色，例如 {{example}}。",
     "ENDPOINT_NOT_FOUND": "控制平面不认识这个请求，它和控制台的版本可能不一致。",
     "UNKNOWN_KIND": "控制平面没有这种资源。",
     "RESOURCE_NOT_FOUND": "草稿中没有{{kind}} {{name}}。",
@@ -99,17 +99,18 @@
     "UNPUBLISHED_CHANGES": "草稿中有未发布的改动，请先发布或丢弃。",
     "BODY_TOO_LARGE": "请求太大，控制平面最多接受 {{limit}} 字节。",
     "CONFIGURATION_REJECTED": "网关不会接受这份配置。",
-    "KEYS_UNAVAILABLE": "控制平面暂时连不上 ward，无法确认你的身份。请稍后重试。",
+    "KEYS_UNAVAILABLE": "控制平面暂时连不上身份服务，无法确认你的身份。请稍后重试。",
     "INTERNAL": "控制平面出错了，原因在它的日志里。",
     "UNREACHABLE": "连不上服务器。请检查网络，并确认控制平面正在运行，然后重试。"
   },
   "noRole": {
     "title": "无权访问此控制平面",
-    "description": "你已登录 ward，但你的账号没有 quay 配置的任何角色，例如 quay.viewer、quay.editor 或 quay.publisher。请管理员为你分配一个角色后重新登录。",
-    "signOut": "退出 ward"
+    "description": "你已登录身份服务，但你的账号没有网关配置的任何角色，例如 quay.viewer、quay.editor 或 quay.publisher。请管理员为你分配一个角色后重新登录。",
+    "signOut": "退出身份服务"
   },
   "problems": {
-    "title_other": "{{count}} 个问题"
+    "title_other": "{{count}} 个问题",
+    "title_one": "{{count}} 个问题"
   },
   "diff": {
     "none": "没有差异。",
@@ -120,7 +121,7 @@
     "name": "使用小写字母、数字、'.'、'_' 和 '-'，以字母或数字开头和结尾。",
     "nameNote": "在同类资源中唯一，创建后不能修改。",
     "duration": "请填写时长，例如 500ms、5s、1m30s 或 2h。",
-    "durationNote": "时长写作 500ms、5s、1m30s 或 2h；留空则使用 quay 的默认值。",
+    "durationNote": "时长写作 500ms、5s、1m30s 或 2h；留空则使用网关的默认值。",
     "number": "请填写不小于 0 的数字。",
     "reference": "请填写 ${HMAC_SECRET} 这样的引用，而不是密钥本身。",
     "slash": "以 / 开头。",
@@ -153,7 +154,10 @@
     "late": {
       "failing_other": "{{count}} 个网关拒绝了生效版本",
       "behind_other": "{{count}} 个网关还没有更新",
-      "offline_other": "{{count}} 个网关离线"
+      "offline_other": "{{count}} 个网关离线",
+      "behind_one": "{{count}} 个网关还没有更新",
+      "failing_one": "{{count}} 个网关拒绝了生效版本",
+      "offline_one": "{{count}} 个网关离线"
     },
     "lateHint": {
       "failing": "它们仍在使用之前的版本，原因见网关页面。",
@@ -174,7 +178,9 @@
     "where": "域名去向",
     "whereNote": "粘贴一个网址，就能看到它由哪条路由接收。",
     "allRoutes": "全部路由",
-    "lateNames": "{{names}}。"
+    "lateNames": "{{names}}。",
+    "draftChanges_one": "草稿有 {{count}} 处未发布的更改",
+    "draftSome_one": "{{count}} 处未发布的更改"
   },
   "resources": {
     "change": "草稿中",
@@ -195,7 +201,7 @@
     "reload": "重新加载",
     "rejected": "控制平面拒绝了这个资源",
     "draftProblems": "草稿中阻止发布的问题",
-    "readOnly": "你可以查看配置；编辑需要 quay 为此配置的角色，例如 quay.editor。",
+    "readOnly": "你可以查看配置；编辑需要网关为此配置的角色，例如 quay.editor。",
     "form": "设置",
     "advanced": "高级（TOML）",
     "inDraft": "在草稿中查看",
@@ -207,7 +213,8 @@
     "idleSome": "草稿里没有路由指向它们",
     "idleNone": "都有路由在用",
     "toPublish": "随草稿发布后生效",
-    "asPublished": "与已发布的一致"
+    "asPublished": "与已发布的一致",
+    "routes_one": "{{count}} 条路由"
   },
   "routes": {
     "description": "哪些请求发往哪个集群，以及途中的各项策略。",
@@ -216,7 +223,7 @@
     "newNote": "路由按路径、主机和方法匹配请求，并把它们发往一个集群。",
     "empty": "还没有路由。",
     "summary": "匹配与目标",
-    "tomlNote": "整个路由，即 quay 配置中的一个 [[routes]] 表，包含所有键：rewrite、retry、transcode、canary 及全部插件。设置页不显示的键会原样保留。",
+    "tomlNote": "整个路由，即网关配置中的一个 [[routes]] 表，包含所有键：rewrite、retry、transcode、canary 及全部插件。设置页不显示的键会原样保留。",
     "match": "匹配",
     "matchNote": "请求的路径、主机和方法都匹配时，路由才匹配。",
     "matchBy": "匹配方式",
@@ -269,15 +276,15 @@
     "noPolicy": "不绑定客户端策略"
   },
   "clusters": {
-    "description": "路由所发往的上游服务，以及 quay 如何连接它们。",
+    "description": "路由所发往的上游服务，以及网关如何连接它们。",
     "add": "添加集群",
     "new": "新建集群",
     "newNote": "集群是一组提供同一服务的端点。",
     "empty": "还没有集群。",
     "summary": "协议与端点",
-    "tomlNote": "整个集群，即 quay 配置中的一个 [[clusters]] 表，还包括异常剔除、重试预算、连接限制和上游 TLS。设置页不显示的键会原样保留。",
+    "tomlNote": "整个集群，即网关配置中的一个 [[clusters]] 表，还包括异常剔除、重试预算、连接限制和上游 TLS。设置页不显示的键会原样保留。",
     "connection": "连接",
-    "connectionNote": "quay 如何与端点通信。",
+    "connectionNote": "网关如何与端点通信。",
     "protocol": "协议",
     "protocols": {
       "http1": "HTTP/1.1，可选启用 TLS。",
@@ -319,29 +326,29 @@
     },
     "hashHeader": "哈希请求头",
     "maxRequests": "最大并发请求数",
-    "maxRequestsNote": "超出时 quay 返回 503。留空表示不限。"
+    "maxRequestsNote": "超出时网关返回 503。留空表示不限。"
   },
   "providers": {
     "description": "网关如何认证调用方。路由会指定由哪些认证方式放行它的调用方。",
     "add": "添加认证方式",
     "new": "新建认证方式",
-    "newNote": "每种认证方式验证一类凭据：令牌、API 密钥、HMAC 签名或客户端证书。",
+    "newNote": "每种认证方式验证一类凭据：令牌、接口密钥、HMAC 签名或客户端证书。",
     "empty": "还没有认证方式。",
     "summary": "类型",
-    "tomlNote": "整个认证方式，即 quay 配置中的一个 [[auth.providers]] 表。密钥必须写成 ${NAME} 引用，由各网关从自身环境变量中读取，或使用 _file 设置。",
+    "tomlNote": "整个认证方式，即网关配置中的一个 [[auth.providers]] 表。密钥必须写成 ${NAME} 引用，由各网关从自身环境变量中读取，或使用 _file 设置。",
     "kind": "类型",
     "kindNote": "每个认证方式只有一种类型。",
     "kindNames": {
       "jwt": "JWT",
-      "ward": "ward",
-      "api_key": "API 密钥",
+      "ward": "身份服务",
+      "api_key": "接口密钥",
       "hmac": "HMAC",
       "mtls": "mTLS"
     },
     "kinds": {
       "jwt": "任意 OpenID 或 JWT 签发方的令牌。",
-      "ward": "你所列出应用的 ward 访问令牌。",
-      "api_key": "seal API 密钥，可列在配置中，或向签发密钥的服务查询。",
+      "ward": "你所列出应用的身份服务访问令牌。",
+      "api_key": "接口密钥，可列在配置中，或向签发密钥的服务查询。",
       "hmac": "用共享密钥签名的请求。",
       "mtls": "客户端证书，按其中的身份识别。需要监听器配置 client_ca_file。"
     },
@@ -353,26 +360,27 @@
     "keys": "签名密钥",
     "jwksURL": "JWKS 地址",
     "oidc": "从签发方自动发现",
-    "wardIssuerNote": "ward 的 issuer 设置。",
+    "wardIssuerNote": "身份服务的 issuer 设置。",
     "apps": "应用",
-    "appsNote": "允许其用户调用的 ward 应用 ID。",
+    "appsNote": "允许其用户调用的身份服务应用标识。",
     "wardJWKSNote": "留空则使用 <issuer>/.well-known/jwks.json。",
     "prefix": "密钥前缀",
     "header": "请求头",
     "bearer": "同时接受 Authorization: Bearer",
     "storeURL": "密钥服务地址",
-    "storeURLNote": "向此服务查询每个密钥的记录，{id} 会替换为密钥 ID。留空则使用 TOML 中列出的密钥。",
+    "storeURLNote": "向此服务查询每个密钥的记录，{id} 会替换为密钥标识。留空则使用 TOML 中列出的密钥。",
     "storeToken": "服务令牌",
     "referenceNote": "指向网关环境变量的 ${NAME} 引用。",
     "cacheTTL": "缓存时长",
     "listedKeys_other": "已列出 {{count}} 个密钥；请在 TOML 中编辑列出的密钥。",
-    "keyID": "密钥 ID",
+    "keyID": "密钥标识",
     "secret": "密钥",
     "subject": "主体",
     "addKey": "添加密钥",
     "hmacNote": "在 TOML 中设置了 secret_file 的密钥，此处密钥留空即可。租户和权限范围在 TOML 中设置。",
     "allow": "允许的身份",
-    "allowNote": "例如 dns:*.internal 或 spiffe://prod/ns/*/sa/orders。"
+    "allowNote": "例如 dns:*.internal 或 spiffe://prod/ns/*/sa/orders。",
+    "listedKeys_one": "已列出 {{count}} 个密钥；请在 TOML 中编辑列出的密钥。"
   },
   "draft": {
     "description": "发布将带来的变化。",
@@ -428,8 +436,14 @@
       "names": "、",
       "more_other": "{{names}} 等另外 {{count}} 个",
       "client_policy": "客户端策略",
-      "site_set": "站点集合"
-    }
+      "site_set": "站点集合",
+      "more_one": "{{names}} 等另外 {{count}} 个"
+    },
+    "changesNote_one": "{{count}} 个资源与生效的修订版本不同。",
+    "discardConfirm_one": "这会把草稿恢复为生效的修订版本，并丢弃 {{count}} 处更改。",
+    "imported_one": "已导入。草稿现在有 {{count}} 处更改。",
+    "problems_one": "{{count}} 个问题阻止发布",
+    "publishNote_one": "把 {{count}} 处更改发布为新的修订版本，内容与你审阅的草稿（{{sha}}）完全一致。网关几秒内即可生效。"
   },
   "revisions": {
     "description": "所有已发布的配置，最新的在前。网关运行的是生效的版本。",
@@ -449,7 +463,7 @@
     "rollback": "回滚",
     "rollbackTitle": "回滚到修订版本 {{number}}",
     "rollbackNote": "把修订版本 {{number}} 重新发布为新的修订版本，并把草稿重置为它。网关几秒内即可生效。",
-    "rollbackMessageNote": "可选；默认为“Roll back to revision {{number}}”。",
+    "rollbackMessageNote": "可选，默认为“回滚到修订版本 {{number}}”。",
     "rollbackPlaceholder": "回滚到修订版本 {{number}}",
     "rolledBack": "已回滚：修订版本 {{number}} 已生效。",
     "dirty": "草稿有未发布的更改。放弃这些更改才能回滚，或先发布它们。",
@@ -457,11 +471,13 @@
     "force": "放弃草稿中的更改",
     "flowNote": "这个版本影响到的请求，发布前后各去哪里。",
     "rollbackTo": "回滚到修订版本 {{number}}",
-    "willChange_other": "相对于生效版本，将有 {{count}} 处变化："
+    "willChange_other": "相对于生效版本，将有 {{count}} 处变化：",
+    "dirtyNote_one": "草稿有未发布的更改。回滚会替换草稿，这些更改将丢失。",
+    "willChange_one": "相对于生效版本，将有 {{count}} 处变化："
   },
   "gateways": {
-    "description": "跟随此控制平面的 quay 网关。生效的是修订版本 {{number}}。",
-    "descriptionNone": "跟随此控制平面的 quay 网关。",
+    "description": "跟随此控制平面的网关网关。生效的是修订版本 {{number}}。",
+    "descriptionNone": "跟随此控制平面的网关网关。",
     "empty": "还没有网关来获取配置。",
     "state": "状态",
     "states": {
@@ -472,7 +488,7 @@
     },
     "revision": "运行版本",
     "rejected": "拒绝了 #{{number}}",
-    "version": "quay 版本",
+    "version": "网关版本",
     "seen": "最近联系",
     "started": "启动于",
     "error": "错误",
@@ -569,7 +585,10 @@
     "newHere": "在此域名下新建路由",
     "newTo": "新建指向它的路由",
     "newAt": "为它新建路由",
-    "other": "{{methods}} 请求由 {{name}} 接收。"
+    "other": "{{methods}} 请求由 {{name}} 接收。",
+    "clusterLine_one": "{{protocol}}，{{count}} 条路由",
+    "hostNote_one": "有 {{count}} 条路由接收发往这个域名的请求。",
+    "routes_one": "{{count}} 条路由"
   },
   "client_policies": {
     "description": "路由按平台检查客户端版本。",
