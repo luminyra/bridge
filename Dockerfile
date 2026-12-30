@@ -14,7 +14,7 @@ RUN pnpm build && node --input-type=module -e 'import {names} from "./src/places
 FROM nginx:1.29-alpine
 COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY deploy/proxy.conf /etc/nginx/deck-proxy.conf
-COPY deploy/berth.routes deploy/parley.routes deploy/pier.routes /etc/nginx/
+COPY deploy/*.routes /etc/nginx/
 COPY deploy/operator-config.js deploy/read-config.js /etc/nginx/deck/
 COPY --from=build /tmp/deck-service-names.json /etc/nginx/deck/names.json
 COPY deploy/services.envsh /docker-entrypoint.d/10-deck-services.envsh
