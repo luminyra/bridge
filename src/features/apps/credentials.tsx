@@ -1,6 +1,7 @@
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import type { Module } from "@luminyra/console/embed";
 import { moreLink } from "@luminyra/console/overview";
+import { Button } from "@luminyra/console/ui/button";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -72,7 +73,7 @@ export function RepairCredential({ service, app }: { service: Kept; app: string 
         if (!next) key.current = "";
         setOpen(next);
       }}
-      trigger={<button type="button" className={moreLink}>{t("apps.credentials.repair")}</button>}
+      trigger={<Button type="button" variant="link" size="sm" className={moreLink}>{t("apps.credentials.repair")}</Button>}
       tone="default"
       title={t("apps.credentials.title", { name: t(`services.${name}.name`) })}
       description={t("apps.credentials.description")}

@@ -1,5 +1,6 @@
 import { StatusPill } from "@luminyra/console/cells";
 import { ErrorAlert } from "@luminyra/console/error-alert";
+import { Disclosure } from "@luminyra/console/ui/disclosure";
 import type { ReactNode } from "react";
 
 // Some services are linked by a deployment administrator. Their setup guide
@@ -16,9 +17,8 @@ export function DeploymentAccess({ title, status, confirmed, description, error,
     {error && <ErrorAlert error={error} />}
     {actions && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">{actions}</div>}
     {enrollment}
-    <details className="border-t pt-3 text-sm">
-      <summary className="cursor-pointer font-medium">{instructionsTitle}</summary>
+    <Disclosure className="border-t pt-3 text-sm" summary={<span className="font-medium">{instructionsTitle}</span>}>
       <ol className="mt-2 list-decimal space-y-1.5 ps-5 text-muted-foreground">{steps.map((step) => <li key={step}>{step}</li>)}</ol>
-    </details>
+    </Disclosure>
   </section>;
 }

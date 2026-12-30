@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>订单运营 · 受控内嵌</title>
+  <style>
+    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18212f;background:#f8fafc}*{box-sizing:border-box}body{margin:0;padding:18px}.panel{background:#fff;border:1px solid #dbe3ed;border-radius:12px;padding:16px;box-shadow:0 1px 2px #0f172a0b}.eyebrow{color:#52647a;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.head h1{font-size:18px;margin:6px 0 0}.head p{color:#64748b;font-size:12px;line-height:1.5;margin:6px 0 0}.mark{background:#087f5b;color:#fff;border-radius:9px;font-size:18px;padding:9px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}.stat{background:#f1f5f9;border-radius:9px;padding:10px}.stat b{display:block;font-size:20px}.stat span{color:#64748b;font-size:11px}.orders{margin-top:14px;border:1px solid #e2e8f0;border-radius:9px;overflow:hidden}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;border-top:1px solid #e2e8f0;font-size:11px}.row:first-child{border-top:0;background:#f8fafc;color:#64748b}.id{font-weight:700}.sub{color:#64748b;margin-top:3px}.status{border-radius:99px;padding:3px 7px;white-space:nowrap;background:#dcfce7;color:#166534}.context{color:#64748b;font-size:10px;margin:12px 0 0;word-break:break-word}
+  </style>
+</head>
+<body>
+  <main class="panel" aria-labelledby="title">
+    <div class="head"><div><div class="eyebrow" id="eyebrow">受控内嵌</div><h1 id="title">订单运营工作台</h1><p id="subtitle">由业务方维护界面，Deck 负责安全边界和应用上下文。</p></div><div class="mark">↗</div></div>
+    <div class="stats"><div class="stat"><b>128</b><span id="stat1">今日订单</span></div><div class="stat"><b>¥ 86,420</b><span id="stat2">今日成交额</span></div></div>
+    <section class="orders" aria-label="订单列表"><div class="row"><span id="col1">订单与客户</span><span id="col2">状态</span></div><div class="row"><div><div class="id">ORD-20261230-1042</div><div class="sub">林晓雨 · 10:42</div></div><span class="status" id="status1">处理中</span></div><div class="row"><div><div class="id">ORD-20261230-1038</div><div class="sub">周明远 · 10:38</div></div><span class="status" id="status2">待支付</span></div><div class="row"><div><div class="id">ORD-20261230-1017</div><div class="sub">陈思远 · 10:17</div></div><span class="status" id="status3">已完成</span></div></section>
+    <p class="context"><span id="contextLabel">已接收 Deck 上下文</span> · <code id="context">正在读取…</code></p>
+  </main>
+  <script>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const encoded = params.get("deck_context");
+      let context = null;
+      try { if (encoded) { const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((encoded.length + 3) % 4)); context = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))); } } catch { context = null; }
+      const english = context?.locale && !context.locale.toLowerCase().startsWith("zh");
+      if (english) {
+        document.documentElement.lang = "en";
+        document.title = "Order operations · controlled embed";
+        const copy = { eyebrow: "CONTROLLED EMBED", title: "Order operations", subtitle: "The business team owns this surface. Deck provides the boundary and app context.", stat1: "Orders today", stat2: "Gross volume today", col1: "Order and customer", col2: "Status", status1: "Processing", status2: "Awaiting payment", status3: "Completed", contextLabel: "Deck context received" };
+        for (const [id, text] of Object.entries(copy)) document.getElementById(id).textContent = text;
+      }
+      document.getElementById("context").textContent = context ? `${context.appId} · ${context.locale} · ${context.contextVersion}` : "未收到上下文";
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "deck.service.ready" }, window.location.origin);
+        window.parent.postMessage({ type: "deck.service.resize", height: document.body.scrollHeight }, window.location.origin);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -31,6 +31,7 @@ const people = createRoute({
 
 const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/", component: lazyRouteComponent(() => import("@/features/home"), "HomePage") }),
+  createRoute({ getParentRoute, path: "/order-ops", component: lazyRouteComponent(() => import("@/features/order-ops"), "OrderOpsPage") }),
   directory,
   apps,
   createRoute({ getParentRoute, path: "/apps/$app", validateSearch: z.object({ setup: z.string().optional().catch(undefined) }), component: lazyRouteComponent(() => import("@/features/apps/app"), "AppPage") }),

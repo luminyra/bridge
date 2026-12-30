@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>订单运营 · 独立后台</title>
+  <style>
+    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18212f;background:#eef2ff}*{box-sizing:border-box}body{margin:0}.top{background:#312e81;color:#fff;padding:18px 22px}.top-inner{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-weight:700}.top small{color:#c7d2fe}.layout{max-width:980px;margin:24px auto;padding:0 18px}.notice{border:1px solid #c7d2fe;background:#fff;border-radius:12px;padding:16px;display:flex;gap:12px;align-items:flex-start}.notice-mark{background:#4f46e5;border-radius:9px;color:#fff;padding:9px}.notice h1{font-size:19px;margin:0 0 5px}.notice p{font-size:13px;line-height:1.55;color:#64748b;margin:0}.bar{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:24px 0 10px}.bar h2{font-size:16px;margin:0}.bar span{font-size:12px;color:#64748b}.table{background:#fff;border:1px solid #dbe3ed;border-radius:12px;overflow:auto}.row{display:grid;grid-template-columns:1.5fr 1fr .8fr .8fr;min-width:620px;padding:13px 16px;border-top:1px solid #e2e8f0;align-items:center;font-size:13px}.row:first-child{border-top:0;background:#f8fafc;color:#64748b;font-size:11px}.row b{font-size:12px}.muted{color:#64748b;font-size:11px;margin-top:3px}.tag{display:inline-block;border-radius:99px;padding:4px 8px;background:#dcfce7;color:#166534;font-size:11px;width:max-content}.tag.wait{background:#fef3c7;color:#92400e}.tag.done{background:#dbeafe;color:#1e40af}.foot{margin-top:16px;color:#64748b;font-size:11px;word-break:break-word}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="top-inner"><div class="brand" id="brand">订单运营后台</div><small id="mode">独立后台 · 独立部署</small></div></header>
+  <main class="layout"><section class="notice"><div class="notice-mark">↗</div><div><h1 id="title">订单运营独立后台</h1><p id="description">这是业务团队自己的运营界面。Deck 只负责打开入口，并通过服务接入协议传递应用上下文。</p></div></section><div class="bar"><h2 id="listTitle">订单列表</h2><span id="scope">应用范围：正在读取…</span></div><section class="table" aria-label="订单列表"><div class="row"><span id="head1">订单</span><span id="head2">客户</span><span id="head3">金额</span><span id="head4">状态</span></div><div class="row"><div><b>ORD-20261230-1042</b><div class="muted">今天 10:42</div></div><span>林晓雨</span><span>¥ 1,280.00</span><span class="tag">处理中</span></div><div class="row"><div><b>ORD-20261230-1038</b><div class="muted">今天 10:38</div></div><span>周明远</span><span>¥ 399.00</span><span class="tag wait">待支付</span></div><div class="row"><div><b>ORD-20261230-1017</b><div class="muted">今天 10:17</div></div><span>陈思远</span><span>¥ 2,680.00</span><span class="tag done">已完成</span></div></section><p class="foot"><span id="footLabel">Deck 上下文</span> · <code id="context">正在读取…</code></p></main>
+  <script>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const encoded = params.get("deck_context");
+      let context = null;
+      try { if (encoded) { const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((encoded.length + 3) % 4)); context = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))); } } catch { context = null; }
+      const english = context?.locale && !context.locale.toLowerCase().startsWith("zh");
+      if (english) {
+        document.documentElement.lang = "en";
+        document.title = "Order operations · independent back office";
+        const copy = { brand: "Order operations", mode: "Independent back office · separately deployed", title: "Independent order operations", description: "This surface belongs to the business team. Deck opens the entry and passes app context through the service integration protocol.", listTitle: "Orders", head1: "Order", head2: "Customer", head3: "Amount", head4: "Status", footLabel: "Deck context" };
+        for (const [id, text] of Object.entries(copy)) document.getElementById(id).textContent = text;
+        document.querySelectorAll(".tag")[0].textContent = "Processing";
+        document.querySelectorAll(".tag")[1].textContent = "Awaiting payment";
+        document.querySelectorAll(".tag")[2].textContent = "Completed";
+      }
+      document.getElementById("scope").textContent = context ? `${english ? "App scope" : "应用范围"}：${context.appId}` : (english ? "No Deck context" : "未收到 Deck 上下文");
+      document.getElementById("context").textContent = context ? `${context.appId} · ${context.locale} · ${context.contextVersion}` : "未收到上下文";
+    })();
+  </script>
+</body>
+</html>

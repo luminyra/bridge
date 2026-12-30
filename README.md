@@ -98,11 +98,82 @@ With both services enabled, open **插件与工具** in a Fleet agent with a con
 Node 24 and pnpm, which `package.json` pins:
 
 ```sh
-pnpm install
+node scripts/prepare-platform-sdks.mjs
+pnpm install --frozen-lockfile
 pnpm look           # deck over made-up data: no service has to run
 ```
 
 <p align="center"><img src="docs/images/work-queue-zh.webp" alt="The Deck workspace with service groups in the sidebar and pending work and alerts in the overview." width="760"></p>
+
+Deck downloads the TypeScript clients from the exact Git commits in
+`scripts/platform-sdks.json` into the ignored `.platform-sdks/` directory.
+Installation checks generated contracts and builds the clients. To update a
+client, change its full commit ID, rerun the preparation script and run
+`pnpm install` to refresh the lockfile before testing.
+
+### Platform SDK coverage
+
+Deck calls Atoll (including Isle statistics), Berth, Coffer, Ward and Weir
+through their TypeScript clients where the client exposes the same operation.
+Console-only routes, delegated access and older-server compatibility checks
+still use the management endpoints.
+
+The pinned Beacon, Bell, Crate, Lark, Mast and Murmur clients expose end-user
+operations. Pier provides a WebSocket client. Till's customer API omits
+operator filters and payment details. Deck checks these packages at install
+time and keeps the corresponding admin HTTP requests separate. When upgrading
+a pin, check the identity, filters and response schema against the console
+before switching a route.
+
+### Service entry contract
+
+Deck uses a versioned service manifest for the service directory and service
+routes. Existing built-in services default to `native`, so their current Deck
+modules, routes and permission checks stay unchanged. A service can declare a
+different entry in `src/services.ts`:
+
+~~~ts
+{
+  serviceId: "orders",
+  displayName: "Orders",
+  category: "business",
+  entry: { mode: "embedded", url: "https://orders.example.com/ops" },
+  requiredPermissions: ["orders.viewer"],
+  supportedAppScope: ["*"],
+  healthCheck: "https://orders.example.com/healthz",
+  auditEventNamespace: "orders",
+  contextProtocolVersion: "v1"
+}
+~~~
+
+The three entry modes have separate boundaries:
+
+- `native` loads a Deck module and must not include an entry URL.
+- `embedded` opens a controlled iframe with a sandbox. Deck accepts resize and
+  load-error messages only from the exact configured origin.
+- `external` opens the service console in a new tab and adds the public app
+  context to the URL.
+
+For `embedded` and `external`, Deck passes this `v1` context:
+
+~~~json
+{
+  "appId": "app_demo",
+  "userId": "user_demo",
+  "locale": "zh-CN",
+  "timezone": "Asia/Singapore",
+  "permissions": [],
+  "traceId": "trace_demo",
+  "contextVersion": "v1"
+}
+~~~
+
+The context is URL-safe encoded and contains no long-lived token. The target
+service still authenticates the operator and checks its own permissions. Deck
+does not automatically execute navigation or audit messages yet, because their
+payload and server-side audit contract are not defined. The manifest schema,
+URL checks, context builder and origin checks live in
+`src/lib/service-manifest.ts`.
 
 ## Configure
 
@@ -304,7 +375,7 @@ The host router in `src/router.tsx` mounts the overview, service directory, apps
 
 Building Deck and running the unified preview require only this checkout. The isolated browser suites use one HTML fixture in `test/fixture` to test redirects, access errors and other module behavior. Their test applications are excluded from the production entry. The Ward sign-in suite also runs the real login handler with fake accounts. For that suite install Go and OpenSSL and put the Ward checkout at `../ward` or set `WARD_SOURCE` to its absolute path.
 
-CI runs each module's browser tests as a separate job. The Deck workflows cover refunds, approval changes and key setup using the unified entry. For local contract checks, keep the checkouts named `deck`, `mast`, `till` and `bell` under the same directory and install Go matching the backend modules. Missing sources or skipped Go tests fail the contract check. CI pins public backend revisions in [the workflow](.github/workflows/ci.yml). Update these pins with any corresponding contract changes.
+CI runs each module's browser tests as a separate job. The Deck workflows cover refunds, approval changes and key setup using the unified entry. For local contract checks, keep the checkouts named `deck`, `mast`, `till` and `bell` under the same directory and install Go matching the backend modules. Missing sources or skipped Go tests fail the contract check. The CI contract checks and the Ward sign-in fixture use the same [pinned revisions](scripts/platform-sdks.json) as their TypeScript clients. Use matching revisions to reproduce those checks locally.
 
 ### Adding a console
 

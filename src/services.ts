@@ -2,6 +2,7 @@ import type { Module } from "@luminyra/console/embed";
 import { RadioTower, Bell, Bot, Boxes, Container, CreditCard, Fingerprint, FolderOpen, GitBranch, KeyRound, type LucideIcon, Megaphone, MessagesSquare, Network, Newspaper, Puzzle, Route, Server, Sparkles, ToggleRight, Video } from "lucide-react";
 
 import { type Name, names, places } from "./places";
+import { type DeckServiceManifest, type ServiceCategory } from "./lib/service-manifest";
 
 export interface Service {
   name: Name;
@@ -9,6 +10,8 @@ export interface Service {
   // of is what its pages are about: the app picked in deck, or the platform.
   of: "app" | "platform";
   load: () => Promise<{ default: Module }>;
+  /** Public entry contract used by the app service directory. */
+  manifest: DeckServiceManifest;
   // may reads the answer to places.who, where being answered is not enough.
   may?: (who: unknown) => boolean;
 }
@@ -23,7 +26,7 @@ function load(name: Name) {
 }
 
 // README.md, "Adding a console", says what else a new one needs.
-const known: Record<Name, Omit<Service, "name">> = {
+const known: Record<Name, Omit<Service, "name" | "manifest"> & { manifest?: DeckServiceManifest }> = {
   fleet: { icon: Bot, of: "platform", load: load("fleet") },
   berth: { icon: Puzzle, of: "platform", load: load("berth") },
   atoll: { icon: Boxes, of: "platform", load: async () => ({ default: (await import("./features/operations/sandbox")).atoll }) },
@@ -48,6 +51,25 @@ const known: Record<Name, Omit<Service, "name">> = {
   coffer: { icon: KeyRound, of: "platform", load: load("coffer"), may: (who) => (who as { manager?: boolean }).manager === true || !!(who as { organization_id?: string }).organization_id },
 };
 
-export const services: Service[] = names.map((name) => ({ name, ...known[name] }));
+function nativeManifest(serviceId: Name, category: ServiceCategory): DeckServiceManifest {
+  return {
+    serviceId,
+    displayName: serviceId,
+    category,
+    entry: { mode: "native", pluginId: serviceId },
+    requiredPermissions: [],
+    supportedAppScope: ["*"],
+    contextProtocolVersion: "v1",
+  };
+}
+
+export const services: Service[] = names.map((name) => {
+  const definition = known[name];
+  return {
+    name,
+    ...definition,
+    manifest: definition.manifest ?? nativeManifest(name, definition.of === "app" ? "business" : "platform"),
+  };
+});
 
 export const whoPath = (name: Name) => places[name].who;

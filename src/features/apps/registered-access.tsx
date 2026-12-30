@@ -1,4 +1,5 @@
 import { moreLink } from "@luminyra/console/overview";
+import { Button } from "@luminyra/console/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -39,7 +40,7 @@ function RegisteredAccess({ service, app }: { service: Service; app: string }) {
     actions={!pending && <>
       {confirmed && <Link to={to as "/"} className={moreLink} onClick={() => pick(app)}>{t(`${prefix}.open`)}</Link>}
       {apart ? <Link to={to as "/"} className={moreLink}>{t("services.signIn")}</Link> :
-        <button type="button" className={moreLink} onClick={() => void client.invalidateQueries({ queryKey, exact: true })}>{t("deploymentApps.check")}</button>}
+        <Button type="button" variant="link" size="sm" className={moreLink} onClick={() => void client.invalidateQueries({ queryKey, exact: true })}>{t("deploymentApps.check")}</Button>}
     </>}
     instructionsTitle={t("deploymentApps.instructions")}
     steps={[t(`${prefix}.register`, { app }), t(`${prefix}.authorize`, { app }), t(`${prefix}.verify`)]}

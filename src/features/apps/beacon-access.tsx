@@ -1,4 +1,5 @@
 import { moreLink } from "@luminyra/console/overview";
+import { Button } from "@luminyra/console/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ export function BeaconAccess({ app }: { app: string }) {
     actions={!pending && <>
       {scope && <Link to={"/beacon" as "/"} onClick={() => pick(app)} className={moreLink}>{t("beaconAccess.open")}</Link>}
       {service?.standing === "apart" ? <Link to={"/beacon" as "/"} className={moreLink}>{t("services.signIn")}</Link>
-        : <button type="button" disabled={access.isFetching} onClick={() => void refresh()} className={moreLink}>{t("beaconAccess.check")}</button>}
+        : <Button type="button" variant="link" size="sm" disabled={access.isFetching} onClick={() => void refresh()} className={moreLink}>{t("beaconAccess.check")}</Button>}
     </>}
     instructionsTitle={t("beaconAccess.instructions")}
     steps={[t("beaconAccess.config", { app }), t("beaconAccess.roles"), t("beaconAccess.secrets")]}

@@ -6,6 +6,7 @@ import { Copyable } from "@luminyra/console/facts";
 import { moreLink } from "@luminyra/console/overview";
 import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
+import { Toggle } from "@luminyra/console/ui/toggle";
 import { When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { Info, Plus } from "lucide-react";
@@ -79,6 +80,10 @@ export function AppPage() {
   const enrolled = services.filter((s) => s.apps?.[id]).length;
   const summary = (Object.keys(tones) as RowState[]).filter((k) => counts.has(k));
   const shown = services.filter((s) => filter === "allServices" || (s.apps && !s.error && (filter === "enrolled" ? !!s.apps[id] : !s.apps[id])));
+  const attention = services.filter((s) => ["missing", "invalid", "unknown", "broken"].includes(status(s))).length;
+  const groups = serviceGroups.map((group) => ({ ...group, services: shown.filter((s) => group.names.some((name) => name === s.name)) })).filter((group) => group.services.length);
+  const groupedNames = new Set(groups.flatMap((group) => group.services.map((s) => s.name)));
+  const otherServices = shown.filter((s) => !groupedNames.has(s.name));
   return (
     <>
       {crumbs}
@@ -105,11 +110,25 @@ export function AppPage() {
         }
       />
       <div className="deck-app-detail">
+        <section className="deck-app-overview deck-surface" aria-labelledby="app-overview-title">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("apps.overview")}</p>
+            <h2 className="mt-1 text-section" id="app-overview-title">{t(attention ? "apps.needsAttention" : "apps.healthy")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("apps.serviceSummary", { enrolled, pending: Math.max(services.length - enrolled, 0), attention })}
+            </p>
+          </div>
+          <div className="deck-app-overview-stat" aria-label={t("apps.coverage")}>
+            <strong>{enrolled}</strong>
+            <span>/ {services.length}</span>
+            <small>{t("apps.enrolled")}</small>
+          </div>
+        </section>
         <div className="deck-columns">
-          <section className="deck-surface" aria-labelledby="setup-title">
+          <section className="deck-surface" aria-label={t("apps.enrollment")}>
             <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
               <h2 className="text-section" id="setup-title">
-                {t("apps.enrollment")}
+                {t("apps.businessServices")}
               </h2>
               {left.length > 0 && (
                 <Button size="sm" onClick={() => setChoosing("all")}>
@@ -123,10 +142,10 @@ export function AppPage() {
             }</p>}
             <div className="deck-tabs" role="group" aria-label={t("apps.enrollment")}>
               {(["allServices", "enrolled", "none"] as const).map((v) => (
-                <button key={v} type="button" aria-pressed={filter === v} onClick={() => setFilter(v)}>
+                <Toggle key={v} size="sm" className="h-auto min-w-0 rounded-none px-0.5" pressed={filter === v} onPressedChange={(pressed) => { if (pressed) setFilter(v); }}>
                   {t(v === "none" ? "apps.standing.none" : `apps.${v}`)}{" "}
                   <span>{v === "allServices" ? services.length : v === "enrolled" ? enrolled : counts.get("none") ?? 0}</span>
-                </button>
+                </Toggle>
               ))}
             </div>
             <div className="deck-app-row deck-column-labels" aria-hidden="true">
@@ -136,11 +155,28 @@ export function AppPage() {
               <div>{t("apps.action")}</div>
             </div>
             {shown.length ? (
-              <ul>
-                {shown.map((s) => (
-                  <Row key={id + "/" + s.name} service={s} app={id} state={status(s)} credential={credentials[s.name]} canRepair={!!ward && !own && s.allowed} open={left.includes(s) ? () => setChoosing(s.name) : undefined} />
+              <div>
+                {groups.map((group) => (
+                  <section key={group.key} aria-labelledby={`service-group-${group.key}`}>
+                    <h3 className="deck-service-group-heading" id={`service-group-${group.key}`}>{t(`apps.groups.${group.key}`)}</h3>
+                    <ul>
+                      {group.services.map((s) => (
+                        <Row key={id + "/" + s.name} service={s} app={id} state={status(s)} credential={credentials[s.name]} canRepair={!!ward && !own && s.allowed} open={left.includes(s) ? () => setChoosing(s.name) : undefined} />
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+                {otherServices.length > 0 && (
+                  <section aria-labelledby="service-group-other">
+                    <h3 className="deck-service-group-heading" id="service-group-other">{t("apps.groups.other")}</h3>
+                    <ul>
+                      {otherServices.map((s) => (
+                        <Row key={id + "/" + s.name} service={s} app={id} state={status(s)} credential={credentials[s.name]} canRepair={!!ward && !own && s.allowed} open={left.includes(s) ? () => setChoosing(s.name) : undefined} />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
             ) : (
               <p role="status" className="p-5 text-sm text-muted-foreground">
                 {t(services.length ? "apps.noMatches" : "apps.noServices")}
@@ -178,12 +214,20 @@ export function AppPage() {
           </aside>
         </div>
       </div>
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <WeirAccess app={id} />
-        <BeaconAccess app={id} />
-        <ParleyAccess app={id} />
-        <BerthAccess app={id} />
-      </div>
+      <section className="mt-5" aria-labelledby="platform-capabilities-title">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <div>
+            <h2 className="text-section" id="platform-capabilities-title">{t("apps.platformCapabilities")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("apps.platformCapabilitiesHint")}</p>
+          </div>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <WeirAccess app={id} />
+          <BeaconAccess app={id} />
+          <ParleyAccess app={id} />
+          <BerthAccess app={id} />
+        </div>
+      </section>
       {choice && (
         <Choose
           services={choice === "all" ? left : left.filter((s) => s.name === choice)}
@@ -204,6 +248,12 @@ type Credential = NonNullable<ReturnType<typeof useCredentials>[Kept["name"]]>;
 type RowState = Credential["state"] | "off" | "broken" | "none" | "unread";
 const tones = { ready: "ok", unused: "info", missing: "warn", invalid: "bad", unknown: "warn", checking: "off", off: "warn", broken: "bad", none: "off", unread: "off" } satisfies Record<RowState, Tone>;
 const bar = { ok: "bg-success", info: "bg-brand-ink", warn: "bg-warning", bad: "bg-destructive", off: "bg-border" };
+const serviceGroups = [
+  { key: "communication", names: ["bell", "lark"] },
+  { key: "commerce", names: ["till"] },
+  { key: "content", names: ["crate", "murmur"] },
+  { key: "product", names: ["mast"] },
+] as const satisfies ReadonlyArray<{ key: string; names: readonly string[] }>;
 function label(state: RowState) {
   if (state === "unread") return "apps.unreadState";
   if (state === "off" || state === "broken" || state === "none") return `apps.standing.${state}` as const;
@@ -217,28 +267,36 @@ function Row({ service: s, app, state, credential, canRepair, open }: {
   const standing = s.apps?.[app];
   const { to, search } = keepers[s.name].settings(app);
   const name = t(`services.${s.name}.name`);
+  const mode = s.manifest?.entry.mode ?? "native";
+  const category = s.manifest?.category ?? (s.of === "app" ? "business" : "platform");
   const retry = s.retry ?? (state === "unknown" ? credential?.retry : undefined);
   const problem = s.error ?? credential?.error;
   return (
     <li className="deck-app-row">
-      <ServiceName service={s} />
+      <div className="min-w-0">
+        <ServiceName service={s} />
+        <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] leading-4 text-muted-foreground" aria-label={t("apps.serviceEntry")}>
+          <span className="rounded border bg-muted/40 px-1.5 py-0.5">{t(`apps.entryMode.${mode}`)}</span>
+          <span className="rounded border bg-muted/40 px-1.5 py-0.5">{t(`apps.category.${category}`)}</span>
+        </div>
+      </div>
       <span className="deck-purpose">{t(`services.${s.name}.about`)}</span>
       <div className="min-w-0">
         {state === "unread" && !s.error ? <Skeleton className="h-5 w-16" /> : <StatusPill tone={tones[state]}>{t(state === "unread" ? "apps.serviceUnread" : label(state))}</StatusPill>}
         {problem && <p className="mt-1 break-words text-xs text-destructive">{problem.message}</p>}
       </div>
       <div className="deck-row-action flex flex-col items-end gap-1">
-        {retry && <button type="button" className={moreLink} onClick={retry} aria-label={t("apps.retryService", { name })}>{t("apps.again")}</button>}
+        {retry && <Button type="button" variant="link" size="sm" className={moreLink} onClick={retry} aria-label={t("apps.retryService", { name })}>{t("apps.again")}</Button>}
         {state === "missing" && canRepair && <RepairCredential service={s} app={app} />}
         {standing ? (
           <Link to={to as "/"} search={search as never} aria-label={t("apps.settingsOf", { name })} className={moreLink}>
-            {t("apps.settings")}
+            {t("apps.manageService", { name })}
           </Link>
         ) : (
           open && (
-            <button type="button" className={moreLink} onClick={open} aria-label={t("apps.setUpOne", { name })}>
+            <Button type="button" variant="link" size="sm" className={moreLink} onClick={open} aria-label={t("apps.setUpOne", { name })}>
               {t("apps.setUpDo")}
-            </button>
+            </Button>
           )
         )}
       </div>

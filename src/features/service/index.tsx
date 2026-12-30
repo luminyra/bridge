@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Failure } from "@/components/failure";
+import { ServiceEntry } from "@/components/service-entry";
 import { Embedding } from "@/context/embedding";
 import { type Shown, useByName, useModule, useRenewals } from "@/context/services";
 import { useSession } from "@/context/session";
@@ -40,6 +41,13 @@ export function ServicePage() {
 }
 
 function Console({ service }: { service: Shown }) {
+  if (service.manifest.entry.mode !== "native") {
+    return <Named service={service}><ServiceEntry service={service} /></Named>;
+  }
+  return <NativeConsole service={service} />;
+}
+
+function NativeConsole({ service }: { service: Shown }) {
   const module = useModule(service);
   const renewals = useRenewals(service.name);
   if (!module.data) return <Named service={service}>{module.error ? <ErrorAlert error={module.error} /> : <Loading />}</Named>;

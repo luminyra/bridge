@@ -2,6 +2,7 @@ import { ErrorAlert } from "@luminyra/console/error-alert";
 import type { Module } from "@luminyra/console/embed";
 import { Button } from "@luminyra/console/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@luminyra/console/ui/dialog";
+import { Textarea } from "@luminyra/console/ui/textarea";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -153,11 +154,11 @@ function Control({ service, app, scope }: { service: EnrollmentService; app: str
           <code className="break-all text-sm">{app}</code>
           {service === "parley" && !secret && <p className="text-sm">{t("enrollment.parleyHint")}</p>}
           {secret && (
-            <textarea
+            <Textarea
               readOnly
               spellCheck={false}
               aria-label={t("enrollment.keyTitle")}
-              className="rounded border p-2 font-mono text-sm"
+              className="min-h-16 p-2 font-mono text-sm"
               value={secret}
               onFocus={(e) => e.target.select()}
             />

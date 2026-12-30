@@ -1,6 +1,7 @@
 import { type Host, HostContext } from "@luminyra/console/embed";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useApps } from "@/context/apps";
 import { useSession } from "@/context/session";
@@ -8,6 +9,7 @@ import { takeProbe, useServices, useWard } from "@/context/services";
 import { useRows } from "@/hooks/use-rows";
 import { consoleClientIds } from "@/lib/app-directory";
 import { sessionOf } from "@/lib/sessions";
+import { showServiceCode } from "@/lib/text";
 import type { Name } from "@/places";
 import { history } from "@/router";
 
@@ -24,8 +26,10 @@ export function Embedding({ name, children }: { name: Name; children: ReactNode 
   const clients = useMemo(() => consoleClientIds(config), [config]);
   const panel = useContext(PanelContext);
   const rows = useRows();
+  const { t, i18n } = useTranslation();
+  const serviceLabel = showServiceCode(i18n) ? name : t(`services.${name}.name`);
   const host = useMemo<Host>(() => ({
-    history, base: `/${name}`, app, pickApp: pick, panel, pageNavigation: "horizontal", rows, signOut,
+    history, serviceLabel, base: `/${name}`, app, pickApp: pick, panel, pageNavigation: "horizontal", rows, signOut,
     appDirectory: { apps: ward && error ? [] : list, issuer: config.issuer, isConsoleClient: id => clients.has(id), complete: !!ward && !loading && !error, audience, setAudience, isInternal },
     refreshApps: () => cache.invalidateQueries({ queryKey: ["apps"], exact: true }),
     recentScope: () => {
@@ -35,6 +39,6 @@ export function Embedding({ name, children }: { name: Name; children: ReactNode 
     },
     probe: <T,>(path: string) => takeProbe<T>(cache, name, path),
     canOpen: (target) => services.some((s) => s.name === target && s.standing === "open"),
-  }), [config, clients, name, app, list, loading, error, ward, pick, audience, setAudience, isInternal, panel, rows, signOut, cache, services]);
+  }), [config, clients, name, serviceLabel, app, list, loading, error, ward, pick, audience, setAudience, isInternal, panel, rows, signOut, cache, services]);
   return <HostContext value={host}>{children}</HostContext>;
 }
