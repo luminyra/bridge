@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { hiddenIn, length, lines, type Mark, pieces, turns } from "./marks.ts";
+import { hiddenIn, length, lines, type Mark, pieces, turns } from "../src/lib/marks.ts";
 
 test("marks stand where coffer counts them, after characters of two units", () => {
   assert.deepEqual(pieces("😀a\u200bb", { count: 1, marks: [{ at: 2, code: "U+200B" }] }), [{ text: "😀a" }, { text: "\u200b", code: "U+200B" }, { text: "b" }]);
@@ -34,8 +34,8 @@ test("lines keep empty ones, and marks in their place", () => {
 });
 
 test("finds by itself what coffer does, in the texts of coffer's own test", () => {
-  const source = new URL("../../../../../coffer/internal/action/testdata/hidden.json", import.meta.url);
-  const cases: { text: string; marks: Mark[] }[] = JSON.parse(readFileSync(existsSync(source) ? source : new URL("../../test/hidden.json", import.meta.url), "utf8"));
+  const source = new URL("../../../coffer/internal/adapter/action/testdata/hidden.json", import.meta.url);
+  const cases: { text: string; marks: Mark[] }[] = JSON.parse(readFileSync(existsSync(source) ? source : new URL("hidden.json", import.meta.url), "utf8"));
   assert.ok(cases.length > 0);
   for (const { text, marks } of cases) {
     let at = 0;

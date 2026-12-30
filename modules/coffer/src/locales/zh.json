@@ -413,7 +413,6 @@
   },
   "text": {
     "characters_other": "{{count}} 个字符",
-    "hiddenCharacter": "看不见，或可能盖住别的文字的字符",
     "hidden_other": "{{count}} 个不可见字符",
     "lines_other": "{{count}} 行",
     "characters_one": "{{count}} 个字符",

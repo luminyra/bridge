@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { type Hidden, lines, type Piece, pieces } from "@/lib/marks";
+import { type Hidden, lines, type Piece, pieces } from "./lib/marks";
 
 // Pieces writes what a machine sent, as text and nothing else: no Markdown,
 // no link. A character that a reader may not see is not written but named in

@@ -1,6 +1,7 @@
-// What a text holds that a reader may not see. Coffer points such characters
-// out, by position and code, but only the first hundred of a text. The
-// console looks for them by itself, too, so that none goes unmarked.
+// What a text of a machine holds that a reader may not see. Coffer points such
+// characters out, by position and code, but only the first hundred of a text,
+// and other services none. The console looks for them by itself, too, so that
+// none goes unmarked.
 
 export interface Mark {
   at: number;
@@ -28,7 +29,7 @@ const unseen = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Zs}\p{Co}\p{Cn}\p{Cs}\p{Variation_Se
 // combining are the marks that stand on the character before them. After
 // maxStacked in a row the rest are named rather than drawn: a pile of them
 // runs into the lines above and below. Coffer has the same rule in
-// internal/action/text.go, and both are tested with its hidden.json.
+// internal/domain/text.go, and both are tested with its hidden.json.
 const combining = /\p{M}/u;
 const maxStacked = 3;
 

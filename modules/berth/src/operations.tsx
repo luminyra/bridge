@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { segment, type Approval, type ApprovalScope, type Audit as Event, type Identity, type Plugin, type Policy, type Source, type Version } from "./api";
 import { Manifest } from "./catalog";
 import { State, date, useRead, useAction, useText, useAPI, usePermission, panel, row, muted, jsonObject } from "./shared";
+import { Written } from "./written";
 
 const code = "max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere";
 const approvalStates = { PENDING: ["待审批", "Pending"], DONE: ["已执行", "Executed"], DENIED: ["已拒绝", "Denied"], CANCELLED: ["已取消", "Cancelled"], FAILED: ["执行失败", "Failed"], EXPIRED: ["已过期", "Expired"] } as const;
@@ -122,7 +123,7 @@ function Decision({ item: a, admin, action }: { item: Approval; admin: string; a
         {t("调用方", "Caller")} {a.callerId} · {t("所有者", "Owner")} {a.ownerId} · {date(a.createTime)} · {t("过期时间", "Expires")}{" "}
         {date(a.expireTime)}
       </p>
-      <pre className={code}>{a.argumentsJson}</pre>
+      <Written text={a.argumentsJson} label={t("调用参数", "Arguments")} />
       {pending ? (
         <div className={row}>
           <Input
@@ -385,7 +386,7 @@ function Review({ v, path }: { v: Version; path: string }) {
       </p>
       <Manifest version={v} />
       <Disclosure summary="清单 JSON">
-        <pre className={code}>{v.manifestJson}</pre>
+        <Written text={v.manifestJson} label={t("插件清单", "Manifest")} />
       </Disclosure>
       <div className={row}>
         <Input

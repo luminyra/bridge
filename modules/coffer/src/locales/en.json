@@ -414,7 +414,6 @@
   "text": {
     "characters_one": "{{count}} character",
     "characters_other": "{{count}} characters",
-    "hiddenCharacter": "A character that does not show, or could cover others",
     "hidden_one": "{{count}} hidden character",
     "hidden_other": "{{count}} hidden characters",
     "lines_one": "{{count}} line",

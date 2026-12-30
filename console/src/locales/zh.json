@@ -216,5 +216,8 @@
       "unreadable": "无法读取这张图片。"
     },
     "separator": "、"
+  },
+  "text": {
+    "hiddenCharacter": "看不见，或可能盖住别的文字的字符"
   }
 }

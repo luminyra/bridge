@@ -13,6 +13,7 @@ Each file of `src` is an import, such as `@luminyra/console/data-table/data-tabl
 | The overview | `overview`: `Counts`, `Todos`, `Picture` and their columns |
 | Charts and flows | `charts/metric`, `charts/sparkline`, `charts/time-chart`, `charts/donut`, `charts/bar-list`, `charts/state-bar`, `flow-graph`, `flow-empty`, `entity-icon`, `lib/chart-colors`: see [Charts and flows](#charts-and-flows) |
 | Lists | `data-table/*`, `lib/pages` (`readPart`, for an API whose pages may be empty and go on), `filters`, `lib/use-filters` (filters in the page's address), `cells`, `row-menu`, `tags`, `when` |
+| What machines wrote | `plain-text` (`PlainText`, `Name`) and `lib/marks`: plain text that names each character a reader may not see, for whatever a person approves |
 | Apps | `app-mark` and `lib/apps`: see [Apps and their icons](#apps-and-their-icons) |
 | Records | `records`: see [Records in dialogs](#records-in-dialogs); `detail-header`, `section`, `facts` |
 | Forms and dialogs | `form-dialog`, `form-section`, `form-field`, `confirm-dialog`, `secret-dialog`, `unsaved`, `select-dropdown`, `combobox-dropdown`, `check-list`, `tag-input`, `date-picker`, `segmented`, `accent-picker` |

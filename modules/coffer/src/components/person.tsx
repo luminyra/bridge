@@ -2,9 +2,9 @@ import { Copyable } from "@luminyra/console/facts";
 import { useTranslation } from "react-i18next";
 
 import { Id } from "@/components/cells";
-import { Name } from "@/components/plain-text";
+import { Name } from "@luminyra/console/plain-text";
 import { useSession } from "@/context/session";
-import type { Hidden } from "@/lib/marks";
+import type { Hidden } from "@luminyra/console/lib/marks";
 
 // Person is a manager, whom coffer knows by their ID alone.
 export function Person({ id, copy }: { id: string | undefined; copy?: boolean }) {

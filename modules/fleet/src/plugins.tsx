@@ -6,6 +6,7 @@ import { ArrowUpRight, ChevronDown, Plug, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { machinePattern } from "./api";
 import { canManageInstall, type Approval, type Berth, type Identity, type Install } from "../../berth/src/api";
+import { Written } from "../../berth/src/written";
 
 type Props = { berth: Berth; agent: string };
 
@@ -52,7 +53,7 @@ function Review({ item, busy, decide }: { item: Approval; busy: boolean; decide:
         {item.pluginId} · <code>{item.tool}</code>
       </div>
       {item.expireTime && <p className="text-xs text-muted-foreground">{t("到期时间", "Expires")} · {new Date(item.expireTime).toLocaleString(document.documentElement.lang)}</p>}
-      <pre className="max-h-56 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere">{item.argumentsJson}</pre>
+      <Written text={item.argumentsJson} label={t("调用参数", "Arguments")} />
       {confirm === undefined ? (
         <div className="flex gap-2">
           <Button size="sm" disabled={busy} onClick={() => setConfirm(true)}>

@@ -9,14 +9,14 @@ import { useTranslation } from "react-i18next";
 import { Detail } from "@/components/detail";
 import { Note } from "@/components/note";
 import { Machine, Person } from "@/components/person";
-import { PlainText } from "@/components/plain-text";
+import { PlainText } from "@luminyra/console/plain-text";
 import { State } from "@/components/state";
 import { Decision } from "@/features/invocations/decision";
 import { ReviewDialog } from "@/features/invocations/review-dialog";
 import { useTarget } from "@/features/invocations/target";
 import { useLabel } from "@/hooks/use-label";
 import { isRecord, type Invocation } from "@/lib/api";
-import { type Hidden, hiddenIn, length, turns } from "@/lib/marks";
+import { type Hidden, hiddenIn, length, turns } from "@luminyra/console/lib/marks";
 import { invocationQuery, providersQuery } from "@/lib/queries";
 
 // An approval's link and the list of invocations lead to the same page, each

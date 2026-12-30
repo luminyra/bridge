@@ -17,7 +17,7 @@ import { z } from "zod";
 
 import { CredentialPicker } from "./credential-picker";
 import { Note } from "@/components/note";
-import { Name } from "@/components/plain-text";
+import { Name } from "@luminyra/console/plain-text";
 import { scopeText } from "@/features/invocations/target";
 import { useLabel } from "@/hooks/use-label";
 import { useOnce } from "@/hooks/use-once";

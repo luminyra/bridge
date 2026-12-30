@@ -216,5 +216,8 @@
       "unreadable": "The image cannot be read."
     },
     "separator": ", "
+  },
+  "text": {
+    "hiddenCharacter": "A character that does not show, or could cover others"
   }
 }

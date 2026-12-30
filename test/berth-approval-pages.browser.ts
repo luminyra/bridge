@@ -52,3 +52,21 @@ test("an older approval service never claims a truncated batch has no match", as
   assert.equal(await main.getByText("No records", { exact: true }).count(), 0);
   assert.equal(await main.getByRole("button", { name: "Next" }).count(), 0);
 });
+
+for (const [service, address] of [["Berth", "berth/approvals"], ["Fleet", "fleet/agents?agent=review"]]) test(`${service} names what an approver could not see in the arguments`, async (t) => {
+  const json = '{"file":"report\u202Efdp.exe","note":"ok\u{E0041}","to":"\u05D0\u05D1 100"}';
+  const page = await openDeck(t, address, async p => {
+    await p.route("**/api/berth/v1/approvals?**", async r => {
+      const response = await r.fetch(), body = await response.json();
+      for (const a of body.approvals) if (a.state === "APPROVAL_STATE_PENDING") a.argumentsJson = json;
+      return r.fulfill({ response, json: body });
+    });
+  });
+  if (service === "Fleet") await page.getByRole("button", { name: "Plugins and tools" }).click();
+  const shown = page.getByRole("group", { name: "Arguments" }).first();
+  await shown.waitFor();
+  assert.deepEqual(await shown.locator("[data-hidden]").allTextContents(), ["U+202E", "U+E0041"]);
+  assert.doesNotMatch((await shown.textContent())!, /[\u202E\u{E0041}]/u);
+  await page.getByRole("alert").filter({ hasText: "2 characters below do not show" }).first().waitFor();
+  await page.getByRole("alert").filter({ hasText: "order on the screen may differ" }).first().waitFor();
+});
