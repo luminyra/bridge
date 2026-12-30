@@ -14,7 +14,7 @@ for (const [name, sha] of Object.entries(pins)) {
   const marker = join(target, '.revision')
   if (existsSync(target)) {
     if (!existsSync(marker)) throw new Error('Unmanaged SDK directory: ' + target)
-    if (readFileSync(marker, 'utf8') === sha && existsSync(join(target, 'clients/typescript/package.json'))) continue
+    if (readFileSync(marker, 'utf8') === sha && existsSync(join(target, 'sdk/typescript/package.json'))) continue
   }
   const stage = mkdtempSync(join(root, '.stage-'))
   try {
@@ -22,11 +22,12 @@ for (const [name, sha] of Object.entries(pins)) {
     const source = join(stage, 'source')
     mkdirSync(source)
     execFileSync('tar', ['-xzf', '-', '--strip-components=1', '-C', source], { input: archive })
-    const manifest = JSON.parse(readFileSync(join(source, 'clients/typescript/package.json'), 'utf8'))
+    const manifest = JSON.parse(readFileSync(join(source, 'sdk/typescript/package.json'), 'utf8'))
     if (manifest.name !== '@luminyra/' + name) throw new Error('Unexpected SDK package for ' + name)
     const next = join(stage, 'next')
+    mkdirSync(join(next, 'sdk'), { recursive: true })
     mkdirSync(join(next, 'clients'), { recursive: true })
-    renameSync(join(source, 'clients/typescript'), join(next, 'clients/typescript'))
+    renameSync(join(source, 'sdk/typescript'), join(next, 'sdk/typescript'))
     if (manifest.scripts?.['check:generated']) {
       mkdirSync(join(next, 'api'))
       renameSync(join(source, 'clients/rpc.json'), join(next, 'clients/rpc.json'))

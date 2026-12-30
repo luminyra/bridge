@@ -199,46 +199,46 @@ importers:
         version: 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
       '@luminyra/atoll':
         specifier: workspace:*
-        version: link:.platform-sdks/atoll/clients/typescript
+        version: link:.platform-sdks/atoll/sdk/typescript
       '@luminyra/beacon':
         specifier: workspace:*
-        version: link:.platform-sdks/beacon/clients/typescript
+        version: link:.platform-sdks/beacon/sdk/typescript
       '@luminyra/bell':
         specifier: workspace:*
-        version: link:.platform-sdks/bell/clients/typescript
+        version: link:.platform-sdks/bell/sdk/typescript
       '@luminyra/berth':
         specifier: workspace:*
-        version: link:.platform-sdks/berth/clients/typescript
+        version: link:.platform-sdks/berth/sdk/typescript
       '@luminyra/coffer':
         specifier: workspace:*
-        version: link:.platform-sdks/coffer/clients/typescript
+        version: link:.platform-sdks/coffer/sdk/typescript
       '@luminyra/console':
         specifier: link:./console
         version: link:console
       '@luminyra/crate':
         specifier: workspace:*
-        version: link:.platform-sdks/crate/clients/typescript
+        version: link:.platform-sdks/crate/sdk/typescript
       '@luminyra/lark':
         specifier: workspace:*
-        version: link:.platform-sdks/lark/clients/typescript
+        version: link:.platform-sdks/lark/sdk/typescript
       '@luminyra/mast':
         specifier: workspace:*
-        version: link:.platform-sdks/mast/clients/typescript
+        version: link:.platform-sdks/mast/sdk/typescript
       '@luminyra/murmur':
         specifier: workspace:*
-        version: link:.platform-sdks/murmur/clients/typescript
+        version: link:.platform-sdks/murmur/sdk/typescript
       '@luminyra/pier':
         specifier: workspace:*
-        version: link:.platform-sdks/pier/clients/typescript
+        version: link:.platform-sdks/pier/sdk/typescript
       '@luminyra/till':
         specifier: workspace:*
-        version: link:.platform-sdks/till/clients/typescript
+        version: link:.platform-sdks/till/sdk/typescript
       '@luminyra/ward':
         specifier: workspace:*
-        version: link:.platform-sdks/ward/clients/typescript
+        version: link:.platform-sdks/ward/sdk/typescript
       '@luminyra/weir':
         specifier: workspace:*
-        version: link:.platform-sdks/weir/clients/typescript
+        version: link:.platform-sdks/weir/sdk/typescript
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -346,28 +346,19 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.5)(jiti@2.7.0)
 
-  .platform-sdks/atoll/clients/typescript:
+  .platform-sdks/atoll/sdk/typescript:
     devDependencies:
       typescript:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/beacon/clients/typescript:
+  .platform-sdks/beacon/sdk/typescript:
     devDependencies:
       typescript:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/bell/clients/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/berth/clients/typescript:
+  .platform-sdks/bell/sdk/typescript:
     devDependencies:
       protobufjs:
         specifier: ^8.0.0
@@ -376,13 +367,7 @@ importers:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/coffer/clients/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/crate/clients/typescript:
+  .platform-sdks/berth/sdk/typescript:
     devDependencies:
       protobufjs:
         specifier: ^8.0.0
@@ -391,7 +376,22 @@ importers:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/lark/clients/typescript:
+  .platform-sdks/coffer/sdk/typescript:
+    devDependencies:
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+
+  .platform-sdks/crate/sdk/typescript:
+    devDependencies:
+      protobufjs:
+        specifier: ^8.0.0
+        version: 8.8.1
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+
+  .platform-sdks/lark/sdk/typescript:
     dependencies:
       protobufjs:
         specifier: ^8.0.0
@@ -401,28 +401,13 @@ importers:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/mast/clients/typescript:
+  .platform-sdks/mast/sdk/typescript:
     devDependencies:
       typescript:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/murmur/clients/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/pier/clients/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/till/clients/typescript:
+  .platform-sdks/murmur/sdk/typescript:
     devDependencies:
       protobufjs:
         specifier: ^8.0.0
@@ -431,7 +416,13 @@ importers:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/ward/clients/typescript:
+  .platform-sdks/pier/sdk/typescript:
+    devDependencies:
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+
+  .platform-sdks/till/sdk/typescript:
     devDependencies:
       protobufjs:
         specifier: ^8.0.0
@@ -440,7 +431,16 @@ importers:
         specifier: ^6.0.0
         version: 6.0.3
 
-  .platform-sdks/weir/clients/typescript:
+  .platform-sdks/ward/sdk/typescript:
+    devDependencies:
+      protobufjs:
+        specifier: ^8.0.0
+        version: 8.8.1
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+
+  .platform-sdks/weir/sdk/typescript:
     devDependencies:
       typescript:
         specifier: ^6.0.0
