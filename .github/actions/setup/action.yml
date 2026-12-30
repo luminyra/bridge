@@ -1,5 +1,5 @@
 name: Set up Deck
-description: Install the Node toolchain and the current public platform SDKs used by Deck checks
+description: Install the Node toolchain and the published platform SDKs used by Deck checks
 
 inputs:
   playwright:
@@ -15,10 +15,12 @@ runs:
       with:
         node-version-file: .nvmrc
         cache: pnpm
-    - run: node scripts/prepare-platform-sdks.mjs
+        registry-url: https://npm.pkg.github.com
+        scope: '@luminyra'
+    - run: pnpm install --no-frozen-lockfile --prefer-offline
       shell: bash
-    - run: pnpm install --frozen-lockfile --prefer-offline
-      shell: bash
+      env:
+        NODE_AUTH_TOKEN: ${{ github.token }}
     - if: inputs.playwright == 'true'
       id: playwright
       shell: bash

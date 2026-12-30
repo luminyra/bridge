@@ -6,4 +6,3 @@ patchedDependencies:
 packages:
   - "."
   - "console"
-  - ".platform-sdks/*/sdk/typescript"

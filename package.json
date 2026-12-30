@@ -9,7 +9,6 @@
     "dev": "vite",
     "look": "vite --config look/vite.config.ts",
     "build": "pnpm types:check && vite build",
-    "postinstall": "node scripts/build-platform-sdks.mjs",
     "lint": "oxlint",
     "types:check": "tsc -b tsconfig.json modules/*/tsconfig.json",
     "test": "node --test 'src/**/*.test.ts' 'modules/*/src/**/*.test.ts' 'console/test/*.test.ts'",
@@ -18,19 +17,19 @@
     "test:modules": "node --test --test-concurrency=2 'modules/*/test/*.browser.ts'"
   },
   "dependencies": {
-    "@luminyra/atoll": "workspace:*",
-    "@luminyra/beacon": "workspace:*",
-    "@luminyra/bell": "workspace:*",
-    "@luminyra/berth": "workspace:*",
-    "@luminyra/coffer": "workspace:*",
-    "@luminyra/crate": "workspace:*",
-    "@luminyra/lark": "workspace:*",
-    "@luminyra/mast": "workspace:*",
-    "@luminyra/murmur": "workspace:*",
-    "@luminyra/pier": "workspace:*",
-    "@luminyra/till": "workspace:*",
-    "@luminyra/ward": "workspace:*",
-    "@luminyra/weir": "workspace:*",
+    "@luminyra/atoll": "latest",
+    "@luminyra/beacon": "latest",
+    "@luminyra/bell": "latest",
+    "@luminyra/berth": "latest",
+    "@luminyra/coffer": "latest",
+    "@luminyra/crate": "latest",
+    "@luminyra/lark": "latest",
+    "@luminyra/mast": "latest",
+    "@luminyra/murmur": "latest",
+    "@luminyra/pier": "latest",
+    "@luminyra/till": "latest",
+    "@luminyra/ward": "latest",
+    "@luminyra/weir": "latest",
     "@base-ui/react": "1.9.0",
     "@fontsource-variable/ibm-plex-sans": "5.3.1",
     "@hookform/resolvers": "7.0.18",
@@ -80,5 +79,20 @@
       "onFail": "warn"
     }
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.29.0",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luminyra/deck.git"
+  },
+  "keywords": [],
+  "author": "",
+  "bugs": {
+    "url": "https://github.com/luminyra/deck/issues"
+  },
+  "homepage": "https://github.com/luminyra/deck#readme"
 }
