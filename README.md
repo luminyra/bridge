@@ -289,12 +289,14 @@ The template allows connections to Deck and the Ward issuer. When a browser call
 
 ```sh
 pnpm look             # over made-up data; the cookie look=till-error shows a till that fails (look/mock.ts)
-pnpm lint && pnpm types:check && pnpm test && pnpm build
-pnpm exec playwright install chromium
+pnpm lint && pnpm test && pnpm build  # build includes types:check
+pnpm exec playwright install --only-shell chromium
 pnpm test:browser     # Deck navigation, service integration, Fleet workflows and accessibility
 pnpm test:modules     # isolated module suites, including the Ward sign-in fixture
 pnpm test:contracts   # check Mast, Till and Bell against sibling backend sources
 ```
+
+CI splits each of the light and dark page suites into two shards. To reproduce one, run `DECK_PAGE_SHARD=1 node --test '--test-name-pattern=^\S+ light' test/look.browser.ts` with the corresponding shard number and scheme. Leave `DECK_PAGE_SHARD` unset for all pages.
 
 Without an operator file, `TILL_SERVER=http://127.0.0.1:8081 pnpm dev` passes `/api/till/` on to a running service. It needs a `public/config.json`, which git ignores.
 

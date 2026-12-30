@@ -1,0 +1,31 @@
+name: Set up Deck
+description: Install the pinned Node toolchain and dependencies used by Deck checks
+
+inputs:
+  playwright:
+    description: Install Chromium and cache its Playwright browser bundle
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile --prefer-offline
+      shell: bash
+    - if: inputs.playwright == 'true'
+      id: playwright
+      shell: bash
+      run: node -p "'version=' + require('playwright/package.json').version" >> "$GITHUB_OUTPUT"
+    - if: inputs.playwright == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+    - if: inputs.playwright == 'true'
+      run: pnpm exec playwright install --with-deps --only-shell chromium
+      shell: bash

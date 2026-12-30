@@ -73,7 +73,8 @@ before(async () => {
   dist = await mkdtemp(path.join(tmpdir(), "deck-look-"));
   const options = { configFile, plugins: [fixtureBrandArt()], logLevel: "error", build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false } } satisfies InlineConfig;
   await build(options);
-  [browser, server] = await Promise.all([chromium.launch(), preview({ ...options, preview: { port: 0 } })]);
+  browser = await chromium.launch();
+  server = await preview({ ...options, preview: { port: 0 } });
   base = `http://127.0.0.1:${(server.httpServer.address() as { port: number }).port}`;
 });
 after(async () => {
@@ -144,9 +145,14 @@ const shut = async (page: Page) => {
 const showAllServices = (page: Page) => page.locator("main").getByRole("button", { name: /^(All services|全部服务)/ }).click();
 const card = (page: Page, name: string) => page.locator("main section", { has: page.getByRole("heading", { name }) });
 
-for (const look of looks) {
+// CI splits each scheme in two. Alternate the starting shard across looks
+// so that both shards cover the same mix of pages and slow service states.
+const shard = process.env.DECK_PAGE_SHARD;
+assert.ok(!shard || shard === "1" || shard === "2", "DECK_PAGE_SHARD must be 1 or 2");
+for (const [lookIndex, look] of looks.entries()) {
+  const inShard = (_: unknown, index: number) => !shard || (lookIndex + index) % 2 === Number(shard) - 1;
   describe(`${look.locale} ${look.colorScheme} ${look.viewport.width}`, { concurrency: 3 }, () => {
-    for (const address of pages) {
+    for (const address of pages.filter(inShard)) {
       test(`/${address}`, async () => {
         const opened = await open(address, look, "", address === "parley" || address.startsWith("beacon/") ? shop : "");
         // Till's service loading screen also has an h1. Audit the payment
@@ -166,7 +172,7 @@ for (const look of looks) {
       ["bell-viewer", ["bell"]],
       ["weir-viewer", ["", "weir"]],
     ];
-    for (const [state, addresses] of states) {
+    for (const [state, addresses] of states.filter(inShard)) {
       test(`when the look is ${state}`, async () => {
         for (const address of addresses) {
           const opened = await open(address, look, state);

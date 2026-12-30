@@ -33,7 +33,8 @@ before(async () => {
   dist = await mkdtemp(path.join(tmpdir(), "weir-look-"));
   const options = await moduleOptions(import.meta.dirname, dist);
   await build(options);
-  [browser, server] = await Promise.all([chromium.launch(), preview(options)]);
+  browser = await chromium.launch();
+  server = await preview(options);
   base = `http://127.0.0.1:${(server.httpServer.address() as { port: number }).port}`;
 });
 after(async () => {

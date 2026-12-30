@@ -43,7 +43,8 @@ before(async () => {
   dist = await mkdtemp(path.join(tmpdir(), "ward-look-"));
   const options = await moduleOptions(import.meta.dirname, dist);
   await build(options);
-  [browser, server] = await Promise.all([chromium.launch({ args: ["--host-resolver-rules=MAP *.look.test 127.0.0.1"] }), preview(options)]);
+  browser = await chromium.launch({ args: ["--host-resolver-rules=MAP *.look.test 127.0.0.1"] });
+  server = await preview(options);
   base = `http://127.0.0.1:${(server.httpServer.address() as { port: number }).port}`;
   secure = await tls((server.httpServer.address() as { port: number }).port, dist);
   // The first request waits for Go to compile the login pages.
