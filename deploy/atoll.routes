@@ -1,3 +1,5 @@
 GET:/api/atoll/v1/(templates|leases([?]active=true)?)
 POST:/api/atoll/v1/leases(/[a-f0-9-]+/extend)?
 DELETE:/api/atoll/v1/leases/[a-f0-9-]+
+(GET|POST):/api/atoll/v1/leases/[a-f0-9-]+/previews
+DELETE:/api/atoll/v1/leases/[a-f0-9-]+/previews/[a-f0-9-]+

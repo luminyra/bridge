@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Pass Atoll port previews and Berth's hosted runtime on in the image, which answered both with 404.
+- Refuse in the development proxy and in `pnpm look` the service calls that the image refuses.
+
 ## [0.9.1] - 2026-12-30
 
 Released as `v0.9.1`.
