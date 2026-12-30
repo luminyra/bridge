@@ -1,3 +1,4 @@
+import { useHost } from "@luminyra/console/embed";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { StateBar, type StatePart } from "@luminyra/console/charts/state-bar";
 import { Button } from "@luminyra/console/ui/button";
@@ -321,6 +322,7 @@ function Tools({ i, writable }: { i: Install; writable: boolean }) {
 function Credentials({ i, version }: { i: Install; version?: Version }) {
   const t = useText(),
     api = useAPI(),
+    host = useHost()!,
     { run, busy, ask, feedback } = useAction(),
     path = "installs/" + segment(i.id);
   const specs = version?.credentials ?? [];
@@ -348,7 +350,7 @@ function Credentials({ i, version }: { i: Install; version?: Version }) {
             onClick={() =>
               run(async () => {
                 const result = await api.request<{ authorizationUrl: string }>(path + ":authorize", "POST", {
-                  returnUrl: location.origin + location.pathname,
+                  returnUrl: location.origin + location.pathname + "#" + host.base + "/installs",
                 });
                 location.assign(authorizationURL(result.authorizationUrl));
               })

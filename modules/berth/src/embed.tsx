@@ -6,13 +6,14 @@ import { NavGroups } from "@luminyra/console/sidebar";
 import { useIsFetching } from "@tanstack/react-query";
 import { Boxes, PackageCheck, ShieldCheck, RefreshCw, ScrollText, SlidersHorizontal, Library, ClipboardCheck, ServerCog } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "@luminyra/console/ui/button";
 import { Berth, type Identity, type ApprovalPage, type Install, type Plugin } from "./api";
-import { Context, State, useRead, useText, muted, row } from "./shared";
+import { Context, State, useAction, useRead, useText, muted, row } from "./shared";
 import { Catalog } from "./catalog";
 import { Approvals, Audit, Policies, Reviews, Sources } from "./operations";
 import { Hosted } from "./hosted";
+import { finishSignIn, keepReturn, takeReturn } from "./sign-in";
 
 let api: Berth;
 function View() {
@@ -23,6 +24,11 @@ function View() {
   const identity = useRead<Identity>("console/me"),
     me = identity.data;
   const busy = useIsFetching({}, api.client);
+  const { run, feedback } = useAction();
+  useEffect(() => {
+    const back = takeReturn();
+    if (back) void run(() => finishSignIn(api, back, t("授权未完成，请重试。", "The sign-in did not complete. Try again.")), t("已授权", "Connected"));
+  }, []);
   const pages = [
     { slug: "", icon: Boxes, label: t("插件市场", "Marketplace") },
     { slug: "installs", icon: PackageCheck, label: t("已安装", "Installed") },
@@ -57,6 +63,7 @@ function View() {
             {t("刷新", "Refresh")}
           </Button>
         </header>
+        {feedback}
         <State query={identity} />
         {page.slug === "approvals" ? (
           <Approvals key={search} me={me} search={search} />
@@ -110,6 +117,7 @@ export default {
   name: "berth",
   async connect(connection) {
     api = new Berth(connection);
+    keepReturn();
   },
   refresh: () => api.refresh(),
   View: () => (

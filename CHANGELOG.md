@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- A plugin's OAuth sign-in returns to the installed plugins, where Deck finishes it as the signed-in user with Berth's new `CompleteAuthorization`. An older Berth, which finishes by itself, keeps working. A newer Berth needs this version of Deck.
+- Approvals in Berth and Fleet, and the manifests that Berth's operators review, show characters that do not show or that change the order of the text by their code, with a warning above. Coffer already did.
 - The image checks the certificate of `https://` upstreams against the public authorities and the host name, and answers 502 when it does not hold. Set `UPSTREAM_CA_FILE` for a private authority, and `<SERVICE>_TLS_NAME` when the certificate is for another name than the one in `<SERVICE>_SERVER`. In `deck.json` these are `upstream_ca_file` and a service's `tls_name`.
 
 ## [0.10.0] - 2026-12-31

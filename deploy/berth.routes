@@ -1,5 +1,5 @@
 GET:/api/berth/v1/(plugins(/[A-Za-z0-9._~-]+)?|installs(/[A-Za-z0-9._~-]+/tools)?|approvals)([?].*)?
-POST:/api/berth/v1/(installs|installs/[A-Za-z0-9._~-]+(:authorize|/pages/[A-Za-z0-9._~-]+:open)|approvals/[A-Za-z0-9._~-]+:decide)([?].*)?
+POST:/api/berth/v1/(installs|installs/[A-Za-z0-9._~-]+(:authorize|:completeAuthorization|/pages/[A-Za-z0-9._~-]+:open)|approvals/[A-Za-z0-9._~-]+:decide)([?].*)?
 (PATCH|DELETE):/api/berth/v1/installs/[A-Za-z0-9._~-]+([?].*)?
 (PUT|DELETE):/api/berth/v1/installs/[A-Za-z0-9._~-]+/credentials/[A-Za-z0-9._~-]+([?].*)?
 GET:/api/berth/v1/console/(me|hosted|sources|plugins(/[A-Za-z0-9._~-]+/versions)?|app/(plugins|approvals|audit))([?].*)?

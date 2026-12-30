@@ -89,6 +89,8 @@ Upgrade Berth before rolling out Deck. New installs require the server to advert
 
 Deck accepts compressed plugin packages up to 20 MiB. Base64 encoding adds about a third, so the Deck proxy and Berth's REST gateway allow a 27 MiB JSON body on `POST /v1/console/plugins:import` only. Configure any upstream proxy to allow that size on the corresponding route. Other routes keep the 4 MiB limit.
 
+Plugin sign-ins return to Deck, which passes Berth's ticket on with the session of whoever is signed in. Only the user who started a sign-in can finish it. List Deck's address in the `return_urls` of the app in Berth. Approvals and plugin manifests are shown as plain text, with each character that does not show named in its place.
+
 Set `BERTH_SERVER` to the Berth service root to enable the plugin marketplace, installations and approvals at `#/berth`. The operator manages sources and reviews versions. The app admin manages policies, approvals and audit records. Deck checks these roles through `/v1/console/me`. Both the development server and nginx restrict requests to [the Berth console routes](deploy/berth.routes). Neither exposes the machine admin API, the bridge or MCP.
 
 With both services enabled, open **插件与工具** in a Fleet agent with a configured `berthMachineId`. Its plugin access and pending approvals use the Berth session. If `BERTH_APP` names a separate Ward app, open Berth to sign in first. The machine ID identifies the caller for these policies. Configuring the agent's own MCP connection is separate.

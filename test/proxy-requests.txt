@@ -100,6 +100,7 @@ pass PATCH /api/berth/v1/installs/install-1
 pass DELETE /api/berth/v1/installs/install-1
 pass GET /api/berth/v1/installs/install-1/tools
 pass POST /api/berth/v1/installs/install-1:authorize
+pass POST /api/berth/v1/installs/install-1:completeAuthorization
 pass PUT /api/berth/v1/installs/install-1/credentials/api_token
 pass DELETE /api/berth/v1/installs/install-1/credentials/api_token
 pass GET /api/berth/v1/approvals?limit=100&all=true&callerId=machine_1&state=APPROVAL_STATE_DONE&cursor=a%2Bb
