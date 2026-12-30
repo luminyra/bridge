@@ -105,11 +105,14 @@ pnpm look           # deck over made-up data: no service has to run
 
 <p align="center"><img src="docs/images/work-queue-zh.webp" alt="The Deck workspace with service groups in the sidebar and pending work and alerts in the overview." width="760"></p>
 
-Deck downloads the TypeScript clients from the exact Git commits in
-`scripts/platform-sdks.json` into the ignored `.platform-sdks/` directory.
-Installation checks generated contracts and builds the clients. To update a
-client, change its full commit ID, rerun the preparation script and run
-`pnpm install` to refresh the lockfile before testing.
+Deck downloads the current TypeScript SDK from each service's public `main`
+branch into the ignored `.platform-sdks/` directory. The preparation script
+uses the service-owned `sdk/typescript` package and copies contract metadata from
+`sdk/contract/`.
+Installation checks generated contracts and builds the clients. Deck does not
+maintain a commit pin for platform SDKs. Rerun the preparation script whenever
+you need to refresh the SDKs from the services' current branches, then run
+`pnpm install` before testing.
 
 ### Platform SDK coverage
 
@@ -118,7 +121,7 @@ through their TypeScript clients where the client exposes the same operation.
 Console-only routes, delegated access and older-server compatibility checks
 still use the management endpoints.
 
-The pinned Beacon, Bell, Crate, Lark, Mast and Murmur clients expose end-user
+The current Beacon, Bell, Crate, Lark, Mast and Murmur clients expose end-user
 operations. Pier provides a WebSocket client. Till's customer API omits
 operator filters and payment details. Deck checks these packages at install
 time and keeps the corresponding admin HTTP requests separate. When upgrading
@@ -375,7 +378,7 @@ The host router in `src/router.tsx` mounts the overview, service directory, apps
 
 Building Deck and running the unified preview require only this checkout. The isolated browser suites use one HTML fixture in `test/fixture` to test redirects, access errors and other module behavior. Their test applications are excluded from the production entry. The Ward sign-in suite also runs the real login handler with fake accounts. For that suite install Go and OpenSSL and put the Ward checkout at `../ward` or set `WARD_SOURCE` to its absolute path.
 
-CI runs each module's browser tests as a separate job. The Deck workflows cover refunds, approval changes and key setup using the unified entry. For local contract checks, keep the checkouts named `deck`, `mast`, `till` and `bell` under the same directory and install Go matching the backend modules. Missing sources or skipped Go tests fail the contract check. The CI contract checks and the Ward sign-in fixture use the same [pinned revisions](scripts/platform-sdks.json) as their TypeScript clients. Use matching revisions to reproduce those checks locally.
+CI runs each module's browser tests as a separate job. The Deck workflows cover refunds, approval changes and key setup using the unified entry. For local contract checks, keep the checkouts named `deck`, `mast`, `till` and `bell` under the same directory and install Go matching the backend modules. Missing sources or skipped Go tests fail the contract check. CI checks these backend sources at their current `main` branches, matching the public SDK source policy. Use current checkouts to reproduce those checks locally.
 
 ### Adding a console
 

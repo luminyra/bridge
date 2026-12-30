@@ -79,13 +79,10 @@ jobs:
         with:
           playwright: 'true'
       - if: matrix.module == 'ward'
-        id: pins
-        run: echo "ward=$(jq -r .ward scripts/platform-sdks.json)" >> "$GITHUB_OUTPUT"
-      - if: matrix.module == 'ward'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/ward
-          ref: ${{ steps.pins.outputs.ward }}
+          ref: main
           path: ward-source
           persist-credentials: false
       - if: matrix.module == 'ward'
@@ -111,24 +108,22 @@ jobs:
         with:
           path: deck
           persist-credentials: false
-      - id: pins
-        run: echo "sdk=$(jq -c . deck/scripts/platform-sdks.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/mast
-          ref: ${{ fromJSON(steps.pins.outputs.sdk).mast }}
+          ref: main
           path: mast
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/till
-          ref: ${{ fromJSON(steps.pins.outputs.sdk).till }}
+          ref: main
           path: till
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/bell
-          ref: ${{ fromJSON(steps.pins.outputs.sdk).bell }}
+          ref: main
           path: bell
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

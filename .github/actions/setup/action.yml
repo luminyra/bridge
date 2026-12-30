@@ -1,5 +1,5 @@
 name: Set up Deck
-description: Install the pinned Node toolchain and dependencies used by Deck checks
+description: Install the Node toolchain and the current public platform SDKs used by Deck checks
 
 inputs:
   playwright:
