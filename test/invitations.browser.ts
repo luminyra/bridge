@@ -71,7 +71,8 @@ test("Ward confirms invite-only sign-up and preserves the app's identifiers", as
   await policy.click();
   await page.getByRole("option", { name: "Invite only" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByText(/This affects all new users/).waitFor();
+  // The others that share the users change along, so they are named.
+  await page.getByText(/^These apps share their users, so their sign-up policy changes too: .+“Invite only”\?$/).waitFor();
   assert.equal(mode, "open");
   await page.getByRole("button", { name: "Save", exact: true }).last().click();
   await page.getByRole("button", { name: "Save", exact: true }).waitFor({ state: "hidden" });
