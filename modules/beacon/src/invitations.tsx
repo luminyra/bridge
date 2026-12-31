@@ -11,6 +11,7 @@ import { type Invitation, type IssuedBatch, type Redemption, timestamp } from ".
 import { Pager, useCursor, useSearchTerm } from "./resources";
 import { Field, MomentField, useText, useWorkspace } from "./shared";
 
+const conflicted = (error: Error | null) => (error as { status?: number } | null)?.status === 409;
 const when = (s: string) => new Date(s).toLocaleString();
 
 function Status({ value }: { value: Invitation["status"] | Redemption["status"] }) {
@@ -26,6 +27,7 @@ function Issue({ enabled }: { enabled: boolean }) {
   const t = useText();
   const { api, scope } = useWorkspace();
   const [batch, setBatch] = useState<IssuedBatch>();
+  const [key, setKey] = useState(() => crypto.randomUUID());
   const issue = useMutation({
     retry: false,
     mutationFn: async (data: FormData) => {
@@ -38,8 +40,11 @@ function Issue({ enabled }: { enabled: boolean }) {
       setBatch(await api.issue(scope, {
         count: Number(data.get("count")), maxUses: Number(data.get("maxUses")),
         inviterId: inviterId || undefined, expiresAt: expiresAt || undefined,
-      }));
+      }, key));
+      setKey(crypto.randomUUID());
     },
+    // Codes of an earlier try are in use, so that the next one is a new batch.
+    onError: (error) => conflicted(error) && setKey(crypto.randomUUID()),
   }, api.client);
   return (
     <Section title={t("批量发放", "Issue codes")} description={t("在身份服务的登录设置中开启仅限邀请注册。发放邀请码不会更改注册模式。", "Choose invite-only sign-up in Ward’s sign-in settings. Issuing codes leaves the sign-up policy unchanged.")}>
@@ -53,7 +58,9 @@ function Issue({ enabled }: { enabled: boolean }) {
         <MomentField name="expiresAt" initial="" label={t("到期时间（默认 72 小时）", "Expiry (defaults to 72 hours)")} />
         <Button className="justify-self-start" type="submit" disabled={!enabled || issue.isPending || !!batch}>{t("生成邀请码", "Generate codes")}</Button>
       </form>
-      <ErrorAlert error={issue.error} />
+      <ErrorAlert error={conflicted(issue.error)
+        ? t("上一次请求已生成邀请码，并且已有邀请码被使用或撤销。请在发放记录中查看，需要新的邀请码请再次生成。", "The last request did issue codes, and one of them has been used or revoked. See the issued codes below, or generate again for new ones.")
+        : issue.error} />
       {batch && (
         <SecretDialog
           title={t("保存邀请码", "Save invitation codes")}
@@ -114,16 +121,17 @@ export function Invitations() {
     staleTime: 0,
   }, api.client);
   const status = (query.error as { status?: number } | null)?.status;
-  if (status === 404 || status === 403) return <p role="status">{status === 404
+  if (!query.data && (status === 404 || status === 403)) return <p role="status">{status === 404
     ? t("当前推广服务未提供邀请码接口，请检查服务地址和版本。", "Invitation codes are unavailable. Check the Beacon address and version.")
     : t("你无权管理此应用的邀请码。", "You do not have permission to manage invitation codes for this app.")}</p>;
   return (
     <>
-      <Issue enabled={query.isSuccess} />
+      <Issue enabled={!!query.data} />
       <Section flush title={t("发放记录", "Issued codes")} action={
         <Input type="search" aria-label={t("按批次标识筛选", "Filter by batch ID")} placeholder={t("批次标识", "Batch ID")} value={filter} onChange={(e) => setFilter(e.target.value)} />
       }>
-        {query.error ? <ErrorAlert error={query.error} /> : (
+        <ErrorAlert error={query.error} />
+        {(query.data || !query.error) && (
           <List loading={query.isLoading} empty={!query.data?.items?.length && t("暂无邀请码", "No invitation codes")}>
             {query.data?.items?.map((item) => (
               <ListItem key={item.id} className="flex-wrap">

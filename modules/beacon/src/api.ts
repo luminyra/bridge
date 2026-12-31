@@ -5,7 +5,8 @@ import { sdkFetch } from "../../../src/lib/sdk.ts";
 
 export type Operator = { id: string; apps: string[]; destinations: string[]; events: string[]; attribution: "first" | "last"; env: string };
 export type Scope = { app_id: string; env: string };
-export type Source = { id: string; name: string };
+// An item of a Beacon that knows no revisions has none.
+export type Source = { id: string; name: string; revision?: string };
 export type Placement = Source & { channel: string };
 export type Status = "active" | "paused" | "revoked";
 export type Campaign = Source & { goal: string; destination: string; status: Status; starts_at: string; ends_at: string };
@@ -46,12 +47,12 @@ export class Beacon {
   constructor(connection: Pick<Connection, "server" | "bearer" | "expired">) {
     this.connection = connection;
   }
-  private async request<T>(path: string, query: Record<string, string>, signal?: AbortSignal, body?: unknown): Promise<T> {
+  private async request<T>(path: string, query: Record<string, string>, signal?: AbortSignal, body?: unknown, key?: string): Promise<T> {
     const url = new URL("v1/admin/" + path, this.connection.server);
     url.search = new URLSearchParams(query).toString();
     const response = await sdkFetch(this.connection, url, {
       method: body ? "POST" : "GET",
-      headers: { ...(body !== undefined && { "Content-Type": "application/json" }) },
+      headers: { ...(body !== undefined && { "Content-Type": "application/json" }), ...(key && { "Idempotency-Key": key }) },
       credentials: "omit",
       redirect: "error",
       cache: "no-store",
@@ -86,10 +87,15 @@ export class Beacon {
   redemptions(scope: Scope, id: string, cursor: string, signal?: AbortSignal) {
     return this.request<Records<Redemption>>("invitations/" + encodeURIComponent(id) + "/redemptions", { ...scope, limit: "50", ...(cursor && { cursor }) }, signal);
   }
-  async issue(scope: Scope, spec: { count: number; maxUses: number; inviterId?: string; expiresAt?: string }) {
-    const batch = await this.request<IssuedBatch>("invitations", scope, undefined, spec);
-    void this.client.invalidateQueries({ queryKey: ["beacon", scope, "invitations"] });
-    return batch;
+  // What a request that failed did is not known when its reply was lost, so
+  // that a failed change reads the lists again too. With the same key, Beacon
+  // takes another try for the same change.
+  async issue(scope: Scope, spec: { count: number; maxUses: number; inviterId?: string; expiresAt?: string }, key?: string) {
+    try {
+      return await this.request<IssuedBatch>("invitations", scope, undefined, spec, key);
+    } finally {
+      void this.client.invalidateQueries({ queryKey: ["beacon", scope, "invitations"] });
+    }
   }
   async revoke(scope: Scope, id: string) {
     await this.request("invitations/" + encodeURIComponent(id) + "/revoke", scope, undefined, {});
@@ -108,9 +114,15 @@ export class Beacon {
     } while (cursor);
     return links;
   }
-  async save(scope: Scope, kind: Kind, value: object) {
-    await this.request(kind, scope, undefined, value);
-    await this.client.invalidateQueries({ queryKey: ["beacon", scope] });
+  async save(scope: Scope, kind: Kind, value: object, key?: string) {
+    const refresh = () => this.client.invalidateQueries({ queryKey: ["beacon", scope] });
+    try {
+      await this.request(kind, scope, undefined, value, key);
+    } catch (error) {
+      void refresh();
+      throw error;
+    }
+    await refresh();
   }
   funnel(scope: Scope, params: Funnel, signal?: AbortSignal) {
     return this.request<Report>("funnel", scope, signal, params);
@@ -129,16 +141,25 @@ export function localTime(value: string) {
 export function timestamp(value: string) {
   return value ? new Date(value).toISOString() : "";
 }
+// submitted is the instant of an edited field. One left as it was keeps the
+// saved instant, which its wall clock cannot name in the hour that daylight
+// saving repeats.
+export function submitted(value: string, saved = "") {
+  return value === localTime(saved) ? saved : timestamp(value);
+}
 export function sourceName(entries: Source[], id: string) {
   return entries.find((item) => item.id === id)?.name ?? id;
+}
+export function liveness(status: Status, start = "", end = "", now = Date.now()) {
+  if (status !== "active") return status;
+  if (end && Date.parse(end) <= now) return "expired";
+  return start && Date.parse(start) > now ? "scheduled" : "active";
 }
 export function canExport(link: Link, campaigns: Campaign[], now = Date.now()) {
   const campaign = campaigns.find((item) => item.id === link.campaign);
   return (
-    link.status === "active" &&
-    (!link.expires_at || Date.parse(link.expires_at) > now) &&
-    campaign?.status === "active" &&
-    (!campaign.starts_at || Date.parse(campaign.starts_at) <= now) &&
-    (!campaign.ends_at || Date.parse(campaign.ends_at) > now)
+    liveness(link.status, "", link.expires_at, now) === "active" &&
+    !!campaign &&
+    liveness(campaign.status, campaign.starts_at, campaign.ends_at, now) === "active"
   );
 }

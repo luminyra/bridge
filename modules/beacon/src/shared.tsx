@@ -3,7 +3,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { DateTimePicker } from "@luminyra/console/date-picker";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { Beacon, Scope, Source, Summary, Status } from "./api";
+import { type Beacon, type Campaign, liveness, type Scope, type Source, type Summary, type Status } from "./api";
 
 export const Workspace = createContext<{
   api: Beacon;
@@ -41,18 +41,22 @@ export function useLabels() {
     revoked: t("永久撤销", "Revoked"),
   };
 }
-export function StatusLabel({ status, start, end }: { status: Status; start?: string; end?: string }) {
+// StatusLabel says why something is not live, and of an active link whether its
+// campaign keeps it from opening.
+export function StatusLabel({ status, start, end, campaign }: { status: Status; start?: string; end?: string; campaign?: Campaign }) {
   const labels = useLabels(),
     t = useText();
-  const now = Date.now();
+  const own = liveness(status, start, end);
+  const held = own === "active" && campaign ? liveness(campaign.status, campaign.starts_at, campaign.ends_at) : "active";
   const label =
-    status !== "active"
-      ? labels[status]
-      : end && Date.parse(end) <= now
-        ? t("已到期", "Expired")
-        : start && Date.parse(start) > now
-          ? t("未开始", "Scheduled")
-          : labels.active;
+    held === "active"
+      ? { ...labels, expired: t("已到期", "Expired"), scheduled: t("未开始", "Scheduled") }[own]
+      : {
+          scheduled: t("活动未开始", "Campaign not started"),
+          paused: t("活动已暂停", "Campaign paused"),
+          expired: t("活动已到期", "Campaign expired"),
+          revoked: t("活动已撤销", "Campaign revoked"),
+        }[held];
   return <span className="inline-flex rounded-md bg-muted px-2 py-1 text-xs font-medium">{label}</span>;
 }
 export function Field({ label, children }: { label: string; children: ReactNode }) {

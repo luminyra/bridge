@@ -25,8 +25,9 @@ export function png(url: string) {
 export function archive(links: Pick<Link, "name" | "code" | "url">[]) {
   const files: Record<string, Uint8Array> = {};
   links.forEach((item, i) => {
-    const name = (item.name + "-" + item.code).replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 64);
-    files[i + 1 + "-" + name + ".svg"] = strToU8(svg(item.url));
+    // The code tells links with a long name in common apart.
+    const name = Array.from(item.name.replace(/[^\p{L}\p{N}_-]/gu, "_")).slice(0, 40).join("");
+    files[i + 1 + "-" + name + "-" + item.code.replace(/[^\w-]/g, "_") + ".svg"] = strToU8(svg(item.url));
   });
   return zipSync(files);
 }

@@ -127,8 +127,8 @@ export function Catalog({ kind }: { kind: Kind }) {
     channels: t("按触达方式区分流量来源。", "Group traffic by acquisition channel."),
     placements: t("为每个投放位置设置独立点位。", "Create a placement for each location or surface."),
     links: t(
-      "每个点位使用独立短链接。批量下载包含筛选范围内已启用且未过期的二维码。",
-      "Use one link per placement. ZIP includes enabled, unexpired codes matching the filters.",
+      "每个点位使用独立短链接。批量下载包含筛选范围内已启用、未过期且活动正在进行的二维码。",
+      "Use one link per placement. ZIP includes enabled, unexpired codes of running campaigns matching the filters.",
     ),
   }[kind];
   const canCreate = {
@@ -206,6 +206,7 @@ export function Catalog({ kind }: { kind: Kind }) {
                         status={item.status}
                         start={"starts_at" in item ? item.starts_at : ""}
                         end={"ends_at" in item ? item.ends_at : item.expires_at}
+                        campaign={"campaign" in item ? related?.campaigns.find((c) => c.id === item.campaign) : undefined}
                       />
                     )}
                   </div>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
-import { Beacon, type Link, localTime, canExport, type Campaign, timestamp } from "./api.ts";
+import { Beacon, type Link, liveness, localTime, canExport, type Campaign, submitted, timestamp } from "./api.ts";
 import { archive, svg } from "./qr.ts";
 
 test("Beacon uses the Ward session and selected app and environment, never cookies or a redirect", async (t) => {
@@ -59,6 +59,32 @@ test("QR archive uses safe, unique file names and row actions require eligible l
     assert.equal(strFromU8(data), svg(link.url));
     assert.notEqual(strFromU8(data), svg("https://go.example/r/b"));
   }
+});
+test("QR file names keep the code of links that share a long name", () => {
+  const name = "春".repeat(70);
+  const files = unzipSync(archive(["first-code", "second-code"].map((code) => ({ name, code, url: "https://go.example/r/" + code }))));
+  assert.deepEqual(Object.keys(files).map((file) => file.replace(/春+/, "春")), ["1-春-first-code.svg", "2-春-second-code.svg"]);
+});
+test("an active link of a campaign that is not running has a reason", () => {
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  assert.equal(liveness("active", "2027-01-02T00:00:00Z", "", now), "scheduled");
+  assert.equal(liveness("active", "", "2027-01-01T00:00:00Z", now), "expired");
+  assert.equal(liveness("active", "2026-01-01T00:00:00Z", "2028-01-01T00:00:00Z", now), "active");
+  assert.equal(liveness("paused", "2027-01-02T00:00:00Z", "", now), "paused");
+});
+test("an instant left alone is saved as it was, also in the hour that daylight saving repeats", (t) => {
+  const zone = process.env.TZ;
+  t.after(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+  process.env.TZ = "America/New_York";
+  const saved = "2027-11-07T06:30:00Z";
+  assert.equal(localTime(saved), "2027-11-07T01:30:00");
+  assert.equal(submitted(localTime(saved), saved), saved);
+  assert.equal(submitted("2027-11-08T01:30:00", saved), "2027-11-08T06:30:00.000Z");
+  assert.equal(submitted("", saved), "");
+  assert.equal(submitted("", undefined), "");
 });
 test("wall-clock inputs round trip to UTC including seconds; empty dates stay open", () => {
   const when = "2026-12-28T00:26:12.000Z";
@@ -140,4 +166,25 @@ test("invitation management keeps app, environment, cursor and one-time codes se
   assert.deepEqual(Object.fromEntries(new URL(calls[1].url).searchParams), { ...scope, batchId: "a", cursor: "next+/=", limit: "50" });
   assert.equal(new URL(calls[2].url).searchParams.get("cursor"), "older");
   assert.deepEqual(await calls[3].json(), {});
+});
+
+test("a change that failed reads the lists again, and another try goes under the same key", async (t) => {
+  const api = new Beacon({ server: "https://deck.example/", bearer: async () => "token", expired: () => {} });
+  const scope = { app_id: "shop", env: "dev" };
+  const keys: (string | null)[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: URL, options: RequestInit) => {
+    keys.push(new Headers(options.headers).get("Idempotency-Key"));
+    throw new TypeError("connection lost");
+  });
+  for (const [list, change] of [
+    [["beacon", scope, "catalog", "channels"], () => api.save(scope, "channels", { name: "Print" }, "key-1")],
+    [["beacon", scope, "invitations", "list"], () => api.issue(scope, { count: 1, maxUses: 1 }, "key-2")],
+  ] as const) {
+    api.client.setQueryData(list, {});
+    await assert.rejects(change(), /connection lost/);
+    assert.equal(api.client.getQueryState(list)?.isInvalidated, true);
+  }
+  await assert.rejects(api.save(scope, "channels", { id: "a", name: "Print" }));
+  assert.deepEqual(keys, ["key-1", "key-2", null]);
+  api.client.clear();
 });

@@ -9,7 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { localTime, timestamp, type State, type Kind, type Status } from "./api";
+import { localTime, submitted, type State, type Kind, type Status } from "./api";
 import { Choice, Field, MomentField, useLabels, useText, useWorkspace } from "./shared";
 
 import { ResourceChoice } from "./resources";
@@ -22,30 +22,33 @@ export function Editor({ edit, close }: { edit: Edit; close: () => void }) {
     labels = useLabels();
   const current = edit.item;
   const [status, setStatus] = useState<Status>(current && "status" in current ? current.status : "active");
+  // The same for every try, so that one after a lost reply creates nothing twice.
+  const [key] = useState(() => crypto.randomUUID());
   const save = useMutation(
     {
       mutationFn: async (data: FormData) => {
         const read = (name: string) => String(data.get(name) ?? "").trim();
-        const base = { id: current?.id, name: read("name") };
+        const base = { id: current?.id, revision: current?.revision, name: read("name") };
         if (!base.name) throw new Error(t("请输入名称", "Enter a name"));
+        const send = (value: object) => api.save(scope, edit.kind, value, current ? undefined : key);
         switch (edit.kind) {
           case "channels":
-            return api.save(scope, edit.kind, base);
+            return send(base);
           case "placements":
-            return api.save(scope, edit.kind, { ...base, channel: edit.item?.channel ?? read("channel") });
+            return send({ ...base, channel: edit.item?.channel ?? read("channel") });
           case "campaigns": {
-            const starts_at = timestamp(read("starts_at")),
-              ends_at = timestamp(read("ends_at"));
-            if (starts_at && ends_at && starts_at >= ends_at) throw new Error(t("结束时间应晚于开始时间", "End must be later than start"));
-            return api.save(scope, edit.kind, { ...base, status, goal: read("goal"), destination: read("destination"), starts_at, ends_at });
+            const starts_at = submitted(read("starts_at"), edit.item?.starts_at),
+              ends_at = submitted(read("ends_at"), edit.item?.ends_at);
+            if (starts_at && ends_at && Date.parse(starts_at) >= Date.parse(ends_at)) throw new Error(t("结束时间应晚于开始时间", "End must be later than start"));
+            return send({ ...base, status, goal: read("goal"), destination: read("destination"), starts_at, ends_at });
           }
           case "links":
-            return api.save(scope, edit.kind, {
+            return send({
               ...base,
               status,
               campaign: edit.item?.campaign ?? read("campaign"),
               placement: edit.item?.placement ?? read("placement"),
-              expires_at: timestamp(read("expires_at")),
+              expires_at: submitted(read("expires_at"), edit.item?.expires_at),
               shareable: data.has("shareable"),
             });
         }
@@ -156,7 +159,15 @@ export function Editor({ edit, close }: { edit: Edit; close: () => void }) {
               )}
             </>
           )}
-          <ErrorAlert error={save.error} />
+          <ErrorAlert
+            error={
+              (save.error as { status?: number } | null)?.status !== 409
+                ? save.error
+                : current
+                  ? t("未保存：打开后已有其他人修改。请关闭后重新编辑。", "Not saved: someone else changed this after you opened it. Close and edit it again.")
+                  : t("上一次请求已创建此项，内容与当前填写的不同。请关闭后在列表中编辑。", "The last request already created this with other content. Close and edit it in the list.")
+            }
+          />
           <DialogFooter>
             <Button type="button" variant="outline" disabled={save.isPending} onClick={close}>
               {t("取消", "Cancel")}

@@ -104,17 +104,10 @@ function View() {
             {t("刷新", "Refresh")}
           </Button>
         </header>
-        {error ? (
-          (operator.error as { status?: number })?.status === 403 ? (
-            <ChooseApp denied />
-          ) : (
-            <ErrorAlert error={error} />
-          )
-        ) : loading ? (
-          <p role="status">{t("正在加载…", "Loading…")}</p>
-        ) : !scope.app_id ? (
-          <ChooseApp ids={operator.data?.apps} />
-        ) : summary && operator.data ? (
+        {/* What was read before stays when reading it again fails: a page may
+            hold unsaved input, or codes that are shown once. */}
+        {summary && operator.data && <ErrorAlert error={error} />}
+        {summary && operator.data ? (
           <Workspace
             key={JSON.stringify([scope, current.slug])}
             value={{
@@ -141,6 +134,16 @@ function View() {
               <Catalog kind="campaigns" />
             )}
           </Workspace>
+        ) : error ? (
+          (operator.error as { status?: number })?.status === 403 ? (
+            <ChooseApp denied />
+          ) : (
+            <ErrorAlert error={error} />
+          )
+        ) : loading ? (
+          <p role="status">{t("正在加载…", "Loading…")}</p>
+        ) : !scope.app_id ? (
+          <ChooseApp ids={operator.data?.apps} />
         ) : (
           <ChooseApp denied ids={operator.data?.apps} />
         )}
