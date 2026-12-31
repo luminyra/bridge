@@ -16,6 +16,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crate: A file's page no longer shows the content that was opened of the file before.
 - crate: Restoring purposes keeps each answer with its purpose, and lists those that have only unfinished uploads. A change that cannot be undone is confirmed also while the number of files is not known.
 - crate, lark: Settings cannot be typed in while they are being saved, which lost what was typed.
+- coffer: A link to something of another organization says so. Refusals say in Chinese too what is wrong. Revoking a grant shows its places, and other grants that let the machine go on.
 
 ## [0.11.0] - 2026-12-31
 

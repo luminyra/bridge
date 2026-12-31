@@ -174,6 +174,35 @@ describe("changes that cannot be undone", { concurrency: 3 }, () => {
     });
   }
 
+  test("a grant is revoked with its places in sight, and others that let the machine go on", async () => {
+    const { page, close } = await open("grants");
+    await page.route(/\/v1\/grants\?.*subject=/, async (route) => {
+      const { items } = await (await route.fetch()).json();
+      await route.fulfill({ json: { items: [...items, { ...items[0], id: uid(29), approval: false, constraints: { repository: items[0].constraints.repository.slice(0, 1) } }] } });
+    });
+    await page.getByRole("button", { name: `Revoke: Comment on an issue, ${uid(1)}`, exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByText("shanyu/handbook").waitFor();
+    await dialog.getByText("It has 1 other grant in force").waitFor();
+    assert.deepEqual(await audit(page), []);
+    await close();
+  });
+
+  test("a refusal says in Chinese too what is wrong, with coffer's own words", async () => {
+    const { page, close } = await open("credentials", { locale: "zh-CN" });
+    await page.route("**/v1/credentials", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 409, contentType: "application/problem+json", body: JSON.stringify({ title: "Conflict", status: 409, detail: "a credential with this name exists" }) }) : route.continue()));
+    await page.getByRole("button", { name: "登记凭据" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("名称").fill("github-docs");
+    await dialog.getByLabel("密钥", { exact: true }).fill("github_pat_NOT_A_REAL_ONE_0123456789");
+    await dialog.getByRole("button", { name: "登记凭据" }).click();
+    await dialog.getByText("已有同名的凭据").waitFor();
+    await dialog.getByText("原始信息").click();
+    await dialog.getByText("a credential with this name exists").waitFor();
+    assert.deepEqual(await audit(page), []);
+    await close();
+  });
+
   test("a check of an unknown outcome records what was found", async () => {
     const { page, sent, close } = await open(`invocations/${uid(35)}`);
     await page.getByRole("button", { name: "Record a check", exact: true }).click();
@@ -322,6 +351,14 @@ describe("who is signed in", { concurrency: 3 }, () => {
     await go.click();
     await page.getByRole("heading", { name: "Approvals" }).waitFor();
     await context.close();
+  });
+
+  test("a link to something of another organization says so", async () => {
+    const { page, close } = await open("credentials");
+    await page.route(`**/v1/invocations/${plain}`, (route) => route.fulfill({ status: 403, contentType: "application/problem+json", body: JSON.stringify({ title: "Forbidden", status: 403 }) }));
+    await page.goto(`${base}/#/approvals/${plain}`);
+    await page.getByText("It may belong to another organization").waitFor();
+    await close();
   });
 
   test("a manager who stops being one loses the console with the next refusal", async () => {

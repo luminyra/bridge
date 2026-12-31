@@ -22,8 +22,9 @@ export function Detail<T>({ query, title, children }: { query: UseQueryResult<T>
   }
   if (query.error) {
     // A link may be to something of another organization, of which coffer
-    // says no more than that it is not there.
-    const missing = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 400);
+    // says no more than that it is forbidden, as of what is not there. Whoever
+    // gets this far manages the organization.
+    const missing = query.error instanceof ApiError && [400, 403, 404].includes(query.error.status);
     return (
       <>
         <PageHeader title={title} />

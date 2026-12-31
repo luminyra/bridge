@@ -2,6 +2,7 @@ import type { Product } from "@luminyra/console/console";
 import { mutations } from "@luminyra/console/lib/cache";
 import { type ConsoleMutationMeta, createQueryClient } from "@luminyra/console/lib/query";
 
+import { errorAction } from "@/components/raw";
 import { answered } from "@/lib/idempotency";
 import { productArt } from "@/product-art";
 
@@ -11,7 +12,7 @@ declare module "@tanstack/react-query" {
   }
 }
 
-export const product: Product = { name: "coffer", ...productArt };
+export const product: Product = { name: "coffer", ...productArt, errorAction };
 
 // Whether a change was made is unknown when the way to coffer or coffer
 // itself failed, and a refusal may say that something changed meanwhile: the

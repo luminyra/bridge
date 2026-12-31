@@ -23,7 +23,8 @@ import { useFilters } from "@luminyra/console/lib/use-filters";
 import { useLabel } from "@/hooks/use-label";
 import { api, type Grant } from "@/lib/api";
 import { soon } from "@/lib/days";
-import { allCredentialsQuery, grantsQuery, pageSize, usePages } from "@/lib/queries";
+import { overlaps } from "@/lib/grants";
+import { allCredentialsQuery, grantsQuery, pageSize, subjectGrantsQuery, usePages } from "@/lib/queries";
 
 const route = getRouteApi("/grants");
 
@@ -40,6 +41,37 @@ function Approval({ grant: g }: { grant: Grant }) {
   const { t } = useTranslation();
   if (g.approval) return t("grants.each");
   return g.warning ? <Badge variant="warning">{t("grants.none")}</Badge> : <span className="text-muted-foreground">{t("grants.none")}</span>;
+}
+
+// Scope is where a grant holds.
+function Scope({ grant: g }: { grant: Grant }) {
+  return (
+    <ul className="flex flex-col font-mono text-[13px]">
+      {Object.entries(g.constraints).flatMap(([name, values]) => values.map((v) => (
+        <li key={`${name} ${v.value}`} title={`${name} ${v.value}`} className="[overflow-wrap:anywhere]">
+          {scopeText(v)}
+        </li>
+      )))}
+    </ul>
+  );
+}
+
+// Revoked is the grant that is about to go, and how many others let the machine
+// go on.
+function Revoked({ grant: g }: { grant: Grant }) {
+  const { t } = useTranslation();
+  const label = useLabel();
+  const others = useQuery(subjectGrantsQuery(g.subject)).data?.filter((other) => overlaps(g, other)).length ?? 0;
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <Machine id={g.subject} name={g.subject_name} hidden={g.hidden?.subject_name} />
+      <p>
+        {label("actions", g.action)} · {t("grants.with", { name: g.credential })}
+      </p>
+      <Scope grant={g} />
+      {others > 0 && <Note alarm title={t("grants.stillTitle")}>{t("grants.still", { count: others })}</Note>}
+    </div>
+  );
 }
 
 // Grants lists who may do what with which credential, until when.
@@ -72,13 +104,7 @@ export function Grants() {
       header: t("grants.scope"),
       meta: { className: "sm:min-w-36", wide: true },
       cell: ({ row: { original: g } }) => (
-        <ul className="flex flex-col font-mono text-[13px]">
-          {Object.entries(g.constraints).flatMap(([name, values]) => values.map((v) => (
-            <li key={`${name} ${v.value}`} title={`${name} ${v.value}`} className="[overflow-wrap:anywhere]">
-              {scopeText(v)}
-            </li>
-          )))}
-        </ul>
+        <Scope grant={g} />
       ),
     }),
     col.display({
@@ -128,12 +154,7 @@ export function Grants() {
             done={t("grants.revoked")}
             onConfirm={() => api((client) => client.revoke(g.id))}
           >
-            <div className="flex flex-col gap-3 text-sm">
-              <Machine id={g.subject} name={g.subject_name} hidden={g.hidden?.subject_name} />
-              <p>
-                {label("actions", g.action)} · {t("grants.with", { name: g.credential })}
-              </p>
-            </div>
+            <Revoked grant={g} />
           </ConfirmDialog>
         ),
     }),

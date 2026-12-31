@@ -18,5 +18,6 @@ export const qk = {
   credential: (id: string) => ["credential", id] as const,
   grants: (filter: Filter) => ["grants", filter] as const,
   allGrants: () => ["all-grants"] as const,
+  subjectGrants: (subject: string) => ["subject-grants", subject] as const,
   audit: (filter: Filter) => ["audit", filter] as const,
 };

@@ -74,5 +74,8 @@ export const credentialQuery = (id: string) => queryOptions({ queryKey: qk.crede
 
 export const grantsQuery = (filter: Filter) => pages<Grant>(qk.grants(filter), (page) => api((c) => c.grants({ ...filters(filter), ...page })));
 export const allGrantsQuery = queryOptions({ queryKey: qk.allGrants(), queryFn: () => api((c) => c.grants({ limit: most })).then((p) => p.items), staleTime: 60_000 });
+// subjectGrantsQuery is what one machine may do, as far as a page of the API has
+// it.
+export const subjectGrantsQuery = (subject: string) => queryOptions({ queryKey: qk.subjectGrants(subject), queryFn: () => api((c) => c.grants({ subject, limit: most })).then((p) => p.items) });
 
 export const auditQuery = (filter: Filter) => pages<AuditEvent>(qk.audit(filter), (page) => api((c) => c.audit({ ...filters(filter), ...page })));

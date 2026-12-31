@@ -4,16 +4,19 @@ import { serverURL } from "@luminyra/console/lib/server";
 import { SessionOver, type WardProvider } from "@luminyra/console/lib/ward";
 
 import { sdkHttpOptions } from "../../../../src/lib/sdk.ts";
+import { refusalOf } from "./refusal";
 import { i18n } from "./text";
 import { actThrough, bearer, type Host } from "./ward";
 
 // ApiError is a refusal of coffer's: its HTTP status, its code, when it
-// has one, and what it says.
+// has one, and what the console says of it; detail is what coffer says, in
+// English, where that is safe to show.
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly detail = "",
   ) {
     super(message);
   }
@@ -73,9 +76,10 @@ async function request<T>(operation: (client: CofferClient) => Promise<T>): Prom
     const key = `errors.${error.status}`;
     const said = i18n.exists(key) ? i18n.t(key as "errors.403") : i18n.t("errors.other", { status: error.status });
     // Only RFC 9457 validation details are safe to show, and they are in English.
-    const detail = isRecord(error.details) && typeof error.details.detail === "string" ? error.details.detail : "";
     const validation = error.status === 400 || error.status === 409 || error.status === 422;
-    throw new ApiError(error.status, error.code, validation && i18n.language.startsWith("en") && detail ? detail : said);
+    const detail = validation && isRecord(error.details) && typeof error.details.detail === "string" ? error.details.detail : "";
+    const refusal = refusalOf(detail);
+    throw new ApiError(error.status, error.code, refusal ? i18n.t(`refusals.${refusal.key}`, { value: refusal.value }) : i18n.language.startsWith("en") && detail ? detail : said, detail);
   }
 }
 

@@ -126,6 +126,7 @@
     "expires": "到期",
     "id": "标识",
     "notHere": "这里没有这条内容。它可能属于别的组织，可在侧栏切换组织后再看。",
+    "raw": "原始信息",
     "reason": "原因",
     "state": "状态",
     "you": "你"
@@ -262,7 +263,7 @@
     "noLoadedMatch": "当前已加载的凭据没有匹配项，可继续加载。",
     "pickCredential": "选择凭据",
     "revoke": "撤销",
-    "revokeHint": "机器从现在起不能再这样做，已批准但还没发送的也不行。",
+    "revokeHint": "机器从现在起不能再凭这项授权这样做，已批准但还没发送的也不行。",
     "revokeOf": "撤销：{{name}}",
     "revokeTitle": "撤销这项授权？",
     "revoked": "已撤销",
@@ -275,6 +276,9 @@
       "live": "有效",
       "revoked": "已撤销"
     },
+    "still_one": "它还有 {{count}} 项有效的授权允许同样的操作，范围也有重叠，那些授权允许的部分不受影响。",
+    "still_other": "它还有 {{count}} 项有效的授权允许同样的操作，范围也有重叠，那些授权允许的部分不受影响。",
+    "stillTitle": "机器仍然可以做其中一部分",
     "subject": "机器",
     "subjectHint": "机器在身份服务里的标识，或带智能体角色的用户标识。",
     "subjectInvalid": "请填写标识，不含空格。",
@@ -391,6 +395,11 @@
     "unknown": "结果不明",
     "unreachable": "连不上服务方",
     "unreadable_response": "无法读懂返回内容"
+  },
+  "refusals": {
+    "nameTaken": "已有同名的凭据，请换一个名称。",
+    "subject": "机器必须有效，或者是带智能体角色的用户，并且属于这个组织或归你所有。请检查标识。",
+    "unknownValue": "用这份凭据找不到 {{value}}。请检查名称，以及凭据能访问的范围。"
   },
   "review": {
     "done": "已记录",

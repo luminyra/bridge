@@ -126,6 +126,7 @@
     "expires": "Expires",
     "id": "ID",
     "notHere": "It is not here. It may belong to another organization, which you can switch to in the sidebar.",
+    "raw": "Exact message",
     "reason": "Reason",
     "state": "State",
     "you": "You"
@@ -262,7 +263,7 @@
     "noLoadedMatch": "No matches in the loaded credentials. More are available.",
     "pickCredential": "Pick a credential",
     "revoke": "Revoke",
-    "revokeHint": "The machine can no longer do this from now on, not even what was approved but not sent.",
+    "revokeHint": "From now on the machine can no longer do this under this grant, not even what was approved but not sent.",
     "revokeOf": "Revoke: {{name}}",
     "revokeTitle": "Revoke this grant?",
     "revoked": "Revoked",
@@ -275,6 +276,9 @@
       "live": "In force",
       "revoked": "Revoked"
     },
+    "still_one": "It has {{count}} other grant in force for the same action and some of the same places, and keeps what that allows.",
+    "still_other": "It has {{count}} other grants in force for the same action and some of the same places, and keeps what those allow.",
+    "stillTitle": "The machine can still do some of this",
     "subject": "Machine",
     "subjectHint": "The ID of the machine in ward, or of a user with the agent role.",
     "subjectInvalid": "An ID, without spaces.",
@@ -391,6 +395,11 @@
     "unknown": "Outcome unknown",
     "unreachable": "The provider could not be reached",
     "unreadable_response": "The answer could not be read"
+  },
+  "refusals": {
+    "nameTaken": "There is a credential with this name already. Pick another name.",
+    "subject": "The machine must be active, or a user with the agent role, in this organization or owned by you. Check its ID.",
+    "unknownValue": "{{value}} was not found with this credential. Check the name, and what the credential has access to."
   },
   "review": {
     "done": "Recorded",
