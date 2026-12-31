@@ -61,6 +61,9 @@ refuse GET /api/tug/api/tug/extra
 pass GET /api/pier/v1/admin/status
 pass GET /api/pier/v1/admin/cluster
 pass GET /api/pier/v1/admin/audit
+pass GET /api/pier/v1/admin/audit?before=120
+refuse GET /api/pier/v1/admin/audit?before=x
+refuse GET /api/pier/v1/admin/audit?limit=1000
 pass GET /api/pier/v1/admin/devices?node=us%2Bwest&offset=100
 pass POST /api/pier/v1/admin/publish
 pass POST /api/pier/v1/admin/rollback

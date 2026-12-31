@@ -3,6 +3,7 @@ import { columns } from "@luminyra/console/lib/table";
 import { Section } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
+import { Unsaved } from "@luminyra/console/unsaved";
 import { When } from "@luminyra/console/when";
 import { useState, type ReactNode } from "react";
 
@@ -65,6 +66,7 @@ function Editor({ base, current, ask, zh, close }: { base: Release; current: num
   const number = (n: number) => Number.isNaN(n) ? "" : n;
   const fields = { rate: zh ? "每秒速率" : "Rate per second", burst: zh ? "突发量" : "Burst", max_sessions: zh ? "限流桶容量" : "Bucket capacity" };
   return <div className="grid gap-4 p-4 text-sm">
+    <Unsaved dirty={changes(base, config).length > 0} />
     <p>{zh ? "速率为 0 时不限流，突发量 0 等效于 1。服务标识是命令高 16 位。主题不含 RPC 前缀，留空使用服务名。超时 0 使用默认 5000 毫秒。" : "Rate 0 disables limiting. Burst 0 means 1. The service ID is the command’s high 16 bits. Omit the RPC prefix. An empty subject uses the name. Timeout 0 means 5000 ms."}</p>
     <div className="grid gap-3 sm:grid-cols-3">
       {(Object.keys(fields) as (keyof typeof fields)[]).map(key => <label key={key}>{fields[key]}

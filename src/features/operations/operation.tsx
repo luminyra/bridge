@@ -44,7 +44,9 @@ export function operation<T>(name: Name, { load, figures, View }: Operation<T>):
     },
     View(props) {
       const { data, error } = useData(props, false);
-      return error ? <ErrorAlert error={error} /> : data ? <View data={data} {...props} /> : <Skeleton className="h-52 rounded-xl" />;
+      // A failed refresh keeps what was read, and whatever is open in it.
+      if (!data) return error ? <ErrorAlert error={error} /> : <Skeleton className="h-52 rounded-xl" />;
+      return <div className="grid min-w-0 gap-5">{error && <ErrorAlert error={error} />}<View data={data} {...props} /></div>;
     },
   });
 }

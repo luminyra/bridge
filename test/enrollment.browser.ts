@@ -3,6 +3,7 @@ import test from "node:test";
 import { openDeck } from "./integration.ts";
 
 const studio = "01a2a202-8d5b-7f81-9894-74224bdb64fe";
+const harbor = "01a2a202-8d60-7a76-a67e-cdc8c056fd12";
 for (const service of ["beacon", "parley", "berth"] as const) {
   test(service + " activates the selected business app only after confirmation and reads it back", async (t) => {
     let writes = 0;
@@ -74,4 +75,32 @@ test("a target without enrollment permission never offers the write action", asy
   await section.getByText(/not prepared for enrollment/).waitFor();
   assert.equal(await section.getByRole("button", { name: /Enable .+ for app/ }).count(), 0);
   assert.equal(writes, 0);
+});
+
+test("a one-time key stays until it is saved, also when the service stops answering", async (t) => {
+  let down = false;
+  const page = await openDeck(t, "apps/" + harbor + "?setup=parley", async (p) => {
+    await p.route("**/api/parley/v1/admin/operator", (r) => (down ? r.fulfill({ status: 503, json: {} }) : r.fallback()));
+    p.on("response", (r) => {
+      if (r.request().method() === "POST" && r.url().endsWith("/enrollments")) down = true;
+    });
+  });
+  page.setDefaultTimeout(10000);
+  const section = page.locator("#parley-app-access");
+  await section.getByRole("button", { name: /Enable .+ for app/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirm enrollment" }).click();
+  const key = dialog.getByRole("textbox", { name: "One-time backend key" });
+  await key.waitFor();
+  const value = await key.inputValue();
+  // Coming back to the tab has the page read again what it may do.
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.waitForTimeout(4000);
+  assert.equal(await key.inputValue(), value);
+  down = false;
+  await dialog.getByRole("button", { name: "I saved the key. Close" }).click();
+  await section.getByText("Service enabled", { exact: true }).waitFor();
 });

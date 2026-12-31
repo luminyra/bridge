@@ -13,7 +13,7 @@
     "keyHint": "Save this key in the application backend’s secret store now. Deck cannot show it again after you close this dialog.",
     "saved": "I saved the key. Close",
     "invalid": "The service returned an unconfirmed enrollment result. Check its status.",
-    "lost": "No response was received. Check the enrollment first. If Parley is enabled but its key was lost, contact the deployment administrator."
+    "lost": "No response was received. Check the enrollment first. If Parley is enabled but its key was lost, contact the deployment administrator. Do not create it again."
   },
   "deploymentApps": {
     "confirmed": "Access confirmed",
@@ -200,6 +200,7 @@
     "scope": "App scope",
     "overview": "App overview",
     "healthy": "App is running normally",
+    "checkingServices": "Checking services…",
     "needsAttention": "App needs attention",
     "serviceSummary": "{{enrolled}} set up · {{pending}} to set up · {{attention}} with issues",
     "businessServices": "Business services",

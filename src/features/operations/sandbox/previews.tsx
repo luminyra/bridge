@@ -38,12 +38,14 @@ async function refreshOnConflict(error: unknown, refresh: Props["refresh"]) {
 export function Previews({ client, zh, refresh, lease }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [url, setURL] = useState<string>();
+  // The service names a link only once, when it is made.
+  const [links, setLinks] = useState<{ id: string; port: number; url: string }[]>([]);
+  const drop = (id: string) => setLinks((all) => all.filter((link) => link.id !== id));
   const form = useForm<Form>({ defaultValues: { port: "", ttl: "3600" } });
   useEffect(() => {
     setExpanded(false);
     setDialogOpen(false);
-    setURL(undefined);
+    setLinks([]);
   }, [lease.id]);
   const key = ["operations", "atoll", "previews", lease.id];
   const query = useQuery({
@@ -70,7 +72,7 @@ export function Previews({ client, zh, refresh, lease }: Props) {
     }
     try {
       const result = createdPreview.parse(await client.openPreview(lease.id, portNumber, ttlNumber));
-      setURL(result.url);
+      setLinks((all) => [...all, { id: result.id, port: portNumber, url: result.url }]);
       await query.refetch();
     } catch (error) {
       await refreshOnConflict(error, refresh);
@@ -79,7 +81,7 @@ export function Previews({ client, zh, refresh, lease }: Props) {
   const close = async (id: string) => {
     try {
       await client.closePreview(lease.id, id);
-      setURL(undefined);
+      drop(id);
       await query.refetch();
     } catch (error) {
       await refreshOnConflict(error, refresh);
@@ -121,11 +123,12 @@ export function Previews({ client, zh, refresh, lease }: Props) {
             </FormField>
           </FormDialog>
         </div>
-        {url && <div className="flex min-w-0 items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
+        {links.map(({ id, port, url }) => <div key={id} className="flex min-w-0 items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
           <Link className="size-4 shrink-0" aria-hidden />
+          <span className="shrink-0 text-muted-foreground">{port}</span>
           <a className="min-w-0 truncate text-brand-ink hover:underline" href={url} target="_blank" rel="noreferrer">{url}</a>
-          <Button size="icon" variant="ghost" aria-label={zh ? "清除链接" : "Clear link"} onClick={() => setURL(undefined)}><X /></Button>
-        </div>}
+          <Button size="icon" variant="ghost" aria-label={zh ? "清除链接" : "Clear link"} onClick={() => drop(id)}><X /></Button>
+        </div>)}
         {query.error ? <ErrorAlert error={query.error} /> : <List loading={query.isPending} empty={!linkCount && (zh ? "还没有预览链接。" : "No preview links yet.")}>
           {query.data?.previews.map((preview) => <ListItem key={preview.id}>
             <div className="grid min-w-0 gap-1">

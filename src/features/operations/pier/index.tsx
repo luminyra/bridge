@@ -46,9 +46,12 @@ export const pier = operationFrame("pier", {
   },
   View({ api, zh }) {
     const q = useStatus(api, false, zh);
-    if (q.error) return <div className="grid justify-items-start gap-3"><ErrorAlert error={q.error} /><Button variant="outline" size="sm" disabled={q.isFetching} onClick={() => void q.refetch()}>{zh ? "重试" : "Try again"}</Button></div>;
+    const problem = q.error && <div className="grid justify-items-start gap-3"><ErrorAlert error={q.error} /><Button variant="outline" size="sm" disabled={q.isFetching} onClick={() => void q.refetch()}>{zh ? "重试" : "Try again"}</Button></div>;
+    // The state of a single node is not shown once it cannot be read. The
+    // cluster stays, with the configuration that someone may be editing in it.
+    if (problem && !q.data?.control) return problem;
     if (!q.data) return <Skeleton role="status" aria-label={zh ? "正在读取节点状态" : "Loading node status"} className="h-48 rounded-xl" />;
-    if (q.data.control) return <Cluster key={String(q.data.can_write === true)} api={api} zh={zh} writable={q.data.can_write === true} status={q.data} />;
+    if (q.data.control) return <div className="grid min-w-0 gap-5">{problem}<Cluster key={String(q.data.can_write === true)} api={api} zh={zh} writable={q.data.can_write === true} status={q.data} /></div>;
     return <Snapshot data={q.data} zh={zh} readAt={q.dataUpdatedAt} />;
   },
 });

@@ -26,7 +26,17 @@ export const devices = z.object({ total: count, devices: z.array(z.object({
 export const audit = z.object({ events: z.array(z.object({
   at: z.string(), actor: z.string(), action: z.string(), node: z.string().optional(), user: z.string().optional(),
   device: z.string().optional(), revision: count.optional(), result: z.string(),
-})) });
+})), next: count.default(0) });
+
+// auditPath is the page of the audit log before a record, or the newest.
+export const auditPath = (before: number) => "/v1/admin/audit" + (before ? "?before=" + before : "");
+
+// drainEffect says what draining a node does to the clients connected to it.
+export function drainEffect(nodes: ClusterState["nodes"], node: string, zh: boolean) {
+  const effect = zh ? "停止接入新连接，并分批要求现有客户端重新连接到其他节点。" : "Stop admitting new connections and ask existing clients, in batches, to reconnect to other nodes.";
+  if (nodes.some(n => n.node !== node && n.online && !n.draining)) return effect;
+  return effect + (zh ? "当前没有其他可接入的节点，所有客户端都会掉线，直到有节点恢复。" : " No other node takes connections now: every client goes offline until one does.");
+}
 
 export function devicePath(node: string, offset: number) {
   return "/v1/admin/devices?" + new URLSearchParams({ node, offset: String(offset) });

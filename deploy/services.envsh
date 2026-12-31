@@ -96,10 +96,16 @@ service() {
     path=
     case "$host" in */*) path=/${host#*/} host=${host%%/*} ;; esac
     at=$host
-    case "$host" in *:[0-9]*) ;; *) at=$host:$port ;; esac
+    # An IPv6 address has colons of its own, in brackets.
+    case "$host" in
+    \[*\]) at=$host:$port name_of=$host ;;
+    \[*) name_of=${host%:*} ;;
+    *:[0-9]*) name_of=${host%:*} ;;
+    *) at=$host:$port name_of=$host ;;
+    esac
     echo "upstream deck_$name { server $at; keepalive 8; }" >> "$upstreams"
     # The name that the certificate of an https upstream must be for.
-    tls_name=${tls_name:-${host%:*}}
+    tls_name=${tls_name:-$name_of}
     # Of these services only the operations that deck calls are passed on.
     # Each line of <service>.routes is one of them, method:path?query as sent,
     # and the dev proxy (dev-proxy.ts) reads the same files. Atoll's command

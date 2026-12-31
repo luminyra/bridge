@@ -115,6 +115,14 @@ for setting in 'DECK_INTERNAL_APP_IDS=valid "bad"' 'DECK_INTERNAL_APP_IDS=*' "CR
         failed=1
     fi
 done
+shown() {
+    docker run --rm -e WARD_ISSUER=https://a.example -e DECK_APP=app -e "TILL_SERVER=$1" "$image" nginx -T 2>/dev/null
+}
+# An IPv6 upstream without a port gets that of its scheme, like any other.
+for at in 'https://[fd00::10] [fd00::10]:443' 'https://[fd00::10]:8443 [fd00::10]:8443' 'http://[fd00::10]/base [fd00::10]:80' 'https://10.0.0.1 10.0.0.1:443' 'https://10.0.0.1:8443 10.0.0.1:8443'; do
+    same "upstream of ${at% *}" "$(shown "${at% *}" | sed -n 's/^upstream deck_till { server \([^;]*\);.*/\1/p')" "${at#* }"
+done
+same "the certificate name of an IPv6 upstream" "$(shown 'https://[fd00::10]' | grep -c 'proxy_ssl_name \[fd00::10\];')" 1
 # Over https an upstream must show a certificate for its name from an authority
 # that Deck trusts, or it gets no request, the operator's token least of all.
 config_dir=$(mktemp -d)
@@ -139,7 +147,7 @@ same "requests sent to unproven upstreams" "$(docker logs "$net-secure" 2>&1)" "
 same "a private authority" "$(secure -e TILL_SERVER=https://secure.internal:8443 -e UPSTREAM_CA_FILE=/tls/ca.pem)" "/v1/me auth=Bearer x 200"
 same "a certificate for the name set" "$(secure -e TILL_SERVER=https://other.internal:8443 -e TILL_TLS_NAME=secure.internal -e UPSTREAM_CA_FILE=/tls/ca.pem)" "/v1/me auth=Bearer x 200"
 for setting in UPSTREAM_CA_FILE=/missing.pem UPSTREAM_CA_FILE=/etc/hosts 'TILL_TLS_NAME=a;b'; do
-    if check -e TILL_SERVER=https://a.example -e "$setting" >/dev/null 2>&1; then
+    if check -e TILL_SERVER=https://10.0.0.1 -e "$setting" >/dev/null 2>&1; then
         echo "$setting was taken" >&2
         failed=1
     fi

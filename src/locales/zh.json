@@ -200,6 +200,7 @@
     "scope": "应用范围",
     "overview": "应用概览",
     "healthy": "应用运行正常",
+    "checkingServices": "正在检查各项服务…",
     "needsAttention": "应用需要处理",
     "serviceSummary": "{{enrolled}} 项已接入 · {{pending}} 项待接入 · {{attention}} 项异常",
     "businessServices": "业务服务",

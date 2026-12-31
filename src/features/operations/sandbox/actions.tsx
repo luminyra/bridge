@@ -15,9 +15,11 @@ interface Props {
   client: AtollClient;
   zh: boolean;
   refresh: () => Promise<void>;
+  // A list that could not be read again opens nothing new. What is open stays.
+  disabled?: boolean;
 }
 
-export function Lifetime({ client, zh, refresh, source }: Props & { source: Lease | Template }) {
+export function Lifetime({ client, zh, refresh, disabled, source }: Props & { source: Lease | Template }) {
   const [open, setOpen] = useState(false);
   const form = useForm({ defaultValues: { ttl: "" } });
   const key = useRef("");
@@ -32,7 +34,7 @@ export function Lifetime({ client, zh, refresh, source }: Props & { source: Leas
       form={form}
       invalidates={false}
       open={open}
-      trigger={<Button size="sm" variant={lease ? "quiet" : "outline"}>{!lease && <Plus />}{action}</Button>}
+      trigger={<Button size="sm" variant={lease ? "quiet" : "outline"} disabled={disabled}>{!lease && <Plus />}{action}</Button>}
       title={title}
       description={lease ? `${source.template} · ${source.id}` : `${source.name} · v${source.version} · ${source.cpu} CPU · ${source.memory_mib} MiB`}
       submitLabel={action}
@@ -78,11 +80,11 @@ export function Lifetime({ client, zh, refresh, source }: Props & { source: Leas
   );
 }
 
-export function Stop({ client, zh, refresh, lease }: Props & { lease: Lease }) {
+export function Stop({ client, zh, refresh, disabled, lease }: Props & { lease: Lease }) {
   const label = zh ? "结束" : "End";
   return (
     <ConfirmDialog
-      trigger={<Button size="sm" variant="quietDanger">{label}</Button>}
+      trigger={<Button size="sm" variant="quietDanger" disabled={disabled}>{label}</Button>}
       title={zh ? "结束沙箱？" : "End sandbox?"}
       description={zh ? `将停止 ${lease.template}（${lease.id}）中的进程并删除沙箱内的文件。此操作无法撤销。` : `This stops all processes in ${lease.template} (${lease.id}) and deletes its files. This cannot be undone.`}
       confirmLabel={label}

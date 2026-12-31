@@ -80,7 +80,8 @@ export function AppPage() {
   const enrolled = services.filter((s) => s.apps?.[id]).length;
   const summary = (Object.keys(tones) as RowState[]).filter((k) => counts.has(k));
   const shown = services.filter((s) => filter === "allServices" || (s.apps && !s.error && (filter === "enrolled" ? !!s.apps[id] : !s.apps[id])));
-  const attention = services.filter((s) => ["missing", "invalid", "unknown", "broken"].includes(status(s))).length;
+  const attention = services.filter((s) => s.error || ["missing", "invalid", "unknown", "broken"].includes(status(s))).length;
+  const checking = services.some((s) => !s.error && ["unread", "checking"].includes(status(s)));
   const groups = serviceGroups.map((group) => ({ ...group, services: shown.filter((s) => group.names.some((name) => name === s.name)) })).filter((group) => group.services.length);
   const groupedNames = new Set(groups.flatMap((group) => group.services.map((s) => s.name)));
   const otherServices = shown.filter((s) => !groupedNames.has(s.name));
@@ -113,9 +114,9 @@ export function AppPage() {
         <section className="deck-app-overview deck-surface" aria-labelledby="app-overview-title">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("apps.overview")}</p>
-            <h2 className="mt-1 text-section" id="app-overview-title">{t(attention ? "apps.needsAttention" : "apps.healthy")}</h2>
+            <h2 className="mt-1 text-section" id="app-overview-title">{t(attention ? "apps.needsAttention" : checking ? "apps.checkingServices" : "apps.healthy")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {t("apps.serviceSummary", { enrolled, pending: Math.max(services.length - enrolled, 0), attention })}
+              {t("apps.serviceSummary", { enrolled, pending: counts.get("none") ?? 0, attention })}
             </p>
           </div>
           <div className="deck-app-overview-stat" aria-label={t("apps.coverage")}>

@@ -82,3 +82,26 @@ test("a service denying access is absent from app setup and receives no app requ
   assert.equal(await setup.getByText("crate", { exact: true }).count(), 0);
   assert.equal(lists, 0);
 });
+
+test("an app whose services cannot be read is not called healthy", async (t) => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  t.after(() => release());
+  const page = await openDeck(t, address, async (p) => {
+    await p.route("**/config.json", async (route) => {
+      const response = await route.fetch();
+      const config = await response.json();
+      const { ward, crate } = config.services;
+      await route.fulfill({ response, json: { ...config, services: { ward, crate } } });
+    });
+    await p.route("**/api/crate/v1/admin/apps", async (r) => {
+      await pending;
+      await r.fulfill({ status: 502 });
+    });
+  });
+  page.setDefaultTimeout(10000);
+  await page.getByRole("heading", { name: "Checking services…" }).waitFor();
+  release();
+  await page.getByRole("heading", { name: "App needs attention" }).waitFor();
+  await page.getByText("0 set up · 0 to set up · 1 with issues").waitFor();
+});

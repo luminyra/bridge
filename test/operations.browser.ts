@@ -38,6 +38,55 @@ test("Atoll templates stay available when the lease inventory fails", async (t) 
   await leases.getByText(reviewLease, { exact: true }).waitFor();
 });
 
+test("a preview's link stays until that preview is revoked", async (t) => {
+  const page = await openDeck(t, "atoll");
+  page.setDefaultTimeout(8000);
+  const previews = page.getByRole("region", { name: /^Port previews/ }).first();
+  await previews.getByRole("button", { name: "View", exact: true }).click();
+  for (const port of ["3000", "8080"]) {
+    await previews.getByRole("button", { name: "Create", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("spinbutton", { name: "Port" }).fill(port);
+    await dialog.getByRole("button", { name: "Create", exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+    await previews.getByRole("listitem").filter({ hasText: "Port " + port }).waitFor();
+  }
+  const links = previews.locator('a[target="_blank"]');
+  assert.equal(await links.count(), 2);
+  const first = await links.first().getAttribute("href");
+  await previews.getByRole("listitem").filter({ hasText: "Port 8080" }).getByRole("button", { name: "Revoke" }).click();
+  const asked = page.getByRole("alertdialog");
+  await asked.getByRole("button", { name: "Revoke" }).click();
+  await asked.waitFor({ state: "hidden" });
+  await previews.getByRole("listitem").filter({ hasText: "Port 8080" }).waitFor({ state: "hidden" });
+  assert.equal(await links.count(), 1);
+  assert.equal(await links.getAttribute("href"), first);
+});
+
+test("a sandbox being requested survives a failed refresh of the templates", async (t) => {
+  let down = false;
+  const page = await openDeck(t, "atoll", async (p) => {
+    await p.clock.install();
+    await p.route("**/api/atoll/v1/templates", (route) => down ? route.fulfill({ status: 503, json: { detail: "Templates unavailable" } }) : route.continue());
+  });
+  const templates = page.getByRole("region", { name: "Available templates" });
+  await templates.getByRole("button", { name: "Create", exact: true }).first().click();
+  const ttl = page.getByRole("dialog").getByRole("spinbutton");
+  await ttl.fill("1234");
+  down = true;
+  await page.clock.runFor(31_000);
+  await page.getByText("Templates unavailable").waitFor({ state: "attached" });
+  assert.equal(await ttl.inputValue(), "1234");
+});
+
+test("the example of a service entry is not in a build", async (t) => {
+  const page = await openDeck(t, "order-ops");
+  await page.getByRole("main").waitFor();
+  await page.waitForLoadState("networkidle");
+  assert.equal(await page.locator("iframe").count(), 0);
+  assert.equal(await page.locator("#order-ops-overview").count(), 0);
+});
+
 test("Atoll reports a partial failure on the workspace card", async (t) => {
   const page = await openDeck(t, "", async (p) => {
     await p.route("**/api/atoll/v1/templates", (route) => route.fulfill({ status: 503, json: {} }));

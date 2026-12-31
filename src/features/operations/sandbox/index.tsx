@@ -133,7 +133,7 @@ export const atoll = operationFrame("atoll", {
                     {o.previews && (zh ? " · 允许预览" : " · Previews enabled")}
                   </div>
                 </div>
-                {!catalog.error && <Lifetime source={o} {...actions} />}
+                <Lifetime source={o} disabled={!!catalog.error} {...actions} />
               </ListItem>
             ))}
           </List>}
@@ -169,13 +169,13 @@ export const atoll = operationFrame("atoll", {
                       {resources(l, zh)} · {l.ended_at ? (zh ? "结束于" : "Ended") : (zh ? "到期于" : "Expires")} <When value={l.ended_at ?? l.expires_at} />
                     </div>
                   </div>
-                  {!leases.error && l.state !== "ended" && l.state !== "stopping" && (
+                  {l.state !== "ended" && l.state !== "stopping" && (
                     <div className="ml-auto flex items-center gap-1">
                       {running(l) && isle && (isle.standing === "open" || isle.standing === "apart") && (
                         <a href={"#/isle?lease=" + l.id} className="text-sm text-brand-ink hover:underline">{zh ? "容器指标" : "Metrics"}</a>
                       )}
-                      {running(l) && <Lifetime source={l} {...actions} />}
-                      <Stop lease={l} {...actions} />
+                      {running(l) && <Lifetime source={l} disabled={!!leases.error} {...actions} />}
+                      <Stop lease={l} disabled={!!leases.error} {...actions} />
                     </div>
                   )}
                   {running(l) && <div className="basis-full min-w-0"><Previews lease={l} {...actions} /></div>}

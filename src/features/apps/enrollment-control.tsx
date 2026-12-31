@@ -18,14 +18,17 @@ export function EnrollmentControl({ service, app }: { service: EnrollmentService
   const { config } = useSession();
   const client = useQueryClient();
   const operator = client.getQueryData<{ who?: { canEnroll?: boolean; can_enroll?: boolean } }>(["who", service])?.who;
-  if (shown?.standing !== "open" || !mayEnroll(service, operator)) return null;
+  // A key that is shown once must outlast the service's answers and the
+  // renewals of the session.
+  const [held, setHeld] = useState(false);
+  if (!held && (shown?.standing !== "open" || !mayEnroll(service, operator))) return null;
   const session = sessionOf(config, service);
-  const scope = JSON.stringify([config.services[service]?.server, session.claims().sub, session.revision(), service, app]);
-  return <Control key={scope} service={service} app={app} scope={scope} />;
+  const scope = JSON.stringify([config.services[service]?.server, session.claims().sub, service, app]);
+  return <Control key={scope} service={service} app={app} scope={scope} onHold={setHeld} />;
 }
 
 type Status = { enabled: boolean; can_enroll: boolean };
-function Control({ service, app, scope }: { service: EnrollmentService; app: string; scope: string }) {
+function Control({ service, app, scope, onHold }: { service: EnrollmentService; app: string; scope: string; onHold: (held: boolean) => void }) {
   const { t } = useTranslation();
   const { config } = useSession();
   const { list } = useApps();
@@ -70,6 +73,10 @@ function Control({ service, app, scope }: { service: EnrollmentService; app: str
   };
   const close = () => {
     if (!pending.current) {
+      if (secret) {
+        onHold(false);
+        refresh();
+      }
       setSecret("");
       setProblem(undefined);
       setOpen(false);
@@ -78,6 +85,8 @@ function Control({ service, app, scope }: { service: EnrollmentService; app: str
   const enroll = async () => {
     if (pending.current || !status.data?.can_enroll || status.data.enabled || status.error) return;
     pending.current = true;
+    onHold(true);
+    let issued = false;
     setBusy(true);
     setProblem(undefined);
     try {
@@ -91,7 +100,8 @@ function Control({ service, app, scope }: { service: EnrollmentService; app: str
       );
       if (result?.enabled !== true) throw new Error(t("enrollment.invalid"));
       if (mounted.current) {
-        if (service === "parley" && result.backend_key) setSecret(result.backend_key);
+        issued = service === "parley" && !!result.backend_key;
+        if (issued) setSecret(result.backend_key!);
         else setOpen(false);
       }
     } catch (error) {
@@ -107,8 +117,12 @@ function Control({ service, app, scope }: { service: EnrollmentService; app: str
         );
     } finally {
       pending.current = false;
-      if (mounted.current) setBusy(false);
-      refresh();
+      if (mounted.current) {
+        setBusy(false);
+        if (!issued) onHold(false);
+      }
+      // With a key to save everything is read again once it is saved.
+      if (!issued) refresh();
     }
   };
   const name = t(`services.${service}.name`);

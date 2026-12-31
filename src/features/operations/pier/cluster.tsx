@@ -7,13 +7,13 @@ import { Figure, Figures, Section } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { Skeleton } from "@luminyra/console/ui/skeleton";
 import { When } from "@luminyra/console/when";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
 
 import { ServiceResponseError } from "@/lib/service-client";
 import { type Api, polling } from "../operation";
-import { audit, cluster, devicePath, devices, type ClusterState } from "./control";
+import { audit, auditPath, cluster, devicePath, devices, drainEffect, type ClusterState } from "./control";
 import { Configuration, type Ask } from "./editor";
 import type { Status } from "./model";
 
@@ -26,8 +26,7 @@ export function Cluster({ api, zh, writable, status }: Context & { writable: boo
   const [target, select] = useState("");
   const [action, ask] = useState<Parameters<Ask>[0]>();
   const q = useQuery({ queryKey: [...key, "cluster"], ...polling(false), queryFn: async () => cluster.parse(await api(prefix + "cluster")) });
-  if (q.error) return <ErrorAlert error={q.error} />;
-  if (!q.data) return <Skeleton className="h-52 rounded-xl" />;
+  if (!q.data) return q.error ? <ErrorAlert error={q.error} /> : <Skeleton className="h-52 rounded-xl" />;
   const { nodes, releases } = q.data;
   const revision = releases[0].revision;
   const n = columns<ClusterState["nodes"][number]>();
@@ -45,12 +44,13 @@ export function Cluster({ api, zh, writable, status }: Context & { writable: boo
         <Button size="sm" variant="outline" disabled={!v.online} onClick={() => select(v.node)}>{zh ? "设备" : "Devices"}</Button>
         <Button size="sm" variant="outline" onClick={() => ask({
           action: "drain", body: { node: v.node, draining: !v.draining }, title: label + " " + v.node + "?", label,
-          description: v.draining ? (zh ? "允许该节点接入新连接。" : "Allow new connections to this node.") : (zh ? "停止接入新连接，保留现有连接。" : "Stop admitting new connections. Existing connections remain open."),
+          description: v.draining ? (zh ? "允许该节点接入新连接。" : "Allow new connections to this node.") : drainEffect(nodes, v.node, zh),
         })}>{label}</Button>
       </div>;
     } }),
   ]);
   return <div className="grid min-w-0 gap-5">
+    {q.error && <ErrorAlert error={q.error} />}
     <Figures>
       <Figure label={zh ? "在线节点" : "Online nodes"} value={nodes.filter(v => v.online).length + " / " + nodes.length} />
       <Figure label={zh ? "已确认版本" : "Revision confirmed"} value={nodes.filter(v => v.online && !v.error && v.revision === revision).length + " / " + nodes.length} sub={"#" + revision} />
@@ -107,7 +107,9 @@ function Devices({ api, zh, node, ask, close }: Context & { node: string; ask: A
 }
 
 function Audit({ api, zh }: Context) {
-  const q = useQuery({ queryKey: [...key, "audit"], gcTime: 0, ...polling(false), queryFn: async () => audit.parse(await api(prefix + "audit")) });
+  const q = useInfiniteQuery({ queryKey: [...key, "audit"], gcTime: 0, ...polling(false), initialPageParam: 0,
+    queryFn: async ({ pageParam }) => audit.parse(await api(auditPath(pageParam))), getNextPageParam: last => last.next || undefined });
+  const events = q.data?.pages.flatMap(page => page.events) ?? [];
   const a = columns<z.infer<typeof audit>["events"][number]>();
   const cols = a.columns([
     a.accessor("at", { header: zh ? "时间" : "When", cell: c => <When value={c.getValue()} /> }),
@@ -116,7 +118,10 @@ function Audit({ api, zh }: Context) {
     a.accessor(v => [v.node, v.user, v.device, v.revision && "#" + v.revision].filter(Boolean).join(" · "), { id: "target", header: zh ? "目标" : "Target" }),
     a.accessor("result", { header: zh ? "结果" : "Result" }),
   ]);
-  return <Section title={zh ? "操作审计" : "Operation audit"} flush>
-    {q.error ? <ErrorAlert error={q.error} /> : <DataTable columns={cols} rowId={v => JSON.stringify(v)} data={q.data?.events ?? []} loading={q.isPending} search={zh ? "搜索操作" : "Search operations"} empty={zh ? "暂无操作" : "No events."} />}
+  return <Section title={zh ? "操作审计" : "Operation audit"} flush
+    description={q.hasNextPage && (zh ? "已读取最近 " + events.length + " 条。搜索只涵盖已读取的记录。" : "The latest " + events.length + " events are loaded. Search covers only these.")}
+    action={q.hasNextPage && <Button size="sm" variant="outline" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>{zh ? "读取更早的记录" : "Load older"}</Button>}>
+    {q.error && <ErrorAlert error={q.error} />}
+    {(q.data || !q.error) && <DataTable columns={cols} rowId={v => JSON.stringify(v)} data={events} loading={q.isPending} search={zh ? "搜索操作" : "Search operations"} empty={zh ? "暂无操作" : "No events."} />}
   </Section>;
 }

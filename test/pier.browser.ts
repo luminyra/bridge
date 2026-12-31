@@ -79,3 +79,45 @@ test("a NATS outage on the responding Pier node reaches the workspace alert queu
   const node=main.getByRole("region", {name:"网关节点"});
   for (const text of ["存活","未就绪","已断开"]) await node.getByText(text,{exact:true}).waitFor();
 });
+
+test("a poll that fails keeps the configuration being edited, and older audit events can be read", async t => {
+  let down = false;
+  const release = { revision:4, at:"2026-12-30T08:00:00Z", actor:"ops", services:[{id:1,name:"chat",subject:"",timeout_ms:0}], limits:{rate:5,burst:10,max_sessions:100} };
+  const node = { node:"pier-a", version:"0.27.2", revision:4, online:true, draining:false, applied_drain:false, ready:true, connections:3, pending:0, requests:9, seen_at:"2026-12-30T08:00:00Z" };
+  const event = (actor: string) => ({ at:"2026-12-30T08:00:00Z", actor, action:"publish", revision:4, result:"ok" });
+  const page = await openDeck(t, "pier", async p => {
+    await p.route("**" + status, async route => down
+      ? route.fulfill({ status:503, json:{error:"status temporarily unavailable"} })
+      : route.fulfill({ json:{ ...await (await route.fetch()).json(), control:true, can_write:true } }));
+    await p.route("**/v1/admin/cluster", route => down
+      ? route.fulfill({ status:503, json:{error:"cluster temporarily unavailable"} })
+      : route.fulfill({ json:{ nodes:[node], releases:[release] } }));
+    await p.route(/\/v1\/admin\/audit(\?|$)/, route => route.fulfill({ json: new URL(route.request().url()).searchParams.get("before") === "120"
+      ? { events:[event("first operator")] } : { events:[event("latest operator")], next:120 } }));
+  });
+  page.setDefaultTimeout(8000);
+  const main = page.getByRole("main");
+  const audit = main.getByRole("region", {name:"Operation audit"});
+  await audit.getByText("latest operator").waitFor();
+  assert.equal(await audit.getByText("first operator").count(), 0);
+  await audit.getByRole("button", {name:"Load older"}).click();
+  await audit.getByText("first operator").waitFor();
+  await audit.getByText("latest operator").waitFor();
+  assert.equal(await audit.getByRole("button", {name:"Load older"}).count(), 0);
+
+  await main.getByRole("button", {name:"Edit configuration"}).click();
+  const rate = main.getByRole("spinbutton", {name:"Rate per second"});
+  await rate.fill("42");
+  down = true;
+  await main.getByRole("button", {name:"Refresh",exact:true}).click();
+  await main.getByText("cluster temporarily unavailable").waitFor();
+  await main.getByText("status temporarily unavailable").waitFor();
+  assert.equal(await rate.inputValue(), "42");
+  down = false;
+  await main.getByRole("button", {name:"Refresh",exact:true}).click();
+  await main.getByText("status temporarily unavailable").waitFor({state:"hidden"});
+  assert.equal(await rate.inputValue(), "42");
+
+  await main.getByRole("button", {name:"Drain",exact:true}).click();
+  await page.getByRole("alertdialog").getByText(/reconnect to other nodes\..*every client goes offline/).waitFor();
+});
