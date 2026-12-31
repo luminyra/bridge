@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { Copyable } from "@luminyra/console/facts";
 import { FormDialog } from "@luminyra/console/form-dialog";
@@ -34,7 +35,7 @@ import { Standing } from "@/features/machines";
 import { api, enc, type Machine, type MachineKey } from "@/lib/api";
 import { joinList, splitList } from "@/lib/lines";
 import { keyState } from "@/lib/machine-state";
-import { machineEventsQuery, machineQuery, organizationQuery, usePages } from "@/lib/queries";
+import { machineEventsQuery, machineQuery, organizationQuery, usePages, userQuery } from "@/lib/queries";
 import { required } from "@/lib/schemas";
 
 const page = getRouteApi("/apps/$app/machines/$machine");
@@ -47,11 +48,15 @@ export function MachineDetail() {
   const navigate = page.useNavigate();
   const q = useQuery(machineQuery(app, id));
   const organization = useQuery(organizationQuery(app, q.data?.organizationId ?? ""));
+  // ward gives a machine no tokens while its owner may not sign in, and does not
+  // say so of the machine.
+  const owner = useQuery(userQuery(app, q.data?.ownerUserId ?? ""));
   const events = usePages(machineEventsQuery(app, id));
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [disabling, setDisabling] = useState(false);
   const path = `/v1/machines/${enc(id)}`;
-  const toggle = useMutation({ mutationFn: (verb: "enable" | "disable") => api.post(`${path}:${verb}`, {}, app) });
+  const enable = useMutation({ mutationFn: () => api.post(`${path}:enable`, {}, app) });
   const enroll = useMutation({ mutationFn: () => api.post<{ code: string; expireTime: string }>(`${path}:createEnrollmentCode`, {}, app), meta: { invalidates: false } });
   if (q.isError) return <DetailError name={id} error={q.error} />;
   if (!q.data) return <DetailHeaderSkeleton />;
@@ -76,7 +81,7 @@ export function MachineDetail() {
         name={m.displayName}
         icon={machineIcon(m.kind)}
         label={t("machines.about")}
-        status={<><Standing machine={m} />{m.kind}</>}
+        status={<>{owner.data?.disabled && !m.disabled ? <Badge variant="destructive">{t("machines.ownerDisabled")}</Badge> : <Standing machine={m} />}{m.kind}</>}
         facts={[
           [t("machines.owner"), m.ownerUserId ? <UserName key="owner" app={app} id={m.ownerUserId} bare /> : t("machines.backend")],
           [t("common.id"), <Copyable key="id" value={m.machineId} />],
@@ -92,7 +97,7 @@ export function MachineDetail() {
             <RowMenu
               size="default"
               name={m.displayName}
-              actions={[m.disabled ? { label: t("common.enable"), icon: <Power />, onSelect: () => toggle.mutate("enable") } : { label: t("common.disable"), icon: <Ban />, onSelect: () => toggle.mutate("disable") }]}
+              actions={[m.disabled ? { label: t("common.enable"), icon: <Power />, onSelect: () => enable.mutate() } : { label: t("common.disable"), icon: <Ban />, onSelect: () => setDisabling(true) }]}
               danger={{ label: t("common.delete"), icon: <Trash2 />, confirm: t("machines.deleteConfirm", { name: m.displayName }), onSelect: async () => { await api.post(`${path}:delete`, {}, app); void navigate({ to: "/apps/$app/machines", params: { app } }); } }}
             />
           </>
@@ -129,6 +134,7 @@ export function MachineDetail() {
           </List>
         </Section>
       </div>
+      <ConfirmDialog open={disabling} onOpenChange={setDisabling} description={t("machines.disableConfirm", { name: m.displayName })} confirmLabel={t("common.disable")} onConfirm={() => api.post(`${path}:disable`, {}, app)} />
       <Edit app={app} machine={m} open={editing} onOpenChange={setEditing} />
       <AddKey app={app} path={path} open={adding} onOpenChange={setAdding} />
       <SecretDialog value={enroll.data?.code ?? null} title={t("machines.code")} description={t("machines.codeHint", { when: relative(enroll.data?.expireTime) })} onClose={() => enroll.reset()} />

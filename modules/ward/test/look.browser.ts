@@ -185,8 +185,8 @@ describe("from the row of a list", () => {
     assert.match(deleted, /\/users\/[^/]+:delete$/);
   });
 
-  test("a machine is disabled at once, and an organization deleted once confirmed", async () => {
-    const [disabled] = await asked(`${app}/machines`, "客服排班助手", "Disable");
+  test("a machine is disabled and an organization deleted, each once confirmed", async () => {
+    const [disabled] = await asked(`${app}/machines`, "客服排班助手", "Disable", "Disable");
     assert.match(disabled, /\/v1\/machines\/[^/]+:disable$/);
     const [deleted] = await asked(`${app}/organizations`, "Winter Catalogue Editorial Board", "Delete", "Delete");
     assert.match(deleted, /\/v1\/organizations\/org_2:delete$/);
@@ -667,4 +667,85 @@ test("overview scopes sign-in graphs and tables without dropping global risks", 
   await page.getByRole("button", { name: "Internal apps", pressed: true }).waitFor();
   assert.equal(await page.getByRole("table").getByRole("link", { name: "Fieldnotes" }).count(), 0);
   assert.deepEqual(problems, []);
+});
+
+// patched has ward's answer about its apps changed on the way.
+const patched = (page: Page, id: string, change: object) =>
+  page.route("**/v1/apps", async (r) => {
+    const { apps } = await (await r.fetch()).json();
+    await r.fulfill({ json: { apps: apps.map((a: { appId: string }) => (a.appId === id ? { ...a, ...change } : a)) } });
+  });
+const uid = (n: number) => `01a2a202-8db2-72e1-b280-${(0x2527dc3780 + n * 7919).toString(16).padStart(12, "0")}`;
+
+describe("a change that reaches further than it looks", { concurrency: 3 }, () => {
+  test("a sign-up policy names the apps that share it", async () => {
+    const { page, problems, close } = await open("/#/apps");
+    await patched(page, shop, { admission: "closed" });
+    await page.goto(`${base}/#/${app}/sign-in`);
+    await page.reload();
+    await page.getByRole("combobox", { name: "Sign-up policy" }).click();
+    await page.getByRole("option", { name: "Open sign-up" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("alertdialog").getByText("their sign-up policy changes too: Fieldnotes.").waitFor();
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  test("an address of the console's own app goes only once that is confirmed", async () => {
+    const { page, close } = await open("/#/apps");
+    await patched(page, consoleApp, { allowedOrigins: ["https://console.example.com"], redirectUris: ["https://console.example.com/"] });
+    await page.goto(`${base}/#/apps/${consoleApp}/sign-in`);
+    await page.reload();
+    const sent: string[] = [];
+    page.on("request", (r) => r.method() === "POST" && sent.push(r.url()));
+    for (const [label, says] of [["Allowed origins", "stops working at once"], ["Redirect URIs", "nobody can sign in to a console opened there"]]) {
+      await page.getByLabel(label).fill("");
+      await page.getByRole("button", { name: "Save" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await dialog.getByText(says).waitFor();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "Discard" }).click();
+    }
+    assert.deepEqual(sent, []);
+    await close();
+  });
+
+  test("one's own role in the console goes only once that is confirmed", async () => {
+    const { page, close } = await open(`/#/apps/${consoleApp}/users/${uid(99)}`);
+    await page.getByRole("button", { name: "× ward.admin" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("alertdialog").getByText("You are about to lose roles of your own: ward.admin.").waitFor();
+    await close();
+  });
+
+  test("a machine whose owner is disabled does not pass for working", async () => {
+    const { page, close } = await open("/#/apps");
+    await page.route(`**/v1/apps/${shop}/users/${user}`, async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), disabled: true } }));
+    await page.goto(`${base}/#/${app}/machines/${machine}`);
+    await page.getByText("Owner disabled, cannot sign in").waitFor();
+    await close();
+  });
+});
+
+test("roles typed for one user are not those of the next", async () => {
+  const { page, close } = await open(`/#/${app}/users/${uid(6)}`);
+  const roles = page.getByLabel("Roles", { exact: true }).last();
+  await roles.waitFor();
+  await page.goto(`${base}/#/${app}/users/${uid(7)}`);
+  await page.getByRole("heading", { name: "night_reader_42" }).waitFor();
+  await page.goBack();
+  await page.getByRole("heading", { name: "Ingrid Solberg" }).waitFor();
+  await page.goForward();
+  await page.getByRole("heading", { name: "night_reader_42" }).waitFor();
+  await roles.fill("ward.admin");
+  await roles.press("Enter");
+  await page.getByRole("button", { name: "× ward.admin" }).waitFor();
+  await page.goBack();
+  const leave = page.getByRole("alertdialog").getByRole("button", { name: "Leave" });
+  await leave.or(page.getByRole("heading", { name: "Ingrid Solberg" })).first().waitFor();
+  if (await leave.count()) await leave.click();
+  await page.getByRole("heading", { name: "Ingrid Solberg" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "× ward.admin" }).count(), 0);
+  await close();
 });

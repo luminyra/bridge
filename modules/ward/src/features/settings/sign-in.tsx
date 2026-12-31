@@ -10,16 +10,18 @@ import { Settings } from "@luminyra/console/section";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
+import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { useSession } from "@/context/session";
 import { signUpRequest } from "@/lib/admission";
 import { api, type App, appPath } from "@/lib/api";
 import { useConsoleWays } from "@/lib/console-ways";
 import { lines } from "@/lib/lines";
-import { useApp } from "@/lib/queries";
+import { appsQuery, useApp } from "@/lib/queries";
 import { whole } from "@/lib/schemas";
 
 const page = getRouteApi("/apps/$app/sign-in");
@@ -75,6 +77,8 @@ function Methods({ app }: { app: App }) {
 
 function SignUp({ app }: { app: App }) {
   const { t } = useTranslation();
+  // ward keeps one policy for all the apps that share their users.
+  const shared = (useQuery(appsQuery).data ?? []).filter((a) => a.poolId === app.poolId && a.appId !== app.appId).map((a) => a.name || a.appId);
   const form = useForm({ values: { identifiers: app.signUp, admission: app.admission } });
   const modes = [
     { value: "open", label: t("signIn.admissionOpen") },
@@ -87,7 +91,7 @@ function SignUp({ app }: { app: App }) {
       title={t("signIn.signUpTitle")}
       description={t(app.admission ? "signIn.admissionHint" : app.signUp.length === 0 ? "signIn.signUpClosed" : "signIn.signUpHint")}
       ask={(v) => v.admission !== app.admission ? {
-        description: t("signIn.admissionConfirm", { mode: modes.find((m) => m.value === v.admission)?.label }),
+        description: t(shared.length ? "signIn.admissionConfirmShared" : "signIn.admissionConfirm", { mode: modes.find((m) => m.value === v.admission)?.label, apps: shared.join(t("common.listComma")) }),
         confirmLabel: t("common.save"),
       } : undefined}
       onSubmit={(v) => api.post(appPath(app.appId, ":setSignUp"), signUpRequest(app, v.identifiers, v.admission))}
@@ -114,11 +118,23 @@ function SignUp({ app }: { app: App }) {
   );
 }
 
+// useConsoleLoses asks before addresses go from the app that this console itself
+// signs in at: one opened there would no longer get in, or reach ward to undo it.
+function useConsoleLoses(app: App, question: "signIn.redirectGone" | "signIn.originGone") {
+  const { t } = useTranslation();
+  const { config } = useSession();
+  return (had: string[], next: string[]) => {
+    const gone = had.filter((x) => !next.includes(x));
+    return app.appId === config.client_id && gone.length ? { description: t(question, { gone: gone.join(t("common.listComma")) }), confirmLabel: t("common.save") } : undefined;
+  };
+}
+
 function Redirects({ app }: { app: App }) {
   const { t } = useTranslation();
+  const loses = useConsoleLoses(app, "signIn.redirectGone");
   const form = useForm({ values: { redirect: app.redirectUris.join("\n"), logout: app.postLogoutRedirectUris.join("\n") } });
   return (
-    <FormSection form={form} title={t("signIn.redirectTitle")} description={t("signIn.redirectHint")} onSubmit={(v) => api.post(appPath(app.appId, ":setRedirectURIs"), { redirectUris: lines(v.redirect), postLogoutRedirectUris: lines(v.logout) })}>
+    <FormSection form={form} title={t("signIn.redirectTitle")} description={t("signIn.redirectHint")} ask={(v) => loses(app.redirectUris, lines(v.redirect))} onSubmit={(v) => api.post(appPath(app.appId, ":setRedirectURIs"), { redirectUris: lines(v.redirect), postLogoutRedirectUris: lines(v.logout) })}>
       <div className="flex flex-wrap items-center gap-x-3 text-sm">
         <span className="text-muted-foreground">{t("providers.clientId")}</span>
         <Copyable value={app.appId} />
@@ -135,9 +151,10 @@ function Redirects({ app }: { app: App }) {
 
 function Origins({ app }: { app: App }) {
   const { t } = useTranslation();
+  const loses = useConsoleLoses(app, "signIn.originGone");
   const form = useForm({ values: { origins: app.allowedOrigins.join("\n") } });
   return (
-    <FormSection form={form} title={t("signIn.originsTitle")} description={t("signIn.originsHint")} onSubmit={(v) => api.post(appPath(app.appId, ":setAllowedOrigins"), { allowedOrigins: lines(v.origins) })}>
+    <FormSection form={form} title={t("signIn.originsTitle")} description={t("signIn.originsHint")} ask={(v) => loses(app.allowedOrigins, lines(v.origins))} onSubmit={(v) => api.post(appPath(app.appId, ":setAllowedOrigins"), { allowedOrigins: lines(v.origins) })}>
       <FormField control={form.control} name="origins" label={t("signIn.origins")} description={t("signIn.onePerLine")}>
         {(field) => <Lines {...field} placeholder="https://app.example.com" />}
       </FormField>

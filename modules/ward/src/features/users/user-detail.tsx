@@ -37,10 +37,15 @@ import { password } from "@/lib/schemas";
 const page = getRouteApi("/apps/$app/users/$user");
 
 // UserDetail is one user of an app: who they are, what they may do, and
-// what happened to their account.
+// what happened to their account. What is typed for one user, such as roles or a
+// password, does not go on to the next.
 export function UserDetail() {
-  const { t } = useTranslation();
   const { app, user } = page.useParams();
+  return <OneUser key={`${app}/${user}`} app={app} user={user} />;
+}
+
+function OneUser({ app, user }: { app: string; user: string }) {
+  const { t } = useTranslation();
   const navigate = page.useNavigate();
   const { me, config } = useSession();
   const apps = useQuery(appsQuery).data ?? [];
@@ -75,7 +80,7 @@ export function UserDetail() {
         status={<><UserState disabled={who.disabled} />{self && t("users.you")}</>}
         actions={
           <>
-            <EditProfile key={app + "/" + user} app={app} user={who} template={settings?.pictureUrl} sharedWith={apps.filter((a) => settings?.poolId && a.poolId === settings.poolId && a.appId !== app).map((a) => a.name || a.appId)} />
+            <EditProfile app={app} user={who} template={settings?.pictureUrl} sharedWith={apps.filter((a) => settings?.poolId && a.poolId === settings.poolId && a.appId !== app).map((a) => a.name || a.appId)} />
             <Button variant="outline" onClick={() => setSetting(true)}>
               <LockKeyhole />
               {t("users.setPassword")}
@@ -97,7 +102,7 @@ export function UserDetail() {
         <div className="flex min-w-0 flex-col gap-5">
           {access.error ? <ErrorAlert error={access.error} /> : !access.data ? <Skeleton className="h-48 rounded-xl" /> : (
             <Settings>
-              <Roles app={app} name={settings?.name ?? ""} user={user} roles={access.data.roles} console={app === config.client_id} />
+              <Roles app={app} name={settings?.name ?? ""} user={user} roles={access.data.roles} console={app === config.client_id} self={self} />
             </Settings>
           )}
           {!access.error && (
@@ -123,11 +128,16 @@ export function UserDetail() {
   );
 }
 
-function Roles({ app, name, user, roles, console: isConsole }: { app: string; name: string; user: string; roles: string[]; console: boolean }) {
+function Roles({ app, name, user, roles, console: isConsole, self }: { app: string; name: string; user: string; roles: string[]; console: boolean; self: boolean }) {
   const { t } = useTranslation();
   const form = useForm({ values: { roles: joinList(roles) } });
+  // Which roles let someone into this console is ward's to say.
+  const ask = (v: { roles: string }) => {
+    const gone = roles.filter((r) => !splitList(v.roles).includes(r));
+    return isConsole && self && gone.length ? { description: t("users.ownRolesConfirm", { roles: gone.join(t("common.listComma")) }), confirmLabel: t("common.save") } : undefined;
+  };
   return (
-    <FormSection form={form} title={t("users.roles")} description={t("users.rolesHint", { name })} onSubmit={(v) => api.post(`/v1/users/${enc(user)}:setRoles`, { roles: splitList(v.roles) }, app)}>
+    <FormSection form={form} title={t("users.roles")} description={t("users.rolesHint", { name })} ask={ask} onSubmit={(v) => api.post(`/v1/users/${enc(user)}:setRoles`, { roles: splitList(v.roles) }, app)}>
       <FormField control={form.control} name="roles" description={isConsole ? t("users.consoleRoles") : t("users.rolesFormat")}>
         {(field) => <TagInput {...field} aria-label={t("users.roles")} mono placeholder={t("common.rolePlaceholder")} suggestions={isConsole ? [{ value: "ward.admin" }] : []} />}
       </FormField>

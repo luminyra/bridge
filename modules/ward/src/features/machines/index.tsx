@@ -2,6 +2,7 @@ import { SuggestionInput } from "@luminyra/console/suggestion-input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { StateBar, type StateTone } from "@luminyra/console/charts/state-bar";
 import { ComboboxDropdown } from "@luminyra/console/combobox-dropdown";
+import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
@@ -43,7 +44,9 @@ export function Machines() {
   const [only, setOnly] = useState<MachineStanding | null>(null);
   const all = list.cursor.pages.flat();
   const count = (s: MachineStanding) => all.filter((m) => machineState(m) === s).length;
-  const act = useMutation({ mutationFn: ({ id, verb }: { id: string; verb: "enable" | "disable" }) => api.post(`/v1/machines/${enc(id)}:${verb}`, {}, app) });
+  const act = (id: string, verb: "enable" | "disable") => api.post(`/v1/machines/${enc(id)}:${verb}`, {}, app);
+  const enable = useMutation({ mutationFn: (id: string) => act(id, "enable") });
+  const [disabling, setDisabling] = useState<Machine | null>(null);
   const col = columns<Machine>();
   const cols = col.columns([
     col.accessor("displayName", {
@@ -70,16 +73,13 @@ export function Machines() {
       id: "actions",
       header: "",
       meta: { align: "right" },
-      cell: ({ row: { original: m } }) => {
-        const verb = m.disabled ? "enable" : "disable";
-        return (
-          <RowMenu
-            name={m.displayName}
-            actions={[{ label: t(`common.${verb}`), icon: m.disabled ? <Power /> : <Ban />, disabled: act.isPending, onSelect: () => act.mutate({ id: m.machineId, verb }) }]}
-            danger={{ label: t("common.delete"), icon: <Trash2 />, confirm: t("machines.deleteConfirm", { name: m.displayName }), onSelect: () => api.post(`/v1/machines/${enc(m.machineId)}:delete`, {}, app) }}
-          />
-        );
-      },
+      cell: ({ row: { original: m } }) => (
+        <RowMenu
+          name={m.displayName}
+          actions={[m.disabled ? { label: t("common.enable"), icon: <Power />, disabled: enable.isPending, onSelect: () => enable.mutate(m.machineId) } : { label: t("common.disable"), icon: <Ban />, onSelect: () => setDisabling(m) }]}
+          danger={{ label: t("common.delete"), icon: <Trash2 />, confirm: t("machines.deleteConfirm", { name: m.displayName }), onSelect: () => api.post(`/v1/machines/${enc(m.machineId)}:delete`, {}, app) }}
+        />
+      ),
     }),
   ]);
   return (
@@ -104,6 +104,7 @@ export function Machines() {
         )}
         {only ? <DataTable key={only} columns={cols} rowId={(m) => m.machineId} data={all.filter((m) => machineState(m) === only)} empty={t("machines.states.noneSuch")} /> : <DataTable error={list.error} key={app} columns={cols} rowId={(m) => m.machineId} cursor={list.cursor} loading={list.loading} empty={t("machines.none")} />}
       </Card>
+      <ConfirmDialog open={disabling !== null} onOpenChange={(open) => !open && setDisabling(null)} description={t("machines.disableConfirm", { name: disabling?.displayName ?? "" })} confirmLabel={t("common.disable")} onConfirm={() => act(disabling!.machineId, "disable")} />
     </>
   );
 }
