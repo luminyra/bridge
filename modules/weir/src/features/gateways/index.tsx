@@ -16,22 +16,12 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { api, ApiError } from "@/lib/api";
+import { gatewaysPath, gatewaysQuery, type Snapshot } from "@/lib/gateways";
 import { qk } from "@/lib/query-keys";
 
-const path = "/weir/v1/admin/gateways";
-const count = z.int().nonnegative();
-const snapshot = z.object({
-  mode: z.enum(["serve", "control"]), revision: count, draft: z.string().min(1),
-  changes: z.object({ routes: z.array(z.string()), providers: z.array(z.string()) }),
-  releases: z.array(z.object({
-    revision: count, created_at: z.string(), source: count, routes: count, providers: count,
-  })),
-  nodes: z.array(z.object({
-    id: z.string().min(1), version: z.string(), revision: count, inflight: count, requests: count,
-    online: z.boolean(), draining: z.boolean(), applied_drain: z.boolean(), seen_at: z.string(), error: z.boolean(),
-  })),
-});
-type Snapshot = z.infer<typeof snapshot>;
+// unreadable are the nodes too old for the release, when weir refuses for them.
+const unreadable = (e: ApiError) => /^gateways (.+) cannot read release schema/.exec(e.message)?.[1];
+
 type Review = { title: string; description: string; label: string } & (
   | { action: "publish"; body: Pick<Snapshot, "revision" | "draft">; changes: Snapshot["changes"] }
   | { action: "rollback"; body: { revision: number; source: number } }
@@ -54,8 +44,7 @@ export function Gateways() {
   const client = useQueryClient();
   // Keep the reviewed draft and its optimistic write token together across polls.
   const [review, ask] = useState<Review>();
-  const q = useQuery({ queryKey: qk.gateways(), refetchInterval: 15_000, retry: false,
-    queryFn: async () => snapshot.parse(await api.get(path)) });
+  const q = useQuery({ ...gatewaysQuery, refetchInterval: 15_000 });
   const header = <PageHeader title={t("nav.pages.gateways")} description={q.data ? t(q.data.mode === "serve" ? "gateways.serve" : "gateways.control") : undefined}
     actions={<>
       <Link className="text-sm text-link hover:underline" to="/audit">{t("nav.pages.audit")}</Link>
@@ -72,7 +61,10 @@ export function Gateways() {
   const n = columns<Snapshot["nodes"][number]>();
   const nodeColumns = n.columns([
     n.accessor("id", { header: t("gateways.node"), cell: c => <div><strong>{c.getValue()}</strong><p className="text-xs text-muted-foreground">{c.row.original.version}</p></div> }),
-    n.display({ id: "state", header: t("gateways.status"), cell: c => <GatewayStatus node={c.row.original} revision={revision} /> }),
+    n.display({ id: "state", header: t("gateways.status"), cell: c => <div className="grid gap-1">
+      <GatewayStatus node={c.row.original} revision={revision} />
+      {c.row.original.error && c.row.original.reason && <p className="max-w-80 text-xs break-words whitespace-normal text-destructive">{c.row.original.reason}</p>}
+    </div> }),
     n.accessor("inflight", { header: t("gateways.inflight") }),
     n.accessor("requests", { header: t("gateways.requests") }),
     n.accessor("seen_at", { header: t("gateways.heartbeat"), cell: c => <When value={c.getValue()} ago /> }),
@@ -124,11 +116,12 @@ export function Gateways() {
         description={review.description} confirmLabel={review.label} invalidates={[qk.gateways(), ["audit"]]}
         onConfirm={async () => {
           try {
-            z.object({ ok: z.literal(true) }).parse(await api.post(path + "/" + review.action, review.body));
+            z.object({ ok: z.literal(true) }).parse(await api.post(gatewaysPath + "/" + review.action, review.body));
           } catch (error) {
             if (error instanceof ApiError && error.status === 409) {
               void client.invalidateQueries({ queryKey: qk.gateways() });
-              throw new Error(t("gateways.conflict"));
+              const nodes = unreadable(error);
+              throw new Error(nodes ? t("gateways.unreadable", { nodes }) : t("gateways.conflict"));
             }
             throw error;
           }

@@ -23,6 +23,7 @@ import { RewriteEditor } from "@/components/rewrite-editor";
 import { Traffic, trafficDays } from "@/components/traffic";
 import { api, enc, type Route } from "@/lib/api";
 import { count, dayAfter, relative, utcDay } from "@/lib/format";
+import { gatewaysQuery } from "@/lib/gateways";
 import { routeQuery, routeStatusQuery, usageQuery } from "@/lib/queries";
 import { fromOf } from "@/lib/range";
 import { useReason } from "@/lib/reasons";
@@ -45,6 +46,9 @@ export function RouteDetail() {
   const path = `/weir/v1/admin/routes/${enc(name)}`;
   const route = useQuery(routeQuery(name));
   const status = useQuery({ ...routeStatusQuery(name), select: (s) => s.status });
+  // Gateways that run by themselves serve what was published, whatever is
+  // deleted here.
+  const published = useQuery(gatewaysQuery).data?.mode === "control";
   const r = route.data;
   const live = status.data ?? [];
   const resting = live.filter((s) => !s.available).length;
@@ -85,7 +89,7 @@ export function RouteDetail() {
                     {t("common.delete")}
                   </Button>
                 }
-                description={t("routes.deleteConfirm", { name })}
+                description={published ? `${t("routes.deleteConfirm", { name })} ${t("routes.deletePublished")}` : t("routes.deleteConfirm", { name })}
                 onConfirm={() => api.del(path)}
                 onDone={() => void navigate({ to: "/routes" })}
               />
