@@ -76,19 +76,25 @@ export function Webhook({ app }: { app: App }) {
   );
 }
 
-function Edit({ app, hook, onMade }: { app: string; hook?: Hook; onMade: (secret: string) => void }) {
+function Edit({ app, hook: now, onMade }: { app: string; hook?: Hook; onMade: (secret: string) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const values = () => ({ enabled: hook?.enabled ?? true, url: "", events: picked(hook?.eventTypes) });
-  const form = useForm({ resolver: zodResolver(z.object({ enabled: z.boolean(), url: hook && !hook.problem ? z.string().trim() : z.string().trim().min(1), events: z.array(z.string()).min(1, { error: () => t("webhook.pickOne") }) })), defaultValues: values() });
+  // The webhook that the form was filled from: its revision goes with the
+  // answers, so that a later change is not undone without a word.
+  const [hook, setHook] = useState(now);
+  const values = (of?: Hook) => ({ enabled: of?.enabled ?? true, url: "", events: picked(of?.eventTypes) });
+  const form = useForm({ resolver: zodResolver(z.object({ enabled: z.boolean(), url: hook && !hook.problem ? z.string().trim() : z.string().trim().min(1), events: z.array(z.string()).min(1, { error: () => t("webhook.pickOne") }) })), defaultValues: values(now) });
   const url = useWatch({ control: form.control, name: "url" });
   return (
     <FormDialog
       form={form}
-      trigger={<Button size="sm" variant="outline">{t(hook ? "webhook.edit" : "webhook.setUp")}</Button>}
+      trigger={<Button size="sm" variant="outline">{t(now ? "webhook.edit" : "webhook.setUp")}</Button>}
       open={open}
       onOpenChange={(next) => {
-        if (next) form.reset(values());
+        if (next) {
+          setHook(now);
+          form.reset(values(now));
+        }
         setOpen(next);
       }}
       title={t(hook ? "webhook.edit" : "webhook.setUp")}

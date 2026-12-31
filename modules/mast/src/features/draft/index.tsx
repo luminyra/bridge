@@ -25,7 +25,7 @@ import { Note } from "@/components/note";
 import { PageHeader } from "@/components/page-header";
 import { useSession } from "@/context/session";
 import { ShiftSection } from "@/features/flags/shift-flow";
-import { docText, flagText, parseDoc } from "@/lib/doc";
+import { docText, flagText, readDoc } from "@/lib/doc";
 import { appQuery, discardDraft, publishDraft, saveDraft, type Workspace, workspaceQuery } from "@/lib/queries";
 import { useScope } from "@/lib/scope";
 
@@ -125,11 +125,15 @@ export function DraftPage() {
             <TabsContent value="json">
               <Section title={t("draft.document")} description={t("draft.documentHint")}>
                 <JSONEditor
-                  key={docText(data.doc)}
                   text={docText(data.doc)}
+                  source={data}
                   label={t("draft.document")}
                   readOnly={!can("editor")}
-                  onSave={(text) => saveDraft(scope, data, parseDoc(text))}
+                  onSave={async (text, from) => {
+                    const doc = readDoc(text);
+                    if (!doc) throw new Error(t("draft.notDocument"));
+                    await saveDraft(scope, from, doc);
+                  }}
                 />
               </Section>
             </TabsContent>

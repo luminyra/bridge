@@ -34,47 +34,52 @@ export function Schemas() {
   const { t } = useTranslation();
   const { app } = useScope();
   const { can } = useSession();
+  const editor = can("editor");
   const list = useQuery(schemasQuery(app));
-  const col = columns<Schema>();
-  const cols = col.columns([
-    col.accessor("name", {
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t("events.event")} />,
-      cell: ({ row: { original: s } }) => (
-        <Named kind="template">
-          <Editor schema={s} trigger={<Button type="button" size="xs" variant="link" className="h-auto rounded-sm p-0 text-left font-mono text-[13px] font-medium break-all">{s.name}</Button>} />
-          {s.description && <span className="line-clamp-1 max-w-md text-xs font-normal text-muted-foreground">{s.description}</span>}
-        </Named>
-      ),
-    }),
-    col.display({
-      id: "fields",
-      header: t("schemas.fields"),
-      meta: { wide: true },
-      cell: ({ row: { original: s } }) =>
-        s.fields.length === 0 ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <span className="flex max-w-lg flex-wrap gap-1.5">
-            {s.fields.map((f) => (
-              <Badge key={f.name} variant="secondary" className="font-mono">
-                {f.name}
-                {f.required ? "" : "?"}
-                <span className="text-muted-foreground">{types[f.type]}</span>
-              </Badge>
-            ))}
-          </span>
+  // The same columns from render to render: with new ones the cells are mounted
+  // anew, and a dialog that is open in one is lost.
+  const cols = useMemo(() => {
+    const col = columns<Schema>();
+    return col.columns([
+      col.accessor("name", {
+        header: ({ column }) => <DataTableColumnHeader column={column} title={t("events.event")} />,
+        cell: ({ row: { original: s } }) => (
+          <Named kind="template">
+            <Editor schema={s} trigger={<Button type="button" size="xs" variant="link" className="h-auto rounded-sm p-0 text-left font-mono text-[13px] font-medium break-all">{s.name}</Button>} />
+            {s.description && <span className="line-clamp-1 max-w-md text-xs font-normal text-muted-foreground">{s.description}</span>}
+          </Named>
         ),
-    }),
-    col.accessor((s) => (s.strict ? 1 : 0), { id: "strict", header: ({ column }) => <DataTableColumnHeader column={column} title={t("schemas.other")} />, cell: ({ row }) => (row.original.strict ? t("schemas.refused") : t("schemas.kept")) }),
-    col.display({ id: "updated", header: t("schemas.updated"), cell: ({ row }) => <When value={row.original.updatedAt} ago /> }),
-    col.display({
-      id: "actions",
-      cell: ({ row: { original: s } }) =>
-        can("editor") && (
-          <RowMenu name={s.name} danger={{ label: t("common.delete"), icon: <Trash2 />, confirm: t("schemas.deleteConfirm", { name: s.name }), onSelect: () => api.del(appPath(app, `/schemas/${enc(s.name)}`)) }} />
-        ),
-    }),
-  ]);
+      }),
+      col.display({
+        id: "fields",
+        header: t("schemas.fields"),
+        meta: { wide: true },
+        cell: ({ row: { original: s } }) =>
+          s.fields.length === 0 ? (
+            <span className="text-muted-foreground">—</span>
+          ) : (
+            <span className="flex max-w-lg flex-wrap gap-1.5">
+              {s.fields.map((f) => (
+                <Badge key={f.name} variant="secondary" className="font-mono">
+                  {f.name}
+                  {f.required ? "" : "?"}
+                  <span className="text-muted-foreground">{types[f.type]}</span>
+                </Badge>
+              ))}
+            </span>
+          ),
+      }),
+      col.accessor((s) => (s.strict ? 1 : 0), { id: "strict", header: ({ column }) => <DataTableColumnHeader column={column} title={t("schemas.other")} />, cell: ({ row }) => (row.original.strict ? t("schemas.refused") : t("schemas.kept")) }),
+      col.display({ id: "updated", header: t("schemas.updated"), cell: ({ row }) => <When value={row.original.updatedAt} ago /> }),
+      col.display({
+        id: "actions",
+        cell: ({ row: { original: s } }) =>
+          editor && (
+            <RowMenu name={s.name} danger={{ label: t("common.delete"), icon: <Trash2 />, confirm: t("schemas.deleteConfirm", { name: s.name }), onSelect: () => api.del(appPath(app, `/schemas/${enc(s.name)}`)) }} />
+          ),
+      }),
+    ]);
+  }, [t, app, editor]);
   return (
     <>
       <PageHeader
@@ -82,7 +87,7 @@ export function Schemas() {
         title={t("nav.pages.schemas")}
         description={t("schemas.description")}
         actions={
-          can("editor") && (
+          editor && (
             <Editor
               trigger={
                 <Button>

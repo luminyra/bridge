@@ -17,27 +17,31 @@ const schema = z.object({ comment: z.string().trim().max(500) });
 
 // KillDialog throws a live flag's kill switch, or takes it back. Either
 // is a release of its own at once, whatever waits in the draft.
-export function KillDialog({ flagKey, killed, compact }: { flagKey: string; killed: boolean; compact?: boolean }) {
+export function KillDialog({ flagKey, killed: now, compact }: { flagKey: string; killed: boolean; compact?: boolean }) {
   const { t } = useTranslation();
   const scope = useScope();
   const off = useQuery(appQuery(scope.app)).data?.enabled === false;
   const beside = useQuery(workspaceQuery(scope)).data?.unreadable;
   const [open, setOpen] = useState(false);
+  // An open dialog goes on to do what it was opened for, though somebody else
+  // may do it meanwhile.
+  const [killed, setKilled] = useState(now);
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { comment: "" } });
   // A flag is restored by a release, which cannot be made now.
-  if (killed && beside) return null;
+  if (now && beside && !open) return null;
   return (
     <FormDialog
       form={form}
       trigger={
-        <Button variant={compact ? (killed ? "quiet" : "quietDanger") : killed ? "outline" : "destructive"} size={compact ? "sm" : "default"}>
-          {killed ? <RotateCcw data-icon="inline-start" /> : <OctagonX data-icon="inline-start" />}
-          {killed ? t("flags.restore") : t("flags.kill")}
+        <Button variant={compact ? (now ? "quiet" : "quietDanger") : now ? "outline" : "destructive"} size={compact ? "sm" : "default"}>
+          {now ? <RotateCcw data-icon="inline-start" /> : <OctagonX data-icon="inline-start" />}
+          {now ? t("flags.restore") : t("flags.kill")}
         </Button>
       }
       open={open}
       onOpenChange={(next) => {
         form.reset();
+        if (next) setKilled(now);
         setOpen(next);
       }}
       title={killed ? t("flags.restoreTitle", { key: flagKey }) : t("flags.killTitle", { key: flagKey })}

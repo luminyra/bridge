@@ -62,41 +62,46 @@ export function Flags() {
       {t("flags.new")}
     </Button>
   );
-  const col = columns<FlagRow>();
-  const cols = col.columns([
-    col.accessor((r) => `${r.key} ${r.flag.description ?? ""}`, {
-      id: "key",
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t("flags.flag")} />,
-      cell: ({ row: { original: r } }) => (
-        <span className="flex min-w-0 items-center gap-3">
-          <EntityIcon kind="flag" className="max-sm:hidden" />
-          <span className="flex min-w-0 flex-col">
-          <Link to={scope.to(`flags/${encodeURIComponent(r.key)}`)} className="w-fit font-mono text-[13px] font-medium break-all text-link">
-            {r.key}
-          </Link>
-          {r.flag.description && <span className="line-clamp-1 max-w-md text-xs font-normal text-muted-foreground">{r.flag.description}</span>}
+  const publisher = can("publisher");
+  // The same columns from render to render: with new ones the cells are mounted
+  // anew, and a dialog that is open in one is lost.
+  const cols = useMemo(() => {
+    const col = columns<FlagRow>();
+    return col.columns([
+      col.accessor((r) => `${r.key} ${r.flag.description ?? ""}`, {
+        id: "key",
+        header: ({ column }) => <DataTableColumnHeader column={column} title={t("flags.flag")} />,
+        cell: ({ row: { original: r } }) => (
+          <span className="flex min-w-0 items-center gap-3">
+            <EntityIcon kind="flag" className="max-sm:hidden" />
+            <span className="flex min-w-0 flex-col">
+            <Link to={scope.to(`flags/${encodeURIComponent(r.key)}`)} className="w-fit font-mono text-[13px] font-medium break-all text-link">
+              {r.key}
+            </Link>
+            {r.flag.description && <span className="line-clamp-1 max-w-md text-xs font-normal text-muted-foreground">{r.flag.description}</span>}
+            </span>
           </span>
-        </span>
-      ),
-    }),
-    col.accessor((r) => t(`flags.types.${r.flag.type ?? "bool"}`), {
-      id: "type",
-      meta: { className: "@max-[52rem]/table:hidden" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t("flags.type")} />,
-      cell: ({ getValue }) => <span className="text-muted-foreground">{getValue()}</span>,
-    }),
-    col.display({ id: "serving", header: t("flags.serving"), cell: ({ row: { original: r } }) => <Serving flag={r.live} /> }),
-    col.accessor((r) => r.change ?? "", {
-      id: "change",
-      meta: { aside: true },
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t("flags.draft")} />,
-      cell: ({ row: { original: r } }) => (r.change ? <ChangeBadge change={r.change} /> : <span className="text-muted-foreground max-sm:hidden">—</span>),
-    }),
-    col.display({
-      id: "actions",
-      cell: ({ row: { original: r } }) => (r.live && can("publisher") ? <KillDialog flagKey={r.key} killed={!!r.live.killed} compact /> : null),
-    }),
-  ]);
+        ),
+      }),
+      col.accessor((r) => t(`flags.types.${r.flag.type ?? "bool"}`), {
+        id: "type",
+        meta: { className: "@max-[52rem]/table:hidden" },
+        header: ({ column }) => <DataTableColumnHeader column={column} title={t("flags.type")} />,
+        cell: ({ getValue }) => <span className="text-muted-foreground">{getValue()}</span>,
+      }),
+      col.display({ id: "serving", header: t("flags.serving"), cell: ({ row: { original: r } }) => <Serving flag={r.live} /> }),
+      col.accessor((r) => r.change ?? "", {
+        id: "change",
+        meta: { aside: true },
+        header: ({ column }) => <DataTableColumnHeader column={column} title={t("flags.draft")} />,
+        cell: ({ row: { original: r } }) => (r.change ? <ChangeBadge change={r.change} /> : <span className="text-muted-foreground max-sm:hidden">—</span>),
+      }),
+      col.display({
+        id: "actions",
+        cell: ({ row: { original: r } }) => (r.live && publisher ? <KillDialog flagKey={r.key} killed={!!r.live.killed} compact /> : null),
+      }),
+    ]);
+  }, [t, scope, publisher]);
   return (
     <>
       <PageHeader title={t("nav.pages.flags")} description={t("flags.description")} actions={add} />

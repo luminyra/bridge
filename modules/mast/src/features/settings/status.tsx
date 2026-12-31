@@ -5,6 +5,7 @@ import { Row } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { useNavigate } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -51,6 +52,8 @@ export function Status({ app }: { app: App }) {
 export function EventsOnly({ app }: { app: App }) {
   const { t } = useTranslation();
   const { me } = useSession();
+  // An open dialog goes on to do what it was opened for.
+  const [limited, setLimited] = useState(app.eventsOnly);
   const set = (eventsOnly: boolean) => api.post(adminPath(app.appId, ":setEventsOnly"), { eventsOnly });
   return (
     <Row title={t("eventsOnly.title")} description={t("eventsOnly.description")}>
@@ -58,13 +61,14 @@ export function EventsOnly({ app }: { app: App }) {
         <StatusPill tone={app.eventsOnly ? "ok" : "off"}>{t(app.eventsOnly ? "settings.on" : "settings.off")}</StatusPill>
         {me.settings && (
           <ConfirmDialog
-            tone={app.eventsOnly ? "danger" : "default"}
+            onOpenChange={(next) => next && setLimited(app.eventsOnly)}
+            tone={limited ? "danger" : "default"}
             trigger={<Button size="sm" variant="outline">{t(app.eventsOnly ? "eventsOnly.lift" : "eventsOnly.limit")}</Button>}
-            title={t(app.eventsOnly ? "eventsOnly.liftTitle" : "eventsOnly.limitTitle")}
-            description={t(app.eventsOnly ? "eventsOnly.liftConfirm" : "eventsOnly.limitConfirm")}
-            confirmLabel={t(app.eventsOnly ? "eventsOnly.lift" : "eventsOnly.limit")}
+            title={t(limited ? "eventsOnly.liftTitle" : "eventsOnly.limitTitle")}
+            description={t(limited ? "eventsOnly.liftConfirm" : "eventsOnly.limitConfirm")}
+            confirmLabel={t(limited ? "eventsOnly.lift" : "eventsOnly.limit")}
             done={t("common.saved")}
-            onConfirm={() => set(!app.eventsOnly)}
+            onConfirm={() => set(!limited)}
           />
         )}
       </div>

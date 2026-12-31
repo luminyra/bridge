@@ -27,7 +27,12 @@ export function RolloutEdit({ flagKey, rule, percent, shown, onDone }: { flagKey
   const good = text.trim() !== "" && value >= 0 && value <= 100;
   const measured = useQuery(experimentsQuery(scope)).data?.find((e) => e.flagKey === flagKey && e.state === "EXPERIMENT_STATE_RUNNING");
   const save = useMutation({
-    mutationFn: () => editDraft(scope, (doc) => setPercent(doc, flagKey, rule, value)),
+    mutationFn: () =>
+      editDraft(scope, (doc) => {
+        const next = setPercent(doc, flagKey, rule, value);
+        if (next === doc) throw new Error(t("ways.ruleGone"));
+        return next;
+      }),
     meta: { inline: true },
     onSuccess: () => {
       toast.success(t("ways.savedDraft"), { action: { label: t("draft.review"), onClick: () => void navigate({ to: scope.to("draft") }) } });

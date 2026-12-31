@@ -23,7 +23,8 @@ import { FlagFlow } from "@/features/flags/flow";
 import { KillDialog } from "@/features/flags/kill-dialog";
 import { Serving } from "@/features/flags/serving";
 import { ShiftSection } from "@/features/flags/shift-flow";
-import { type Flag, flagText, referrers, variantsOf } from "@/lib/doc";
+import { ApiError } from "@/lib/api";
+import { type Flag, flagText, referrers, sameFlag, variantsOf } from "@/lib/doc";
 import { valueSlots } from "@/lib/flag-flow";
 import { newName } from "@/lib/names";
 import { editDraft, experimentsQuery, type Workspace, workspaceQuery } from "@/lib/queries";
@@ -81,8 +82,8 @@ function OneFlag({ name, w }: { name: string; w: Workspace }) {
   const experiments = useQuery(experimentsQuery(scope)).data?.filter((e) => e.flagKey === name) ?? [];
   const undo = useMutation({
     mutationFn: () =>
-      editDraft(scope, (doc) => {
-        if (live) doc.flags[name] = live;
+      editDraft(scope, (doc, live) => {
+        if (Object.hasOwn(live.flags, name)) doc.flags[name] = live.flags[name];
         else delete doc.flags[name];
         return doc;
       }),
@@ -91,11 +92,15 @@ function OneFlag({ name, w }: { name: string; w: Workspace }) {
     },
   });
   const used = referrers(w.doc, name);
-  const save = (next: Flag, killed?: boolean) =>
+  // seen is the flag as the page has shown it. What somebody saved since is not
+  // replaced before it was seen, too. The form does not touch the kill switch,
+  // which may have been thrown since it was opened; whole says that next does.
+  const save = (next: Flag, seen: Flag | undefined, whole = false) =>
     editDraft(scope, (doc) => {
-      // The form does not touch the kill switch, which may have been
-      // thrown since it was opened.
-      doc.flags[name] = killed === undefined ? { ...next, killed: doc.flags[name]?.killed } : next;
+      const now = doc.flags[name] as Flag | undefined;
+      const part = (f?: Flag) => f && (whole ? f : { ...f, killed: undefined });
+      if (!sameFlag(part(now), part(seen))) throw new ApiError(409, t("flags.changedUnseen"));
+      doc.flags[name] = whole ? next : { ...next, killed: now?.killed };
       return doc;
     });
   const shown = held ?? flag;
@@ -186,7 +191,7 @@ function OneFlag({ name, w }: { name: string; w: Workspace }) {
               flag={shown}
               onDirty={(dirty) => setHeld(dirty ? (held ?? flag) : null)}
               onSave={async (_key, next) => {
-                await save(next);
+                await save(next, flag);
                 setHeld(null);
               }}
             />
@@ -218,7 +223,7 @@ function OneFlag({ name, w }: { name: string; w: Workspace }) {
         {flag && (
           <TabsContent value="json">
             <Section title="JSON" description={t("flags.jsonHint")}>
-              <JSONEditor key={flagText(flag)} text={flagText(flag)} label={name} readOnly={!can("editor")} onSave={(text) => save(JSON.parse(text) as Flag, true)} />
+              <JSONEditor text={flagText(flag)} source={flag} label={name} readOnly={!can("editor")} onSave={(text, from) => save(JSON.parse(text) as Flag, from, true)} />
             </Section>
           </TabsContent>
         )}

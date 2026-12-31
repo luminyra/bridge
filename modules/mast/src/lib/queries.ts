@@ -66,6 +66,9 @@ export interface Workspace {
   // uncompared says that the release which the draft was made from cannot be read:
   // nobody can tell what in doc is of the draft and what of that release.
   uncompared: boolean;
+  // carried says that doc is not the draft as it is saved: a later release, or
+  // a kill, is in it too.
+  carried: boolean;
   base: number;
   updatedBy: string;
   updatedAt: string | null;
@@ -83,7 +86,8 @@ export async function readWorkspace(scope: Scope): Promise<Workspace> {
   const hasDraft = draft.revision !== "0" && !badDraft;
   const version = Number(active.version);
   const base = hasDraft ? Number(draft.baseVersion) : version;
-  let doc = hasDraft ? parseDoc(draft.documentJson) : live;
+  const saved = hasDraft ? parseDoc(draft.documentJson) : live;
+  let doc = saved;
   let conflicts: string[] = [];
   let uncompared = false;
   if (base !== version) {
@@ -103,6 +107,7 @@ export async function readWorkspace(scope: Scope): Promise<Workspace> {
     stale: base !== version,
     conflicts,
     uncompared,
+    carried: hasDraft && !sameDoc(saved, doc),
     base,
     updatedBy: draft.updatedBy,
     updatedAt: draft.updatedAt,
@@ -132,6 +137,7 @@ async function readBeside(scope: Scope, latest: Release): Promise<Workspace> {
     stale: false,
     conflicts: [],
     uncompared: false,
+    carried: false,
     base: version,
     updatedBy: "",
     updatedAt: null,
@@ -172,12 +178,14 @@ export const publishDraft = (scope: Scope, w: Workspace, comment: string) =>
 
 // editDraft changes the draft as it is now rather than as the page read
 // it, so that somebody else's change to another flag is kept; it starts
-// over when one is saved in between.
-export async function editDraft(scope: Scope, edit: (doc: Doc) => Doc): Promise<void> {
+// over when one is saved in between. edit gets the live document as well, and
+// throws where the draft is not what it was made for.
+export async function editDraft(scope: Scope, edit: (doc: Doc, live: Doc) => Doc): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     const w = await readWorkspace(scope);
+    const next = edit(structuredClone(w.doc), structuredClone(w.live));
     try {
-      return await saveDraft(scope, w, edit(structuredClone(w.doc)));
+      return await saveDraft(scope, w, next);
     } catch (e) {
       if (!isConflict(e) || attempt === 3) throw e;
     }
