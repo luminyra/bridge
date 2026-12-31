@@ -95,7 +95,8 @@
     "RESOURCE_EXISTS": "There is a {{kind}} {{name}} already.",
     "RESOURCE_STALE": "The {{kind}} {{name}} changed since you opened it. Reload it and try again.",
     "NO_CHANGES": "There is nothing to publish: this is what the gateways run already.",
-    "DRAFT_CHANGED": "The draft changed since you reviewed it. Review it again, then publish.",
+    "DRAFT_CHANGED": "The draft changed since you reviewed it, so nothing was done. Review it again first.",
+    "ACTIVE_CHANGED": "Another revision was published since, so nothing was rolled back. Review the changes again first.",
     "UNPUBLISHED_CHANGES": "The draft has unpublished changes. Publish or discard them first.",
     "BODY_TOO_LARGE": "The request is larger than the {{limit}} bytes that the control plane takes.",
     "CONFIGURATION_REJECTED": "The gateways would refuse this configuration.",
@@ -114,7 +115,12 @@
   },
   "diff": {
     "none": "No differences.",
-    "label": "Differences between the two documents"
+    "label": "Differences between the two documents",
+    "hidden_one": "The differences hold {{count}} character that does not show",
+    "hidden_other": "The differences hold {{count}} characters that do not show",
+    "hiddenNote": "Each is named in its place, such as U+200B. It can make a line read differently from what the gateways get.",
+    "turns": "The order on the screen may differ from the text",
+    "turnsNote": "The differences hold a script written from right to left. Numbers and punctuation beside it can change places."
   },
   "form": {
     "required": "Required.",
@@ -462,7 +468,11 @@
     "noChanges": "No resources changed.",
     "rollback": "Roll back",
     "rollbackTitle": "Roll back to revision {{number}}",
-    "rollbackNote": "Publishes revision {{number}} again as a new revision and resets the draft to it. Gateways pick it up within seconds.",
+    "rollbackNote": "Publishes revision {{number}} again as a new revision and resets the draft to it. Keys that were revoked since stay out, whatever the list below says. Gateways pick it up within seconds.",
+    "keptOut_one": "{{count}} key was not brought back as it was",
+    "keptOut_other": "{{count}} keys were not brought back as they were",
+    "keptRevoked": "revoked since",
+    "keptExpiry": "keeps the expiry it was given since, {{at}}",
     "rollbackMessageNote": "Optional; by default \"Roll back to revision {{number}}\".",
     "rollbackPlaceholder": "Roll back to revision {{number}}",
     "rolledBack": "Rolled back: revision {{number}} is active.",

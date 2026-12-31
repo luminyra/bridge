@@ -224,6 +224,9 @@ export interface Revision {
   author: string;
   restored_from?: number;
   created_at: string;
+  // kept_out are, in the answer to a rollback, the keys that it did not bring
+  // back as they were: revoked since, or given an earlier expiry.
+  kept_out?: { provider: string; type: string; id: string; subject: string; expires_at?: string }[];
 }
 
 export interface RevisionDiff {

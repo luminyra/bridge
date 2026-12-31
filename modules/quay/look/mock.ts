@@ -213,13 +213,17 @@ function answer(method: string, url: URL, body: string, state: string): { status
     return { json: at };
   }
   if (p === "/v1/draft") return { json: theDraft() };
-  if (p === "/v1/draft/discard") return (draft = toDraft(active().resources, "lin.xia", 0)), { json: theDraft() };
+  const changedDraft = (sha: unknown) => sha && sha !== theDraft().sha256 && fail(409, "DRAFT_CHANGED", "the draft changed since it was reviewed; review it again");
+  if (p === "/v1/draft/discard") return changedDraft(q.get("draft_sha256")) || ((draft = toDraft(active().resources, "lin.xia", 0)), { json: theDraft() });
   if (p === "/v1/export") return text(200, toDocument(list));
   if (p === "/v1/nodes") return { json: { items: empty ? [] : nodes(), active: empty ? 0 : active().number } };
   if (p === "/v1/audit") return { json: { items: empty ? [] : audited(q), next: null } };
   if (p === "/v1/revisions" && method === "POST") {
+    const { message, draft_sha256 } = JSON.parse(body) as { message: string; draft_sha256?: string };
+    const refused = changedDraft(draft_sha256);
+    if (refused) return refused;
     const rs = now.map(({ kind, name, spec }) => ({ kind, name, spec }));
-    revisions.push(revision(active().number + 1, (JSON.parse(body) as { message: string }).message, "lin.xia", rs, ago(0)));
+    revisions.push(revision(active().number + 1, message, "lin.xia", rs, ago(0)));
     return { json: plain(active()) };
   }
   if (p === "/v1/revisions") return { json: { items: empty ? [] : [...revisions].reverse().slice(0, Number(q.get("limit") ?? 50)).map(plain), next: null, active: empty ? 0 : active().number } };
@@ -232,6 +236,7 @@ function answer(method: string, url: URL, body: string, state: string): { status
   }
   if (rest === "rollback") {
     const { message, force } = JSON.parse(body) as { message: string; force: boolean };
+    if (q.get("active") && Number(q.get("active")) !== active().number) return fail(409, "ACTIVE_CHANGED", "another revision was published since; review the rollback again", { active: String(active().number) });
     if (!force && changes(active().resources, now).length) return fail(409, "UNPUBLISHED_CHANGES", "the draft has unpublished changes");
     revisions.push(revision(active().number + 1, message || `Roll back to revision ${rev.number}`, "lin.xia", rev.resources, ago(0), rev.number));
     draft = toDraft(rev.resources, "lin.xia", 0);

@@ -1,3 +1,7 @@
+import { hiddenIn, turns } from "@luminyra/console/lib/marks";
+import { Name } from "@luminyra/console/plain-text";
+import { Alert, AlertDescription, AlertTitle } from "@luminyra/console/ui/alert";
+import { TriangleAlert } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
@@ -7,13 +11,33 @@ import { parseDiff } from "@/lib/diff";
 // DiffView shows a unified diff of two TOML documents as GitHub does:
 // each line with its numbers on both sides, added lines in green, removed
 // ones in red, and the hunk headers between. Long lines scroll sideways
-// rather than wrap, so the TOML keeps its shape on a phone.
+// rather than wrap, so the TOML keeps its shape on a phone. A character that
+// does not show, or that turns the text around, is named in its place.
 export function DiffView({ diff, empty }: { diff: string; empty?: string }) {
   const { t } = useTranslation();
   const parsed = useMemo(() => parseDiff(diff), [diff]);
+  const hidden = useMemo(() => hiddenIn(diff), [diff]);
   if (parsed.hunks.length === 0) return <p className="px-6 pb-6 text-sm text-muted-foreground">{empty ?? t("diff.none")}</p>;
   return (
     <div className="flex flex-col">
+      {(hidden > 0 || turns(diff)) && (
+        <div className="flex flex-col gap-3 px-6 pb-4">
+          {hidden > 0 && (
+            <Alert role="alert">
+              <TriangleAlert />
+              <AlertTitle>{t("diff.hidden", { count: hidden })}</AlertTitle>
+              <AlertDescription>{t("diff.hiddenNote")}</AlertDescription>
+            </Alert>
+          )}
+          {turns(diff) && (
+            <Alert role="alert">
+              <TriangleAlert />
+              <AlertTitle>{t("diff.turns")}</AlertTitle>
+              <AlertDescription>{t("diff.turnsNote")}</AlertDescription>
+            </Alert>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y px-6 py-2 text-xs text-muted-foreground">
         <span className="font-mono">
           {parsed.from} → {parsed.to}
@@ -48,7 +72,7 @@ function HunkRows({ header, lines }: ReturnType<typeof parseDiff>["hunks"][numbe
           <td className="w-10 px-2 text-right text-muted-foreground select-none">{l.old ?? ""}</td>
           <td className="w-10 px-2 text-right text-muted-foreground select-none">{l.new ?? ""}</td>
           <td className={cn("w-5 text-center select-none", l.kind === "add" && "text-diff-add-ink", l.kind === "del" && "text-diff-del-ink")}>{l.kind === "add" ? "+" : l.kind === "del" ? "−" : ""}</td>
-          <td className="pr-4 whitespace-pre">{l.text || " "}</td>
+          <td className="pr-4 whitespace-pre">{l.text ? <Name>{l.text}</Name> : " "}</td>
         </tr>
       ))}
     </>
@@ -65,7 +89,7 @@ export function CodeBlock({ text, label }: { text: string; label: string }) {
           {lines.map((l, i) => (
             <tr key={i}>
               <td className="w-10 px-2 text-right text-muted-foreground select-none">{i + 1}</td>
-              <td className="pr-4 pl-2 whitespace-pre">{l || " "}</td>
+              <td className="pr-4 pl-2 whitespace-pre">{l ? <Name>{l}</Name> : " "}</td>
             </tr>
           ))}
         </tbody>

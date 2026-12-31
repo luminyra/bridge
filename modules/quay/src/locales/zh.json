@@ -95,7 +95,8 @@
     "RESOURCE_EXISTS": "已经有{{kind}} {{name}}。",
     "RESOURCE_STALE": "{{kind}} {{name}} 在你打开之后被修改过。请重新加载后再试。",
     "NO_CHANGES": "没有可发布的改动：网关运行的就是这份配置。",
-    "DRAFT_CHANGED": "草稿在你审阅之后又有改动。请重新审阅后再发布。",
+    "DRAFT_CHANGED": "草稿在你审阅之后又有改动，本次操作没有执行。请先重新审阅。",
+    "ACTIVE_CHANGED": "期间有新的修订版本发布，没有执行回滚。请先重新核对更改。",
     "UNPUBLISHED_CHANGES": "草稿中有未发布的改动，请先发布或丢弃。",
     "BODY_TOO_LARGE": "请求太大，控制平面最多接受 {{limit}} 字节。",
     "CONFIGURATION_REJECTED": "网关不会接受这份配置。",
@@ -114,7 +115,12 @@
   },
   "diff": {
     "none": "没有差异。",
-    "label": "两份文档之间的差异"
+    "label": "两份文档之间的差异",
+    "hidden_one": "差异中有 {{count}} 个不可见字符",
+    "hidden_other": "差异中有 {{count}} 个不可见字符",
+    "hiddenNote": "每个都已在原位置标出编号，例如 U+200B。它们可能让一行看起来与网关收到的内容不同。",
+    "turns": "显示顺序可能与实际不同",
+    "turnsNote": "差异中有从右到左书写的文字，旁边的数字和标点可能换了位置。"
   },
   "form": {
     "required": "必填。",
@@ -462,7 +468,11 @@
     "noChanges": "没有资源发生变化。",
     "rollback": "回滚",
     "rollbackTitle": "回滚到修订版本 {{number}}",
-    "rollbackNote": "把修订版本 {{number}} 重新发布为新的修订版本，并把草稿重置为它。网关几秒内即可生效。",
+    "rollbackNote": "把修订版本 {{number}} 重新发布为新的修订版本，并把草稿重置为它。此后吊销的密钥不会恢复，即使列在下面的变化里。网关几秒内即可生效。",
+    "keptOut_one": "有 {{count}} 个密钥没有按原样恢复",
+    "keptOut_other": "有 {{count}} 个密钥没有按原样恢复",
+    "keptRevoked": "此后已吊销",
+    "keptExpiry": "保留后来设置的到期时间 {{at}}",
     "rollbackMessageNote": "可选，默认为“回滚到修订版本 {{number}}”。",
     "rollbackPlaceholder": "回滚到修订版本 {{number}}",
     "rolledBack": "已回滚：修订版本 {{number}} 已生效。",

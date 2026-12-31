@@ -31,6 +31,7 @@ import type { Named } from "@/lib/changes";
 import { download } from "@/lib/download";
 import { shortSHA } from "@/lib/format";
 import { draftQuery, resourcesQuery, revisionQuery } from "@/lib/queries";
+import { reviewed } from "@/lib/reviewed";
 
 const none: Named[] = [];
 
@@ -63,21 +64,9 @@ export function DraftPage() {
               {exportDraft.isPending ? <Spinner data-icon="inline-start" /> : <Download data-icon="inline-start" />}
               {t("draft.export")}
             </Button>
-            {can("editor") && <ImportDialog />}
-            {can("editor") && (
-              <ConfirmDialog
-                trigger={
-                  <Button variant="outline" disabled={changes === 0}>
-                    <Undo2 data-icon="inline-start" />
-                    {t("draft.discard")}
-                  </Button>
-                }
-                description={t("draft.discardConfirm", { count: changes })}
-                confirmLabel={t("draft.discard")}
-                onConfirm={() => api.post("/v1/draft/discard")}
-              />
-            )}
-            {can("publisher") && d && <PublishDialog draft={d} onStale={() => void draft.refetch()} />}
+            {can("editor") && <ImportDialog draft={d} />}
+            {can("editor") && d && <DiscardDialog draft={d} />}
+            {can("publisher") && d && <PublishDialog draft={d} />}
           </>
         }
       />
@@ -110,13 +99,42 @@ export function DraftPage() {
   );
 }
 
+function DiscardDialog({ draft }: { draft: Draft }) {
+  const { t } = useTranslation();
+  // shown is the draft as the dialog opened, which is what gets confirmed.
+  const [shown, setShown] = useState(draft);
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button variant="outline" disabled={draft.changes.length === 0}>
+          <Undo2 data-icon="inline-start" />
+          {t("draft.discard")}
+        </Button>
+      }
+      onOpenChange={(open) => open && setShown(draft)}
+      description={t("draft.discardConfirm", { count: shown.changes.length })}
+      confirmLabel={t("draft.discard")}
+      done={null}
+      onConfirm={() =>
+        reviewed(async () => {
+          await api.post(`/v1/draft/discard?draft_sha256=${shown.sha256}`);
+          toast.success(t("common.done"));
+        })
+      }
+    />
+  );
+}
+
 const publishSchema = z.object({ message: z.string().trim().min(1) });
 
-function PublishDialog({ draft, onStale }: { draft: Draft; onStale: () => void }) {
+function PublishDialog({ draft }: { draft: Draft }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const summary = useSummary();
   const [open, setOpen] = useState(false);
+  // shown is the draft as the dialog opened: one that is read again meanwhile
+  // has not been reviewed.
+  const [shown, setShown] = useState(draft);
   const form = useForm({ resolver: zodResolver(publishSchema), defaultValues: { message: "" } });
   const blocked = draft.changes.length === 0 || draft.problems.length > 0;
   return (
@@ -124,7 +142,10 @@ function PublishDialog({ draft, onStale }: { draft: Draft; onStale: () => void }
       form={form}
       open={open}
       onOpenChange={(next) => {
-        if (next) form.reset({ message: summary(draft.changes) });
+        if (next) {
+          setShown(draft);
+          form.reset({ message: summary(draft.changes) });
+        }
         setOpen(next);
       }}
       trigger={
@@ -134,19 +155,16 @@ function PublishDialog({ draft, onStale }: { draft: Draft; onStale: () => void }
         </Button>
       }
       title={t("draft.publishTitle")}
-      description={t("draft.publishNote", { count: draft.changes.length, sha: shortSHA(draft.sha256) })}
+      description={t("draft.publishNote", { count: shown.changes.length, sha: shortSHA(shown.sha256) })}
       submitLabel={t("draft.publish")}
       done={null}
-      onSubmit={async ({ message }) => {
-        try {
-          const rev = await api.post<Revision>("/v1/revisions", { message, draft_sha256: draft.sha256 });
+      onSubmit={({ message }) =>
+        reviewed(async () => {
+          const rev = await api.post<Revision>("/v1/revisions", { message, draft_sha256: shown.sha256 });
           toast.success(t("draft.published", { number: rev.number }));
           void navigate({ to: "/revisions/$number", params: { number: String(rev.number) } });
-        } catch (e) {
-          if (e instanceof ApiError && e.status === 409) onStale();
-          throw e;
-        }
-      }}
+        })
+      }
     >
       <FormField control={form.control} name="message" label={t("draft.message")} description={t("draft.messageNote")}>
         {(field) => <Textarea {...field} autoFocus rows={3} placeholder={t("draft.messagePlaceholder")} />}
@@ -157,17 +175,21 @@ function PublishDialog({ draft, onStale }: { draft: Draft; onStale: () => void }
 
 // ImportDialog replaces the whole draft with a TOML document, pasted or
 // read from a file: all managed resources, as quay's own
-// configuration has them.
-function ImportDialog() {
+// configuration has them. When the draft changed since the dialog opened, the
+// document stays for the next try.
+function ImportDialog({ draft }: { draft?: Draft }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [replaced, setReplaced] = useState("");
   const [text, setText] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const run = useMutation({
     meta: { inline: true },
-    mutationFn: () => api.postText<Draft>("/v1/draft/import", text, "application/toml"),
+    mutationFn: () => reviewed(() => api.postText<Draft>(`/v1/draft/import${replaced && `?draft_sha256=${replaced}`}`, text, "application/toml")),
     onSuccess: (d) => {
       setOpen(false);
+      if (!d) return;
+      setText("");
       toast.success(t("draft.imported", { count: d.changes.length }));
     },
   });
@@ -176,10 +198,9 @@ function ImportDialog() {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) {
-          run.reset();
-          setText("");
-        }
+        run.reset();
+        if (next) setReplaced(draft?.sha256 ?? "");
+        else setText("");
         setOpen(next);
       }}
     >

@@ -225,6 +225,135 @@ describe("what people come to do", () => {
     await close();
   });
 
+  // edit is another editor's change to the draft.
+  async function edit(page: Page, max_requests: number) {
+    const at = `${base}/v1/resources/cluster/quay-control`;
+    const { spec, version } = await (await page.request.get(at)).json();
+    assert.ok((await page.request.put(at, { data: { spec: { ...spec, max_requests }, version } })).ok());
+  }
+  const active = async (page: Page): Promise<number> => (await (await page.request.get(`${base}/v1/overview`)).json()).active.number;
+
+  test("a draft that changed since the dialog opened is reviewed again before it is published or discarded", async () => {
+    const { page, problems, close } = await open("draft");
+    try {
+      const dialog = page.getByRole("dialog");
+      const publish = page.getByRole("button", { name: "Publish", exact: true });
+      const refused = page.getByText(/The draft changed since you reviewed it/).first();
+      await publish.click();
+      await edit(page, 501);
+      await dialog.getByRole("button", { name: "Publish" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      await refused.waitFor();
+      assert.equal(await active(page), 6);
+      // The page reads the draft again and shows what is new in it.
+      await page.getByText("5 resources differ").waitFor();
+
+      // Read again behind the open dialog, it still is not what was reviewed.
+      await publish.click();
+      await dialog.getByText(/Publishes 5 changes/).waitFor();
+      await edit(page, 502);
+      const sent: string[] = [];
+      page.on("request", (r) => r.method() === "POST" && r.url().endsWith("/v1/revisions") && sent.push(r.postDataJSON().draft_sha256));
+      await page.clock.setFixedTime(Date.now() + 60_000);
+      const [read] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/v1/draft")), page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")))]);
+      const { sha256 } = await read.json();
+      await page.getByText(sha256.slice(0, 12)).first().waitFor({ state: "attached" });
+      await dialog.getByRole("button", { name: "Publish" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      assert.equal(sent.length, 1);
+      assert.notEqual(sent[0], sha256);
+      assert.equal(await active(page), 6);
+
+      const confirm = page.getByRole("alertdialog");
+      await page.getByRole("button", { name: "Discard changes" }).click();
+      await edit(page, 503);
+      await confirm.getByRole("button", { name: "Discard changes" }).click();
+      await confirm.waitFor({ state: "hidden" });
+      assert.equal((await (await page.request.get(`${base}/v1/draft`)).json()).changes.length, 5);
+      assert.deepEqual(problems, []);
+    } finally {
+      await page.request.get(`${base}/look/reset`);
+      await close();
+    }
+  });
+
+  test("an import names the draft it replaces, and keeps the document when that one changed", async () => {
+    const { page, close } = await open("draft");
+    const { sha256 } = await (await page.request.get(`${base}/v1/draft`)).json();
+    const sent: (string | null)[] = [];
+    await page.route("**/v1/draft/import*", (route) => {
+      sent.push(new URL(route.request().url()).searchParams.get("draft_sha256"));
+      const info = { "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "DRAFT_CHANGED", domain: "quay.luminyra.dev" };
+      return route.fulfill({ status: 409, json: { status: 409, detail: "changed", details: [info] } });
+    });
+    const dialog = page.getByRole("dialog");
+    const text = dialog.getByRole("textbox", { name: "Import a TOML document" });
+    await page.getByRole("button", { name: "Import TOML" }).click();
+    await text.fill("# mine");
+    await dialog.getByRole("button", { name: "Replace the draft" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.getByText(/The draft changed since you reviewed it/).waitFor();
+    assert.deepEqual(sent, [sha256]);
+    await page.getByRole("button", { name: "Import TOML" }).click();
+    assert.equal(await text.inputValue(), "# mine");
+    await close();
+  });
+
+  test("a rollback waits for its changes, stops when another revision is active, and says which keys stay out", async () => {
+    const { page, close } = await open("revisions/5");
+    try {
+      const dialog = page.getByRole("dialog", { name: "Roll back to revision 5" });
+      const trigger = page.getByRole("dialog", { name: "Revision 5", exact: true }).getByRole("button", { name: "Roll back" });
+      const go = dialog.getByRole("button", { name: "Roll back" });
+      const force = dialog.getByRole("checkbox", { name: "Discard the draft's changes" });
+      const diff = "**/v1/revisions/5/diff?against=*";
+      await page.route(diff, (route) => route.fulfill({ status: 500, json: { status: 500, code: "INTERNAL" } }));
+      await trigger.click();
+      await dialog.getByText(/Something went wrong in the control plane/).waitFor();
+      assert.equal(await go.count(), 0);
+      await dialog.getByRole("button", { name: "Close" }).first().click();
+      await page.unroute(diff);
+
+      await trigger.click();
+      await force.check();
+      assert.ok((await page.request.post(`${base}/v1/revisions`, { data: { message: "Meanwhile" } })).ok());
+      await go.click();
+      await dialog.waitFor({ state: "hidden" });
+      await page.getByText(/Another revision was published since/).waitFor();
+      assert.equal(await active(page), 7);
+
+      await page.route("**/v1/revisions/5/rollback?*", async (route) => {
+        assert.equal(new URL(route.request().url()).searchParams.get("active"), "7");
+        const response = await route.fetch();
+        return route.fulfill({ response, json: { ...(await response.json()), kept_out: [{ provider: "service-keys", type: "api_key", id: "leaked", subject: "ci" }] } });
+      });
+      await page.waitForResponse((r) => r.url().endsWith("/v1/overview"));
+      await trigger.click();
+      await go.click();
+      await page.getByRole("heading", { name: "Revision 8" }).waitFor();
+      await page.getByText("1 key was not brought back as it was").waitFor();
+      await page.getByText("service-keys/leaked").waitFor();
+    } finally {
+      await page.request.get(`${base}/look/reset`);
+      await close();
+    }
+  });
+
+  test("the differences name characters that do not show", async () => {
+    const { page, close } = await open("draft");
+    await page.route("**/v1/draft", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      return route.fulfill({ response, json: { ...json, diff: json.diff.replace("weir-next", "weir\u202e-next\u200b") } });
+    });
+    await page.reload();
+    await page.getByText("The differences hold 2 characters that do not show").waitFor();
+    const table = page.getByRole("table", { name: "Differences between the two documents" });
+    assert.deepEqual(await table.locator("[data-hidden]").allTextContents(), ["U+202E", "U+200B"]);
+    assert.doesNotMatch((await table.textContent())!, /[\u202e\u200b]/);
+    await close();
+  });
+
   test("a row that lacks its cluster is pointed out, and nothing is typed while a save is on its way", async () => {
     const { page, close } = await open("routes/weir-models");
     try {

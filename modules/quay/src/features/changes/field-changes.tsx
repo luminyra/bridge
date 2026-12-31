@@ -1,3 +1,4 @@
+import { Name } from "@luminyra/console/plain-text";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
@@ -53,16 +54,16 @@ export function FieldChanges({ before, after, stacked }: { before: Obj; after: O
         const label = name(f.path);
         return (
           <div key={f.path} className={cn("grid gap-x-4 gap-y-1", !stacked && "sm:grid-cols-[14rem_minmax(0,1fr)]")}>
-            <dt className="min-w-0 break-words text-muted-foreground">{label ?? <code className="font-mono text-xs">{f.path}</code>}</dt>
+            <dt className="min-w-0 break-words text-muted-foreground">{label ?? <code className="font-mono text-xs"><Name>{f.path}</Name></code>}</dt>
             <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12.5px] [overflow-wrap:anywhere]">
               <span className="rounded bg-diff-del px-1.5 py-0.5">
                 <span className="sr-only">{t("changes.was")} </span>
-                {f.before === undefined ? t("changes.unset") : written(f.before)}
+                {f.before === undefined ? t("changes.unset") : <Name>{written(f.before)}</Name>}
               </span>
               <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="rounded bg-diff-add px-1.5 py-0.5">
                 <span className="sr-only">{t("changes.becomes")} </span>
-                {f.after === undefined ? t("changes.unset") : written(f.after)}
+                {f.after === undefined ? t("changes.unset") : <Name>{written(f.after)}</Name>}
               </span>
             </dd>
           </div>
