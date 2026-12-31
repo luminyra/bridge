@@ -40,9 +40,12 @@ function PersonRow({
   const { config } = useSession();
   const ward = useWard();
   const { app, scope, cache, api } = access;
-  const [editing, edit] = useState(false),
+  // The link that is being changed: once somebody else has changed it, the
+  // question asked of it is put away.
+  const [edited, edit] = useState<string | null>(null),
     [draft, setDraft] = useState(""),
     [query, search] = useState("");
+  const editing = edited === person.userId;
   const lookup = useQuery(
     {
       queryKey: ["ward-user-search", scope, app, query],
@@ -60,7 +63,7 @@ function PersonRow({
           body: { identity: person.identity, userId },
         }),
       onSuccess: () => {
-        edit(false);
+        edit(null);
         search("");
         setDraft("");
       },
@@ -100,7 +103,7 @@ function PersonRow({
             variant="outline"
             onClick={() => {
               change.reset();
-              edit(true);
+              edit(person.userId);
             }}
           >
             {t(person.userId ? "meetings.unlink" : "meetings.link")}
@@ -183,7 +186,7 @@ function PersonRow({
             variant="ghost"
             disabled={change.isPending}
             onClick={() => {
-              edit(false);
+              edit(null);
               search("");
               setDraft("");
               change.reset();
@@ -191,9 +194,9 @@ function PersonRow({
           >
             {t("meetings.cancel")}
           </Button>
-          {change.error && <ErrorAlert error={message ? t(message) : change.error} />}
         </div>
       )}
+      {change.error && <ErrorAlert error={message ? t(message) : change.error} />}
     </li>
   );
 }
@@ -226,7 +229,7 @@ export function RoomPeople({ room, ...access }: Access & { room: string }) {
           <ul>
             {q.data.people.map((p) => (
               <PersonRow
-                key={p.identity + "/" + p.userId}
+                key={p.identity}
                 room={room}
                 access={access}
                 person={p}
