@@ -1,5 +1,6 @@
 import type { Connection } from "@luminyra/console/embed";
 import { BerthClient, HttpError, type Berth as BerthSdk } from "@luminyra/berth";
+import { mutations } from "@luminyra/console/lib/cache";
 import { QueryClient } from "@tanstack/react-query";
 import { sdkHttpOptions } from "../../../src/lib/sdk.ts";
 
@@ -117,7 +118,7 @@ export function authorizationURL(value: string) {
 }
 
 export class Berth {
-  readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 3000 } } });
+  readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 3000 }, mutations } });
   private readonly transport: ReturnType<typeof sdkHttpOptions>;
   private readonly sdk: BerthClient;
   constructor(connection: Pick<Connection, "server" | "bearer" | "expired"> & { signedIn?: () => boolean }) {

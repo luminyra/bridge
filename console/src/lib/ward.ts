@@ -44,7 +44,7 @@ async function ask(url: string, init?: RequestInit): Promise<Response> {
 function discover(issuer: string): Promise<Discovery> {
   let d = discoveries.get(issuer);
   if (!d) {
-    d = ask(discoveryURL(issuer)).then(async (res) => {
+    d = ask(discoveryURL(issuer), { signal: AbortSignal.timeout(10_000) }).then(async (res) => {
       if (!res.ok) throw new SignInError("unanswered", { status: res.status });
       try {
         return checkDiscovery(await res.json(), issuer);
@@ -130,6 +130,15 @@ export function createWard(keys: { pending: string; session: string }) {
     revision++;
   };
 
+  // A duplicated tab starts with a copy of the session. Ward ends a session
+  // whose old refresh token comes back late, so a tab passes on what it got to
+  // the tabs that hold the same one.
+  const others = typeof document === "undefined" || typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(keys.session);
+  others?.addEventListener("message", ({ data }: MessageEvent<{ from: string; to: WardTokens }>) => {
+    const t = load();
+    if (t?.refresh_token && t.refresh_token === data.from) save(data.to);
+  });
+
   const load = (): WardTokens | null => {
     try {
       return JSON.parse(sessionStorage.getItem(keys.session) ?? "null");
@@ -171,6 +180,7 @@ export function createWard(keys: { pending: string; session: string }) {
     const next = await renewSession(t, organization);
     // Signed out meanwhile: keep nothing.
     if (load()) save(next);
+    others?.postMessage({ from: t.refresh_token, to: next });
     return next;
   }
 
@@ -182,13 +192,27 @@ export function createWard(keys: { pending: string; session: string }) {
   }
 
   // bearer is the access token to send, refreshed a minute before it
-  // expires. While ward is out of reach, a token still good is used on.
+  // expires. While ward is out of reach or slow to answer, a token still good
+  // is used on. The refresh goes on, as ward may have rotated the token.
   async function bearer(): Promise<string> {
     const t = load();
     if (!t) throw new SessionOver("not signed in at ward");
     if (!needsRefresh(t, Date.now())) return t.access_token;
+    const fresh = (refreshing ?? refresh()).then((next) => next.access_token);
+    const patience = Math.min(3000, t.expires_at - Date.now() - 5000);
+    if (patience > 0) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const slow = new Promise<string>((use) => {
+        timer = setTimeout(() => use(t.access_token), patience);
+      });
+      void fresh.catch(() => {}).then(() => clearTimeout(timer));
+      return Promise.race([fresh, slow]).catch((e) => {
+        if (e instanceof SessionOver) throw e;
+        return t.access_token;
+      });
+    }
     try {
-      return (await (refreshing ?? refresh())).access_token;
+      return await fresh;
     } catch (e) {
       if (!(e instanceof SessionOver) && !needsRefresh(t, Date.now(), 0)) return t.access_token;
       throw e;

@@ -5,6 +5,7 @@ import { ErrorAlert } from "@luminyra/console/error-alert";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Figure, Figures, Section } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
+import { mutations } from "@luminyra/console/lib/cache";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { CalendarDays, Cable, Clock, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -178,7 +179,7 @@ export default {
   Person,
   async connect(connection) {
     api = serviceClient(connection);
-    cache = new QueryClient({ defaultOptions: { queries: { staleTime: 10000, retry: false } } });
+    cache = new QueryClient({ defaultOptions: { queries: { staleTime: 10000, retry: false }, mutations } });
   },
   async apps() {
     return (await api<Operator>(operatorPath)).apps.map((id) => ({ id, name: id }));

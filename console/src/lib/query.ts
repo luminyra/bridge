@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { invalidates, shouldRetry, unauthorized } from "./cache";
+import { invalidates, mutations, shouldRetry, unauthorized } from "./cache";
 
 // The meta of a console's mutations. A console that uses createQueryClient
 // registers it with TanStack Query:
@@ -40,7 +40,7 @@ export function createQueryClient({ onExpired, changedAnyway }: { onExpired: () 
     return client.invalidateQueries({ predicate: (q) => invalidates(named, q.queryKey) });
   };
   const client: QueryClient = new QueryClient({
-    defaultOptions: { queries: { staleTime: 10_000, retry: shouldRetry } },
+    defaultOptions: { queries: { staleTime: 10_000, retry: shouldRetry }, mutations },
     queryCache: new QueryCache({ onError: (error, query) => expired(error, query.queryKey) }),
     mutationCache: new MutationCache({
       onSuccess: (_data, _variables, _context, mutation) => refresh(mutation.meta),

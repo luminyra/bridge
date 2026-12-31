@@ -60,9 +60,9 @@ export function NewApp({ apps, visibleApps }: { apps: App[]; visibleApps: App[] 
           });
           // Older servers may ignore closeSignUp. Unless the reply confirms
           // that sign-up is closed, close it before provisioning anything.
-          const close = !v.open && needsClosure(app);
+          const close = !v.open && needsClosure(app, !!member);
           if (!close && !v.services.length && !v.icon) show(app.appId);
-          else setJob({ app, close, icon: v.icon, legacyTill: services.some((s) => s.legacyTill), services: v.services as KeeperName[] });
+          else setJob({ app, close, shared: !!member, icon: v.icon, legacyTill: services.some((s) => s.legacyTill), services: v.services as KeeperName[] });
         }}
       >
         <FormField control={form.control} name="name" label={t("common.name")}>

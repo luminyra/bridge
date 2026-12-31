@@ -1,4 +1,5 @@
 import type { Connection } from "@luminyra/console/embed";
+import { mutations } from "@luminyra/console/lib/cache";
 import { keepPreviousData, QueryClient } from "@tanstack/react-query";
 import { i18n } from "../../../src/lib/text.ts";
 import { sdkFetch } from "../../../src/lib/sdk.ts";
@@ -101,7 +102,7 @@ export class FleetError extends Error {
 }
 
 export class Fleet {
-  readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 1000 } } });
+  readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 1000 }, mutations } });
   readonly berth?: Berth;
   private readonly connection: FleetConnection;
 

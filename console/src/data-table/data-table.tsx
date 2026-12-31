@@ -1,11 +1,12 @@
 import { type PaginationState, type RowData, type SortingState, useTable } from "@tanstack/react-table";
 import { Inbox, Search, SearchX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 
 import { PlainHeaders } from "./column-header";
+import { useProduct } from "../console";
 import { type Columns, features } from "../lib/table";
 import { useMediaQuery } from "../lib/use-media-query";
 import { DataTablePagination } from "./pagination";
@@ -78,11 +79,36 @@ export function DataTable<T extends RowData>({ columns, rowId, data, cursor, loa
     ...(cursor ? { manualPagination: true, pageCount: cursor.pages.length + (cursor.hasMore ? 1 : 0) } : {}),
   });
   const pages = table.getPageCount();
-  if (!cursor && pagination.pageIndex > 0 && pagination.pageIndex >= pages) setPagination({ ...pagination, pageIndex: Math.max(0, pages - 1) });
+  if ((cursor ? !cursor.hasMore && !cursor.loading : true) && pagination.pageIndex > 0 && pagination.pageIndex >= pages) setPagination({ ...pagination, pageIndex: Math.max(0, pages - 1) });
   const unread = !!cursor && pagination.pageIndex >= cursor.pages.length;
+  // The page is asked for once. When that fails, whoever reads asks again: the
+  // callers hand over a new cursor on every render, and a server that refuses
+  // would be asked without end.
+  const asked = useRef(false);
+  const [failed, setFailed] = useState(false);
+  const ask = () => {
+    asked.current = true;
+    setFailed(false);
+    const settled = () => setFailed(true);
+    Promise.resolve(cursor?.load()).then(settled, settled);
+  };
+  const reached = cursor?.pages.length;
   useEffect(() => {
-    if (unread && cursor.hasMore && !cursor.loading) cursor.load();
-  }, [unread, cursor]);
+    asked.current = false;
+    setFailed(false);
+  }, [unread, reached, pagination.pageIndex]);
+  // Reading the list again, as an error may offer, asks for the page too.
+  const refused = useRef(false);
+  useEffect(() => {
+    if (refused.current && !error) asked.current = false;
+    refused.current = !!error;
+  }, [error]);
+  useEffect(() => {
+    if (unread && cursor.hasMore && !cursor.loading && !asked.current) ask();
+  });
+  // A product with something to do about an error offers it there.
+  const { errorAction } = useProduct();
+  const stuck = unread && failed && cursor.hasMore && !cursor.loading;
 
   const shown = table.getRowModel().rows;
   const selecting = !!bulk;
@@ -100,7 +126,7 @@ export function DataTable<T extends RowData>({ columns, rowId, data, cursor, loa
       return next;
     });
   const clear = () => setPicked(new Set());
-  const waiting = (loading || unread) && rows.length === 0 && !error;
+  const waiting = (loading || unread) && rows.length === 0 && !error && !stuck;
   // A phone lists each row as a card: its first column as the title,
   // its actions beside it, and the other columns as labelled lines.
   const phone = useMediaQuery("(max-width: 639px)");
@@ -147,6 +173,13 @@ export function DataTable<T extends RowData>({ columns, rowId, data, cursor, loa
               ))}
             </div>
           ))}
+        </div>
+      ) : stuck && error && errorAction ? null : stuck ? (
+        <div className="flex flex-wrap items-center gap-3 px-6 py-5 text-sm text-muted-foreground" role="status">
+          {!error && t("table.unread")}
+          <Button size="sm" variant="outline" onClick={ask}>
+            {t("table.retry")}
+          </Button>
         </div>
       ) : shown.length === 0 && error ? null : shown.length === 0 ? (
         <FadeIn>

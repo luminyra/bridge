@@ -22,6 +22,8 @@ import { type App, closeSignUp, makeReadKey, setAppIcon } from "@/lib/ward-api";
 export interface Job {
   app: App;
   close: boolean;
+  // shared says that it joined the users of another app.
+  shared?: boolean;
   legacyTill: boolean;
   icon?: string;
   services: KeeperName[];
@@ -58,7 +60,7 @@ export function SetUp({ job, onClose }: { job: Job; onClose: () => void }) {
   const [run] = useState(() =>
     runner<KeeperName>(
       {
-        close: () => closeSignUp(config, job.app),
+        close: () => closeSignUp(config, job.app, !!job.shared),
         makeKey: () => makeReadKey(config, app),
         serve: (name) => serve(config, name, app, i18n.language.startsWith("zh") ? "zh-CN" : "en", job.legacyTill),
         giveKey: (name, key) => giveKey(config, name, app, key, job.legacyTill),

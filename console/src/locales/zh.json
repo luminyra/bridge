@@ -165,10 +165,12 @@
     "pageOf": "第 {{page}} / {{pages}} 页",
     "pageOfMore": "第 {{page}} / {{pages}}+ 页",
     "previous": "上一页",
+    "retry": "重试",
     "selectPage": "选择本页",
     "selectRow": "选择这一行",
     "selected_one": "已选 {{count}} 项",
-    "selected_other": "已选 {{count}} 项"
+    "selected_other": "已选 {{count}} 项",
+    "unread": "这一页没有读到。"
   },
   "filters": {
     "any": "不限",

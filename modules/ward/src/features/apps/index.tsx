@@ -140,7 +140,7 @@ function CreateApp({ apps, visibleApps }: { apps: App[]; visibleApps: App[] }) {
         // settings for retry so a failed update cannot create a second app.
         let target: "/apps/$app/sign-in" | "/apps/$app/settings" = "/apps/$app/sign-in";
         try {
-          if (!v.open && needsClosure(app)) await api.post(appPath(app.appId, ":setSignUp"), closeRegistration(app));
+          if (!v.open && needsClosure(app, !!member)) await api.post(appPath(app.appId, ":setSignUp"), closeRegistration(app, !!member));
           if (v.icon) {
             target = "/apps/$app/settings";
             await api.post(appPath(app.appId, ":setIcon"), { image: v.icon.split(",")[1] });

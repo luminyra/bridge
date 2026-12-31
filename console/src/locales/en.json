@@ -165,10 +165,12 @@
     "pageOf": "Page {{page}} of {{pages}}",
     "pageOfMore": "Page {{page}} of {{pages}}+",
     "previous": "Previous page",
+    "retry": "Try again",
     "selectPage": "Select this page",
     "selectRow": "Select row",
     "selected_one": "{{count}} selected",
-    "selected_other": "{{count}} selected"
+    "selected_other": "{{count}} selected",
+    "unread": "This page could not be read."
   },
   "filters": {
     "any": "Any",

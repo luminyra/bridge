@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { ErrorAlert } from "./error-alert";
 import type { ConsoleMutationMeta } from "./lib/query";
 import { useAction } from "./lib/use-action";
+import { useResetOn } from "./lib/use-reset-on";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 import { Spinner } from "./ui/spinner";
@@ -14,7 +15,8 @@ import { Spinner } from "./ui/spinner";
 // ConfirmDialog asks before an action that cannot be undone, or that reaches
 // people. The trigger
 // opens it, or the caller does through open and onOpenChange, as from a
-// menu; the action's error shows in the dialog, which stays open.
+// menu; the action's error shows in the dialog, which stays open. It cannot be
+// closed before the action has its answer, which nobody would see.
 export function ConfirmDialog({
   trigger,
   title,
@@ -61,14 +63,10 @@ export function ConfirmDialog({
       onDone?.();
     },
   });
+  // The caller may open it without a word to the dialog.
+  useResetOn(open, () => action.reset());
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) action.reset();
-        setOpen(next);
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={(next) => (next || !action.isPending) && setOpen(next)}>
       {trigger && <AlertDialogTrigger render={trigger} />}
       <AlertDialogContent className={cn(children && "max-h-[90svh] grid-rows-[auto_minmax(0,1fr)_auto] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-3xl", children && action.error && "grid-rows-[auto_minmax(0,1fr)_auto_auto]")}>
         <AlertDialogHeader>
@@ -82,7 +80,7 @@ export function ConfirmDialog({
         {/* Outside the part that scrolls, so that it is always seen. */}
         <ErrorAlert error={action.error} onDone={() => setOpen(false)} />
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={action.isPending}>{t("common.cancel")}</AlertDialogCancel>
           <Button variant={tone} disabled={action.isPending} onClick={() => open && action.mutate()}>
             {action.isPending && <Spinner />}
             {confirmLabel ?? t("common.delete")}

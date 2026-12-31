@@ -1,4 +1,5 @@
 import type { Product } from "@luminyra/console/console";
+import { mutations } from "@luminyra/console/lib/cache";
 import { type ConsoleMutationMeta, createQueryClient } from "@luminyra/console/lib/query";
 
 import { answered } from "@/lib/idempotency";
@@ -18,6 +19,6 @@ export const product: Product = { name: "coffer", ...productArt };
 export function queryClient(onExpired: () => void) {
   const client = createQueryClient({ onExpired, changedAnyway: (error) => !answered(error) || (error as { status?: number }).status === 409 });
   // A form's values, which may hold a secret, are dropped as it closes.
-  client.setDefaultOptions({ ...client.getDefaultOptions(), mutations: { gcTime: 0 } });
+  client.setDefaultOptions({ ...client.getDefaultOptions(), mutations: { ...mutations, gcTime: 0 } });
   return client;
 }

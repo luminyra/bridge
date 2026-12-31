@@ -8,11 +8,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 // SecretDialog shows what is told only once: a secret key, a webhook's
 // secret, an enrollment code. It closes by its button alone, so that a
-// stray click does not lose the secret.
+// stray click or key does not lose the secret.
 export function SecretDialog({ value, title, description, onClose, children }: { value: string | null; title: string; description: string; onClose: () => void; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <Dialog open={value !== null} onOpenChange={(open, details) => !open && details.reason === "escape-key" && onClose()}>
+    <Dialog open={value !== null}>
       <DialogContent showCloseButton={false} className="sm:max-w-xl *:min-w-0">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

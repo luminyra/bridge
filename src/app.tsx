@@ -78,11 +78,14 @@ export function App() {
   // Signing out goes through ward, or its sign-on would let the browser
   // straight back in.
   const signOut = async () => {
-    const elsewhere = await main.signOutURL();
-    forgetAll();
-    if (elsewhere) return window.location.assign(elsewhere);
+    // Read before the tokens go. The session ends here whether ward answers
+    // or not.
+    const elsewhere = main.signOutURL();
     setHalted(true);
+    forgetAll();
     setOver(true);
+    const url = await elsewhere;
+    if (url) window.location.assign(url);
   };
 
   const failure = login.error ?? back.error;

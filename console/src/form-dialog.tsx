@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { ErrorAlert } from "./error-alert";
 import type { ConsoleMutationMeta } from "./lib/query";
 import { useAction } from "./lib/use-action";
+import { useResetOn } from "./lib/use-reset-on";
 import { Button } from "./ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { FieldGroup } from "./ui/field";
@@ -15,7 +16,9 @@ import { Spinner } from "./ui/spinner";
 // FormDialog is a react-hook-form form in a dialog. Submitting validates
 // the form, runs onSubmit and, when it succeeds, closes the dialog with a
 // short confirmation; when it fails, the dialog stays open and says why.
-// While it closes, a late second click sends nothing.
+// While it closes, a late second click sends nothing. It stays open until an
+// answer comes, or a refusal would go unseen and a success would close what
+// was opened meanwhile. A press outside does not lose what was typed.
 // The trigger, when given, opens it; either way the caller resets the
 // form in onOpenChange as the dialog opens.
 export function FormDialog<T extends FieldValues, R>({
@@ -62,14 +65,10 @@ export function FormDialog<T extends FieldValues, R>({
       if (note) toast.success(note);
     },
   });
+  // The caller may open it without a word to the dialog.
+  useResetOn(open, () => submit.reset());
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) submit.reset();
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} disablePointerDismissal={form.formState.isDirty && !readOnly} onOpenChange={(next) => (next || !submit.isPending) && onOpenChange(next)}>
       {trigger && <DialogTrigger render={trigger} />}
       <DialogContent className={cn("max-h-[90svh] grid-rows-[auto_minmax(0,1fr)_auto]", wide ? "sm:max-w-3xl" : "sm:max-w-lg")}>
         <DialogHeader>
@@ -83,7 +82,7 @@ export function FormDialog<T extends FieldValues, R>({
           </FieldGroup>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="ghost" />}>{readOnly ? t("common.close") : t("common.cancel")}</DialogClose>
+          <DialogClose render={<Button variant="ghost" />} disabled={submit.isPending}>{readOnly ? t("common.close") : t("common.cancel")}</DialogClose>
           {!readOnly && (
             <Button type="submit" form={id} variant={destructive ? "danger" : "default"} disabled={submit.isPending}>
               {submit.isPending && <Spinner />}

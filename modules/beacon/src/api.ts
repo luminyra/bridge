@@ -1,4 +1,5 @@
 import type { Connection } from "@luminyra/console/embed";
+import { mutations } from "@luminyra/console/lib/cache";
 import { QueryClient } from "@tanstack/react-query";
 import { sdkFetch } from "../../../src/lib/sdk.ts";
 
@@ -40,7 +41,7 @@ export type IssuedBatch = { batchId: string; items: (Invitation & { code: string
 type Records<T> = { items: T[]; nextCursor?: string };
 
 export class Beacon {
-  readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 10000 } } });
+  readonly client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 10000 }, mutations } });
   private readonly connection: Pick<Connection, "server" | "bearer" | "expired">;
   constructor(connection: Pick<Connection, "server" | "bearer" | "expired">) {
     this.connection = connection;

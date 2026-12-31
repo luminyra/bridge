@@ -52,3 +52,8 @@ export function invalidates(meta: false | readonly Key[] | undefined, key: Key):
   if (meta === undefined) return key[0] !== "me" && !outlivesSession(key);
   return meta.some((prefix) => startsWith(key, prefix));
 }
+
+// mutations are the defaults of every console's changes. One made offline
+// fails at once: kept for later, it would go out with whatever its dialog has
+// turned to by then, such as another row.
+export const mutations = { networkMode: "always" } as const;

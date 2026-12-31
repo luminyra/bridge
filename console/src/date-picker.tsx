@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { CalendarDays, X } from "lucide-react";
-import { type ComponentProps, type ReactNode, type Ref, useId, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
 import type { DateRange, Locale } from "react-day-picker";
 import { enUS, zhCN } from "react-day-picker/locale";
 import { useTranslation } from "react-i18next";
@@ -167,6 +167,20 @@ export function DateTimePicker({ value, onChange, className, seconds = false, na
   const trigger = useRef<HTMLDivElement>(null);
   const id = useId();
   const validTime = typed === undefined || !!readTime(typed, seconds);
+  // The value stays what it was while the time cannot be read. The forms check
+  // themselves, so one with such a time is stopped here.
+  const clock = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const form = trigger.current?.closest("form");
+    if (validTime || !form) return;
+    const stop = (e: Event) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      clock.current?.focus();
+    };
+    form.addEventListener("submit", stop, true);
+    return () => form.removeEventListener("submit", stop, true);
+  }, [validTime]);
   const error = missing && !value ? t("forms.required") : !validTime ? t("dates.invalidTime") : "";
   const describedBy = [props["aria-describedby"], error && id].filter(Boolean).join(" ") || undefined;
   return (
@@ -193,7 +207,7 @@ export function DateTimePicker({ value, onChange, className, seconds = false, na
           disabled={props.disabled || !day}
           className={cn("shrink-0 text-center tabular-nums", seconds ? "w-24" : "w-20")}
           value={typed ?? time}
-          ref={(el) => { el?.setCustomValidity(validTime ? "" : t("dates.invalidTime")); }}
+          ref={(el) => { clock.current = el; el?.setCustomValidity(validTime ? "" : t("dates.invalidTime")); }}
           onChange={(e) => {
             setTyped(e.target.value);
             const read = readTime(e.target.value, seconds);

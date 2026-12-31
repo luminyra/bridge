@@ -1,4 +1,5 @@
 import type { Product } from "@luminyra/console/console";
+import { mutations } from "@luminyra/console/lib/cache";
 import { type ConsoleMutationMeta, createQueryClient } from "@luminyra/console/lib/query";
 
 import { errorAction } from "@/components/raw";
@@ -17,6 +18,6 @@ export function queryClient(onExpired: () => void) {
   // Who was too late to change a setting has an old one on the page.
   const client = createQueryClient({ onExpired, changedAnyway: (e) => e instanceof ApiError && e.code === "MURMUR_SETTINGS_CHANGED" });
   // What a change sent, such as a key, is forgotten with the form that sent it.
-  client.setDefaultOptions({ ...client.getDefaultOptions(), mutations: { gcTime: 0 } });
+  client.setDefaultOptions({ ...client.getDefaultOptions(), mutations: { ...mutations, gcTime: 0 } });
   return client;
 }

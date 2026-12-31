@@ -43,7 +43,7 @@ export function DetailHeader({ name, title = name, icon: Icon, mark, avatar, tin
         {facts.map(([label, value]) => (
           <div key={label} className="flex min-w-0 gap-1 sm:flex-col sm:gap-0.5">
             <dt className="shrink-0 text-xs leading-5 text-muted-foreground max-sm:w-24">{label}</dt>
-            <dd className="min-w-0 break-words">{value || <span className="text-muted-foreground">—</span>}</dd>
+            <dd className="min-w-0 break-words">{value || value === 0 ? value : <span className="text-muted-foreground">—</span>}</dd>
           </div>
         ))}
       </dl>

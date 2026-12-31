@@ -106,6 +106,29 @@ test("while ward is out of reach, a token still good is used on", async () => {
   await assert.rejects(make().bearer(), /503/);
 });
 
+test("while ward does not answer, a token still good is used on, and the late answer is kept", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  session(30);
+  const real = globalThis.fetch;
+  let reply = () => {};
+  const held = new Promise<void>((resolve) => { reply = resolve; });
+  globalThis.fetch = (async (url: string, init: { body?: URLSearchParams }) => {
+    if (!url.includes(".well-known")) await held;
+    return real(url, init);
+  }) as typeof fetch;
+  try {
+    const ward = make();
+    const waiting = ward.bearer();
+    t.mock.timers.tick(3000);
+    assert.equal(await waiting, "old");
+    reply();
+    assert.equal(await ward.bearer(), "new");
+    assert.equal(asked.length, 1);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 test("a refresh token ward no longer takes ends the session", async () => {
   session(30);
   answer = () => ({ status: 400, json: { error: "invalid_grant" } });
