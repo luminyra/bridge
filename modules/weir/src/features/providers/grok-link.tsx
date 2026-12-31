@@ -5,12 +5,11 @@ import { Input } from "@luminyra/console/ui/input";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Link2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api } from "@/lib/api";
-
-type Device = { authorization_url: string; user_code: string; expires_in: number; interval: number };
+import { approval, type Device } from "@/lib/device";
 
 // GrokLink links a Grok subscription by device authorization: weir starts
 // it, the admin approves on xAI's page, and the console asks weir every
@@ -20,10 +19,9 @@ export function GrokLink({ path }: { path: string }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
-  const [device, setDevice] = useState<Device | null>(null);
+  const [device, setDevice] = useState<(Device & { until: number }) | null>(null);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const timer = useRef<number | undefined>(undefined);
   const start = useMutation({
     meta: { inline: true, invalidates: false },
     mutationFn: async () => {
@@ -31,8 +29,10 @@ export function GrokLink({ path }: { path: string }) {
       if (popup) popup.opener = null;
       try {
         const d = await api.post<Device>(`${path}/oauth/start`, {});
+        // A script in the address would run as this console.
+        if (new URL(d.authorization_url).protocol !== "https:") throw new Error(t("providers.badAuthorization"));
         popup?.location.replace(d.authorization_url);
-        return d;
+        return { ...d, until: Date.now() + d.expires_in * 1000 };
       } catch (e) {
         popup?.close();
         throw e;
@@ -46,30 +46,28 @@ export function GrokLink({ path }: { path: string }) {
   });
   useEffect(() => {
     if (!open || !device || done) return;
-    const deadline = Date.now() + device.expires_in * 1000;
-    let stopped = false;
-    const poll = async () => {
-      if (stopped) return;
-      try {
-        const r = await api.post<{ status?: string }>(`${path}/oauth/complete`, label.trim() ? { label: label.trim() } : {});
-        if (r?.status !== "pending") {
-          setDone(true);
-          void qc.invalidateQueries();
-          return;
-        }
-      } catch (e) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-        setDevice(null);
-        return;
-      }
-      if (Date.now() < deadline) timer.current = window.setTimeout(poll, Math.max(device.interval, 2) * 1000);
+    const stop = new AbortController();
+    const ask = () => api.post<{ status?: string }>(`${path}/oauth/complete`, label.trim() ? { label: label.trim() } : {});
+    const fail = (e: Error) => {
+      setError(e);
+      setDevice(null);
     };
-    timer.current = window.setTimeout(poll, Math.max(device.interval, 2) * 1000);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer.current);
-    };
-  }, [open, device, done, path, label, qc]);
+    approval(ask, device.interval, device.until, stop.signal).then(
+      (approved) => {
+        if (stop.signal.aborted) return;
+        if (!approved) return fail(new Error(t("providers.grokExpired")));
+        setDone(true);
+        void qc.invalidateQueries();
+      },
+      (e: Error) => {
+        if (stop.signal.aborted) return;
+        fail(e);
+        // An approval whose answer was lost has linked the account.
+        void qc.invalidateQueries();
+      },
+    );
+    return () => stop.abort();
+  }, [open, device, done, path, label, qc, t]);
   return (
     <Dialog
       open={open}
