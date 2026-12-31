@@ -5,6 +5,10 @@ minimumReleaseAgeExclude:
 patchedDependencies:
   sonner@2.0.8: patches/sonner@2.0.8.patch
 
+overrides:
+  # The CPU use of minimatch before 11.0.25 grows faster than its pattern.
+  '@ts-morph/common>minimatch': 11.0.31
+
 packages:
   - "."
   - "console"
