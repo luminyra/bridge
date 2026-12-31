@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-01
+
+Released as `v0.12.0`.
+
 ### Changed
 
 - The example of an order service is no longer in the build. `pnpm dev` still has it at `#/order-ops`.
