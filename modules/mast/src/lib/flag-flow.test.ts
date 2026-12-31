@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Flag } from "./doc.ts";
-import { codeDefault, setPercent, shiftOf, valueKey, valueSlots, waysOf } from "./flag-flow.ts";
+import { codeDefault, setPercent, shiftOf, valueKey, valueSlots, valueText, waysOf } from "./flag-flow.ts";
 
 const flag = (f: Partial<Flag>): Flag => ({ default: "off", ...f });
 
@@ -83,4 +83,40 @@ test("a percentage is set on one rule, and 100 is written as none", () => {
   assert.equal("percent" in setPercent(doc, "f", "a", 100).flags.f.rules![0], false);
   assert.equal(doc.flags.f.rules![0].percent, 5);
   assert.equal(setPercent(doc, "f", "zz", 25), doc);
+});
+
+// told is what the review of a change says of it, which must not be that nothing
+// changes where somebody may get another value.
+const told = (before: Partial<Flag>, after: Partial<Flag>) => {
+  const { silent, note, shifts } = shiftOf("f", flag(before), flag(after), Date.parse("2026-01-01"));
+  return { silent, note, changed: shifts.filter((s) => s.changed).map((s) => s.id) };
+};
+
+test("shares in another order are a change, as callers trade places", () => {
+  const split = [{ variant: "a", weight: 1 }, { variant: "b", weight: 1 }];
+  const f = { type: "string" as const, default: "a", variants: { a: "A", b: "B" } };
+  assert.deepEqual(told({ ...f, rules: [{ id: "s", split }] }, { ...f, rules: [{ id: "s", split: split.toReversed() }] }), { silent: false, note: undefined, changed: ["s"] });
+});
+
+test("another default is told where some get it past a rule for everyone", () => {
+  const everyone = { rules: [{ id: "all", serve: "on" }] };
+  const split = { bucket_by: "org", rules: [{ id: "all", split: [{ variant: "on", weight: 1 }] }] };
+  for (const f of [{ ...everyone, requires: [{ flag: "b" }] }, { ...everyone, before: "2030-01-01T00:00:00Z" }, split]) {
+    assert.deepEqual(told({ ...f, default: "off" }, { ...f, default: "on" }), { silent: false, note: undefined, changed: [""] }, JSON.stringify(f));
+  }
+  // Nobody gets the default here, and it is still not said that nothing changed.
+  assert.deepEqual(told({ ...everyone, default: "off" }, { ...everyone, default: "on" }), { silent: false, note: "other", changed: [] });
+});
+
+test("another type is told, though the values look the same", () => {
+  const f = { default: "a", variants: { a: 3 } };
+  assert.deepEqual(told({ ...f, type: "int" }, { ...f, type: "float" }), { silent: false, note: "retyped", changed: [] });
+  // A type that is only written out is the same type.
+  assert.equal(told({}, { type: "bool" }).note, "other");
+});
+
+test("a value names what does not show in it", () => {
+  assert.equal(valueText("off\u200b"), "off[U+200B]");
+  assert.equal(valueText({ a: "x\u202e" }), '{"a":"x[U+202E]"}');
+  assert.equal(valueText(""), '""');
 });

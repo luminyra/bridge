@@ -307,7 +307,8 @@
     "killedBeside": "Killed, but not for backends with an older SDK: these get it with the next release",
     "killedBesideOff": "Killed, without a release. Backends with the current Go SDK get it; all others once the app is on again, and those with an older SDK with the next release",
     "older": "This kill is not in v{{version}}. Backends with an older SDK that already run v{{version}} still have the flag on, until there is a new release.",
-    "olderLost": "This kill is in no release. Backends with an older SDK do not get it: the flag stays on there until somebody rolls back or publishes."
+    "olderLost": "This kill is in no release. Backends with an older SDK do not get it: the flag stays on there until somebody rolls back or publishes.",
+    "changedUnseen": "Somebody else changed this flag in the draft since it was read here. Reload to see it as it is now, then save again."
   },
   "draft": {
     "description": "What the next release would change.",
@@ -339,7 +340,9 @@
     "publishedOff": "Published. It goes live once the app is on again.",
     "unreadable": "The latest release cannot be read, so nothing can be drafted or published. A draft that was saved before waits, and is shown again after that.",
     "discardBad": "The saved draft is deleted, though mast cannot show what is in it. A mast that can read it still could.",
-    "uncompared": "This draft was made from v{{base}}, which cannot be read, so it cannot be told apart what the draft changed and what v{{base}} did. Publishing it replaces all of v{{active}} with what you see here, and brings back what v{{base}} changed."
+    "uncompared": "This draft was made from v{{base}}, which cannot be read, so it cannot be told apart what the draft changed and what v{{base}} did. Publishing it replaces all of v{{active}} with what you see here, and brings back what v{{base}} changed.",
+    "notDocument": "A document is an object with \"flags\" and nothing beside it.",
+    "movedMeanwhile": "This changed while you were editing. Your text is still here but cannot be saved over the change: copy what you need, then discard your changes to go on from how it is now."
   },
   "releases": {
     "description": "Every version that went live, newest first. A release never changes.",
@@ -412,7 +415,8 @@
       "prerequisite": "A prerequisite is not met, so the default is served.",
       "unknown": "No flag has this key here.",
       "error": "The flag could not be evaluated."
-    }
+    },
+    "draftMoved": "Something was released after this draft was saved, and this version of mast cannot try the two together. Save a change to the draft again, or use the live version."
   },
   "instances": {
     "sdkVersion": "SDK {{version}}",
@@ -808,7 +812,8 @@
     "measured": "The experiment {{name}} is running on this flag. A change now skews its results.",
     "left": "The other {{percent}}",
     "readOnlyOne": "Press a rule to see whom it asks for.",
-    "readOnly": "Rules are tried from the top; the first that matches decides. Press anything to see more."
+    "readOnly": "Rules are tried from the top; the first that matches decides. Press anything to see more.",
+    "ruleGone": "The draft does not have this rule any more. Nothing was saved."
   },
   "shift": {
     "title": "Who gets something else",
@@ -818,7 +823,7 @@
     "summary_other": "What {{count}} changed flags return in {{before}} and in {{after}}",
     "before": "Returned: {{version}}",
     "after": "Returned: {{version}}",
-    "silent": "Changed, but every caller gets the same as before:",
+    "silent": "Only the description changed; every caller gets the same as before:",
     "none": "No rule of its own",
     "noneNote": "Goes on to the next rule",
     "ruleAdded": "New rule",
@@ -834,7 +839,11 @@
     "legendSame": "Gray: stays as it is",
     "same": "Stays as it is.",
     "was": "Before",
-    "willBe": "After"
+    "willBe": "After",
+    "movedHint": "A setting changed that decides who is let in or which value they get, so callers may get another value.",
+    "retyped": "Another type",
+    "retypedHint": "The type changed. Code that asks for the old type gets its own default.",
+    "other": "Changed elsewhere: see the differences"
   },
   "rollout": {
     "title": "How far v{{version}} has come",

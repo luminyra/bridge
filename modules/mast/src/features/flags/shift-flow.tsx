@@ -33,7 +33,7 @@ const stateOf = (s: Shift, t: TFunction) => (s.before.absent ? t("shift.ruleAdde
 // ShiftFlow draws what a change does to who gets what: each flag it touches,
 // the groups its rules make, what each group gets before and what it gets
 // after. What stays is gray, what changes stands out. Under it are named the
-// flags in which nothing a caller gets is changed.
+// flags of which only the description is changed.
 export function ShiftSection({ from, to, changes, labels, single }: { from: Doc; to: Doc; changes: Record<string, Change>; labels: [string, string]; single?: boolean }) {
   const { t } = useTranslation();
   const all = useMemo(() => shiftsOf(from, to, Object.keys(changes)), [from, to, changes]);
@@ -42,7 +42,7 @@ export function ShiftSection({ from, to, changes, labels, single }: { from: Doc;
   const silent = all.filter((f) => f.silent);
   const moved = told.flatMap((f) => f.shifts).filter((s) => s.changed).length;
   return (
-    <Section flush title={t("shift.title")} description={told.length ? t("shift.description", { count: moved, before: labels[0] }) : undefined}>
+    <Section flush title={t("shift.title")} description={moved ? t("shift.description", { count: moved, before: labels[0] }) : undefined}>
       {told.length > 0 && <ShiftFlow flags={told} changes={changes} slots={slots} labels={labels} single={single} />}
       {silent.length > 0 && (
         <p className={told.length ? "border-t px-4 py-3 text-sm text-muted-foreground sm:px-5" : "px-4 py-4 text-sm text-muted-foreground sm:px-5"}>
@@ -62,7 +62,7 @@ function ShiftFlow({ flags, changes, slots, labels, single }: { flags: FlagShift
     const about = new Map<string, { flag: FlagShift; shift?: Shift }>();
     for (const f of flags) {
       const id = `f:${f.key}`;
-      nodes.push({ id, column: 0, label: f.key, sub: f.reordered ? t("shift.reordered") : f.shifts.every((s) => !s.changed) ? t("shift.moved") : t("shift.groups", { count: f.shifts.filter((s) => s.changed).length }), icon: <EntityIcon kind="flag" />, value: <ChangeBadge change={changes[f.key]} /> });
+      nodes.push({ id, column: 0, label: f.key, sub: f.note ? t(`shift.${f.note}`) : t("shift.groups", { count: f.shifts.filter((s) => s.changed).length }), icon: <EntityIcon kind="flag" />, value: <ChangeBadge change={changes[f.key]} /> });
       about.set(id, { flag: f });
       for (const s of f.shifts) {
         const [a, b, n] = ["a", "b", "n"].map((c) => `${c}:${f.key}:${s.id}`);
@@ -75,7 +75,7 @@ function ShiftFlow({ flags, changes, slots, labels, single }: { flags: FlagShift
           { id: n, column: 3, label: outcomeText(s.after, t), sub: outcomeNote(s.after, !s.rule, t), icon: icon(s.after), value: s.changed && <Badge variant="warning">{stateOf(s, t)}</Badge> },
         );
         for (const x of [a, b, n]) about.set(x, { flag: f, shift: s });
-        const tip = <Turn s={s} />;
+        const tip = <Turn s={s} note={f.note} />;
         links.push(
           { from: id, to: a, value: width(s.before), color: "var(--chart-other)", dashed: s.before.percent === undefined, tip },
           { from: a, to: b, value: width(s.before), color: hue(s.before), dashed: s.before.percent === undefined, tip },
@@ -102,10 +102,10 @@ function ShiftFlow({ flags, changes, slots, labels, single }: { flags: FlagShift
             {shift ? (
               <>
                 <Asks rule={shift.rule} t={t} />
-                <Turn s={shift} />
+                <Turn s={shift} note={flag.note} />
               </>
             ) : (
-              flag.reordered && <p className="text-sm text-muted-foreground">{t("shift.reorderedHint")}</p>
+              flag.note && flag.note !== "other" && <p className="text-sm text-muted-foreground">{t(`shift.${flag.note}Hint`)}</p>
             )}
             {!single && (
               <Button size="sm" variant="outline" className="w-full justify-between" nativeButton={false} render={<Link to={scope.to(`flags/${encodeURIComponent(flag.key)}`)} />}>
@@ -134,9 +134,9 @@ function ShiftFlow({ flags, changes, slots, labels, single }: { flags: FlagShift
 }
 
 // Turn says a group's change in words.
-function Turn({ s }: { s: Shift }) {
+function Turn({ s, note }: { s: Shift; note: FlagShift["note"] }) {
   const { t } = useTranslation();
-  if (!s.changed) return <span className="text-sm text-muted-foreground">{t("shift.same")}</span>;
+  if (!s.changed) return <span className="text-sm text-muted-foreground">{t(note && note !== "other" ? `shift.${note}Hint` : "shift.same")}</span>;
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
       {([["shift.was", s.before], ["shift.willBe", s.after]] as const).map(([k, o]) => (
@@ -155,7 +155,7 @@ function ShiftTable({ flags, labels, single }: { flags: FlagShift[]; labels: [st
   const { t } = useTranslation();
   const rows = flags.flatMap((f) => {
     const changed = f.shifts.filter((s) => s.changed);
-    return (changed.length ? changed : f.shifts).map((s) => ({ f, s }));
+    return (changed.length ? changed : f.shifts).map((s, i) => ({ f, s, first: i === 0 }));
   });
   return (
     <Table>
@@ -167,12 +167,13 @@ function ShiftTable({ flags, labels, single }: { flags: FlagShift[]; labels: [st
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map(({ f, s }) => (
+        {rows.map(({ f, s, first }) => (
           <TableRow key={`${f.key} ${s.id}`}>
             <TableCell className="py-2.5 pl-4 align-top whitespace-normal sm:pl-5">
               {!single && <span className="block font-mono text-xs break-all text-muted-foreground">{f.key}</span>}
               <span className="font-medium break-words">{audience(s, f.shifts.length === 1, t)}</span>
               {s.changed && <span className="block text-xs text-warning">{stateOf(s, t)}</span>}
+              {first && f.note && <span className="block text-xs text-warning">{t(`shift.${f.note}`)}</span>}
             </TableCell>
             {[s.before, s.after].map((o, i) => (
               <TableCell key={i} className="align-top whitespace-normal last:pr-4 sm:last:pr-5">

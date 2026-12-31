@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 
+import { Marked } from "@/components/marked";
 import { diffLines } from "@/lib/diff";
 
 // DiffView shows how two texts differ as GitHub does: each line with its
@@ -48,7 +49,7 @@ function HunkRows({ header, lines }: ReturnType<typeof diffLines>["hunks"][numbe
           <td className="w-10 px-2 text-right text-muted-foreground select-none">{l.old ?? ""}</td>
           <td className="w-10 px-2 text-right text-muted-foreground select-none">{l.new ?? ""}</td>
           <td className={cn("w-5 text-center select-none", l.kind === "add" && "text-diff-add-ink", l.kind === "del" && "text-diff-del-ink")}>{l.kind === "add" ? "+" : l.kind === "del" ? "−" : ""}</td>
-          <td className="pr-4 whitespace-pre">{l.text || " "}</td>
+          <td className="pr-4 whitespace-pre">{l.text ? <Marked text={l.text} /> : " "}</td>
         </tr>
       ))}
     </>
@@ -65,7 +66,7 @@ export function CodeBlock({ text, label }: { text: string; label: string }) {
           {lines.map((l, i) => (
             <tr key={i}>
               <td className="w-10 px-2 text-right text-muted-foreground select-none">{i + 1}</td>
-              <td className="pr-4 pl-2 whitespace-pre">{l || " "}</td>
+              <td className="pr-4 pl-2 whitespace-pre">{l ? <Marked text={l} /> : " "}</td>
             </tr>
           ))}
         </tbody>
