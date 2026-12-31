@@ -26,26 +26,29 @@ export interface Values {
   mpAppId: string;
   mpSecret: string;
   signUp: boolean;
-  // mpScope is kept as it was set; the form does not ask for it.
+  // mpScope and takePicture are kept as they were set; the form does not ask
+  // for them.
   mpScope?: string;
+  takePicture?: boolean;
 }
 
 export function valuesOf(p?: IdentityProvider): Values {
   const kind: Kind = !p ? "google" : p.kind === "wechat" ? "wechat" : p.issuer === presets.google.issuer ? "google" : p.issuer === presets.apple.issuer ? "apple" : "oidc";
-  return { kind, id: p?.id ?? presets.google.id, name: p?.name ?? presets.google.name, issuer: p?.issuer ?? presets.google.issuer, clientId: p?.clientId ?? "", clientSecret: "", teamId: "", keyId: "", privateKey: "", openAppId: p?.wechat?.openAppId ?? "", openSecret: "", mpAppId: p?.wechat?.mpAppId ?? "", mpSecret: "", signUp: p?.wechat?.signUp ?? false, mpScope: p?.wechat?.mpScope };
+  return { kind, id: p?.id ?? presets.google.id, name: p?.name ?? presets.google.name, issuer: p?.issuer ?? presets.google.issuer, clientId: p?.clientId ?? "", clientSecret: "", teamId: "", keyId: "", privateKey: "", openAppId: p?.wechat?.openAppId ?? "", openSecret: "", mpAppId: p?.wechat?.mpAppId ?? "", mpSecret: "", signUp: p?.wechat?.signUp ?? false, mpScope: p?.wechat?.mpScope, takePicture: p?.takePicture };
 }
 
 // providerRequest is the body of setIdentityProvider, with only what the
 // kind takes: ward refuses a WeChat provider that names an issuer.
 export function providerRequest(v: Values): Record<string, unknown> {
   const { id, name } = v;
+  const kept = v.takePicture ? { takePicture: true } : {};
   if (v.kind === "wechat") {
     return {
-      provider: { id, name, kind: "wechat", wechat: { openAppId: v.openAppId, mpAppId: v.mpAppId, mpScope: v.mpAppId ? (v.mpScope ?? "") : "", signUp: v.signUp } },
+      provider: { id, name, kind: "wechat", wechat: { openAppId: v.openAppId, mpAppId: v.mpAppId, mpScope: v.mpAppId ? (v.mpScope ?? "") : "", signUp: v.signUp }, ...kept },
       ...(v.openAppId ? { wechatOpenSecret: v.openSecret } : {}),
       ...(v.mpAppId ? { wechatMpSecret: v.mpSecret } : {}),
     };
   }
-  const provider = { id, name, issuer: v.issuer, clientId: v.clientId };
+  const provider = { id, name, issuer: v.issuer, clientId: v.clientId, ...kept };
   return v.kind === "apple" ? { provider, teamId: v.teamId, keyId: v.keyId, privateKey: v.privateKey } : { provider, clientSecret: v.clientSecret };
 }

@@ -80,7 +80,7 @@ export function Providers() {
 const need = (ctx: z.RefinementCtx, path: string) => ctx.addIssue({ code: "custom", path: [path], message: i18n.t("forms.required") });
 
 const schema = z
-  .object({ kind: z.enum(["google", "apple", "oidc", "wechat"]), id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, { error: () => i18n.t("providers.idFormat") }), name: required, issuer: z.string().trim(), clientId: z.string().trim(), clientSecret: z.string().trim(), teamId: z.string().trim(), keyId: z.string().trim(), privateKey: z.string().trim(), openAppId: z.string().trim(), openSecret: z.string().trim(), mpAppId: z.string().trim(), mpSecret: z.string().trim(), signUp: z.boolean() })
+  .object({ kind: z.enum(["google", "apple", "oidc", "wechat"]), id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, { error: () => i18n.t("providers.idFormat") }), name: required, issuer: z.string().trim(), clientId: z.string().trim(), clientSecret: z.string().trim(), teamId: z.string().trim(), keyId: z.string().trim(), privateKey: z.string().trim(), openAppId: z.string().trim(), openSecret: z.string().trim(), mpAppId: z.string().trim(), mpSecret: z.string().trim(), signUp: z.boolean(), mpScope: z.string().optional(), takePicture: z.boolean().optional() })
   .superRefine((v, ctx) => {
     const fields: Record<Kind, (keyof typeof v)[]> = { google: ["clientId", "clientSecret"], oidc: ["issuer", "clientId", "clientSecret"], apple: ["clientId", "teamId", "keyId", "privateKey"], wechat: [...(v.openAppId || !v.mpAppId ? (["openAppId", "openSecret"] as const) : []), ...(v.mpAppId ? (["mpSecret"] as const) : [])] };
     for (const f of fields[v.kind]) if (!v[f]) need(ctx, f);

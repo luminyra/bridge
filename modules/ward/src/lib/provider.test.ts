@@ -12,6 +12,14 @@ test("a provider is sent with what its kind takes alone", () => {
   assert.deepEqual(providerRequest(wechat), { provider: { id: "google", name: "Google", kind: "wechat", wechat: { openAppId: "", mpAppId: "wx1", mpScope: "", signUp: false } }, wechatMpSecret: "s" });
 });
 
+test("editing keeps that new users take the provider's picture", () => {
+  for (const kind of ["oidc", "wechat"]) {
+    const p = { id: "x", name: "X", issuer: "https://id.example.com", clientId: "c", kind };
+    assert.equal((providerRequest(valuesOf({ ...p, takePicture: true })).provider as { takePicture?: boolean }).takePicture, true);
+    assert.equal("takePicture" in (providerRequest(valuesOf(p)).provider as object), false);
+  }
+});
+
 test("editing keeps what ward tells and asks for the secret again", () => {
   const v = valuesOf({ id: "wx", name: "WeChat", issuer: "", clientId: "", kind: "wechat", wechat: { openAppId: "", mpAppId: "wx1", mpScope: "snsapi_base", signUp: true } });
   assert.equal(v.kind, "wechat");

@@ -210,6 +210,8 @@ export interface IdentityProvider {
   issuer: string;
   clientId: string;
   kind: string;
+  // takePicture has new users start with the picture that the provider tells.
+  takePicture?: boolean;
   wechat?: { openAppId: string; mpAppId: string; mpScope: string; signUp: boolean };
 }
 

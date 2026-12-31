@@ -749,3 +749,38 @@ test("roles typed for one user are not those of the next", async () => {
   assert.equal(await page.getByRole("button", { name: "× ward.admin" }).count(), 0);
   await close();
 });
+
+test("a user found beyond the first ones stays picked", async () => {
+  const { page, close } = await open(`/#/${app}/machines`);
+  const far = { userId: "01a2a202-0000-7000-8000-000000000001", displayName: "Farida Noor", email: "farida@example.com", username: "", phone: "" };
+  await page.route(`**/v1/apps/${shop}/users?*`, (r) => (new URL(r.request().url()).searchParams.get("identifier") === far.email ? r.fulfill({ json: { users: [far] } }) : r.continue()));
+  await page.getByRole("button", { name: "Create machine" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Night shift");
+  const owner = dialog.getByRole("combobox", { name: "Owner" });
+  await owner.fill(far.email);
+  await page.getByRole("option", { name: /Farida Noor/ }).click();
+  await page.waitForTimeout(1000);
+  assert.equal(await owner.inputValue(), "Farida Noor (farida@example.com)");
+  const [sent] = await Promise.all([page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/v1/machines")), dialog.getByRole("button", { name: "Create", exact: true }).click()]);
+  assert.equal(sent.postDataJSON().ownerUserId, far.userId);
+  await close();
+});
+
+test("editing a provider keeps what the form does not ask for", async () => {
+  const { page, close } = await open("/#/apps");
+  await patched(page, shop, { identityProviders: [{ id: "staff", name: "Staff", issuer: "https://staff.example.com", clientId: "ward", kind: "oidc", takePicture: true }, { id: "wechat", name: "WeChat", issuer: "", clientId: "", kind: "wechat", wechat: { openAppId: "", mpAppId: "wx0123456789abcdef", mpScope: "snsapi_base", signUp: true } }] });
+  await page.goto(`${base}/#/${app}/providers`);
+  await page.reload();
+  const save = async (name: string, secret: string) => {
+    await page.getByRole("button", { name: `Edit ${name}` }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator(`input[name=${secret}]`).fill("secret");
+    const [sent] = await Promise.all([page.waitForRequest((r) => r.url().endsWith(":setIdentityProvider")), dialog.getByRole("button", { name: "Save" }).click()]);
+    await dialog.waitFor({ state: "hidden" });
+    return sent.postDataJSON().provider;
+  };
+  assert.equal((await save("Staff", "clientSecret")).takePicture, true);
+  assert.equal((await save("WeChat", "mpSecret")).wechat.mpScope, "snsapi_base");
+  await close();
+});

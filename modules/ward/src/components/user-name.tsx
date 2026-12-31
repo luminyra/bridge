@@ -37,6 +37,8 @@ export function UserName({ app, id, bare }: { app: string; id: string; bare?: bo
 export function UserPicker({ id, app, value, onChange, "aria-invalid": invalid }: { id?: string; app: string; value: string; onChange: (id: string) => void; "aria-invalid"?: boolean }) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState("");
+  // The one picked stays an option when a later search finds others.
+  const [picked, setPicked] = useState<Option | null>(null);
   const [identifier, setIdentifier] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => setIdentifier(typed.trim()), 300);
@@ -50,8 +52,10 @@ export function UserPicker({ id, app, value, onChange, "aria-invalid": invalid }
     const known = [u.email, u.username, u.phone].filter((x) => x && x !== nameOf(u));
     return { value: u.userId, label: known.length ? `${nameOf(u)} (${known.join(", ")})` : nameOf(u) };
   });
+  const chosen = items.find((o) => o.value === value) ?? (picked?.value === value ? picked : null);
+  if (chosen && !users.has(chosen.value)) items.unshift(chosen);
   return (
-    <Combobox items={items} value={items.find((o) => o.value === value) ?? null} onValueChange={(o: Option | null) => onChange(o?.value ?? "")} onInputValueChange={setTyped} isItemEqualToValue={(a: Option, b: Option) => a.value === b.value} autoHighlight>
+    <Combobox items={items} value={chosen} onValueChange={(o: Option | null) => { setPicked(o); onChange(o?.value ?? ""); }} onInputValueChange={(text, { reason }) => (reason === "input-change" || reason === "input-clear" || reason === "clear-press") && setTyped(text)} isItemEqualToValue={(a: Option, b: Option) => a.value === b.value} autoHighlight>
       <ComboboxInput id={id} aria-invalid={invalid} placeholder={t("users.pick")} showClear={value !== ""} className="w-full">
         <InputGroupAddon aria-hidden="true"><UserRound /></InputGroupAddon>
       </ComboboxInput>
