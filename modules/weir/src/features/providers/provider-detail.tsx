@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import { PresetMark } from "@/components/brand";
 import { Traffic } from "@/components/traffic";
 import { api, enc, type Provider, type Quota } from "@/lib/api";
-import { presetsQuery, proxiesQuery } from "@/lib/queries";
+import { presetsQuery, providerQuery, proxiesQuery } from "@/lib/queries";
 
 import { Credentials } from "./credentials";
 import { ProviderState } from "./index";
@@ -36,7 +36,7 @@ export function ProviderDetail() {
   const [rerun, setRerun] = useState(0);
   const navigate = useNavigate();
   const path = `/weir/v1/admin/providers/${enc(name)}`;
-  const provider = useQuery({ queryKey: ["provider", name], queryFn: () => api.get<Provider>(path) });
+  const provider = useQuery(providerQuery(name));
   const quotas = useQuery({ queryKey: ["provider-quota", name], queryFn: () => api.get<{ quotas: Quota[] }>(`${path}/quota`).then((r) => r.quotas ?? []), retry: false });
   const toggle = useMutation({ mutationFn: (disabled: boolean) => api.patch(path, { disabled }) });
   const presets = useQuery(presetsQuery);
@@ -134,7 +134,7 @@ export function ProviderDetail() {
             )}
             {p.preset !== "codex" && <Credentials provider={p} path={path} platform={presets.data?.find((x) => x.id === p.preset)?.platform} />}
             <ProviderModels provider={p} path={path} />
-            {!signsIn(p.preset) && <TestPanel rerun={rerun} path={path} preset={p.preset} credentials={p.credentials ?? []} auto={justAdded === 1 && (p.credentials?.length ?? 0) > 0} onAuto={() => void navigate({ to: ".", search: {}, replace: true })} />}
+            {!signsIn(p.preset) && <TestPanel key={p.id} rerun={rerun} path={path} preset={p.preset} credentials={p.credentials ?? []} auto={justAdded === 1 && (p.credentials?.length ?? 0) > 0} onAuto={() => void navigate({ to: ".", search: {}, replace: true })} />}
           </div>
           <aside className="order-first grid items-start gap-5 md:grid-cols-2 md:max-2xl:[&>:only-child]:col-span-2 2xl:sticky 2xl:top-20 2xl:order-none 2xl:flex 2xl:flex-col" aria-label={t("providers.liveStatus")}>
             <Section title={t("providers.liveStatus")}>

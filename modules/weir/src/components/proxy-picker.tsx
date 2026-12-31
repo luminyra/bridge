@@ -3,6 +3,7 @@ import { SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Input } from "@luminyra/console/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { proxiesQuery } from "@/lib/queries";
@@ -29,7 +30,14 @@ export function proxyBody(c: ProxyChoice): { proxy: string; proxy_id: string | n
 export function ProxyPicker({ id, value, onChange, invalid }: { id?: string; value: ProxyChoice; onChange: (c: ProxyChoice) => void; invalid?: boolean }) {
   const { t } = useTranslation();
   const proxies = useQuery(proxiesQuery);
-  const [mode, setMode] = [value.id || (value.url ? own : env), (m: string) => onChange(m === env ? { id: "", url: "" } : m === own ? { id: "", url: value.url } : { id: m, url: "" })];
+  // An address of its own that is still empty, or emptied to be typed anew,
+  // keeps its field.
+  const [typing, setTyping] = useState(!!value.url);
+  const mode = value.id || (typing || value.url ? own : env);
+  const setMode = (m: string) => {
+    setTyping(m === own);
+    onChange(m === env ? { id: "", url: "" } : m === own ? { id: "", url: value.url } : { id: m, url: "" });
+  };
   const items = [
     { value: env, icon: <Settings2 />, label: t("proxies.environment") },
     ...(proxies.data ?? []).map((p) => ({ value: p.id, icon: <Globe />, label: p.name, detail: p.check ? (p.check.ok ? `${p.check.latency_ms} ms${p.check.country ? ` · ${p.check.country}` : ""}` : t("proxies.down")) : new URL(p.url).host })),

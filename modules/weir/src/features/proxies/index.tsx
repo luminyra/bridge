@@ -4,6 +4,7 @@ import { DataTable } from "@luminyra/console/data-table/data-table";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
 import { columns } from "@luminyra/console/lib/table";
+import { useResetOn } from "@luminyra/console/lib/use-reset-on";
 import { PageHeader } from "@luminyra/console/page-header";
 import { RowMenu } from "@luminyra/console/row-menu";
 import { Figure, Figures } from "@luminyra/console/section";
@@ -228,12 +229,17 @@ function ProxyEditor({ proxy, onClose }: { proxy: Proxy | "new" | null; onClose:
   const { t } = useTranslation();
   const isNew = proxy === "new";
   const editing = proxy && proxy !== "new" ? proxy : undefined;
-  const form = useForm({ resolver: zodResolver(schema), values: valuesOf(editing), resetOptions: { keepDirtyValues: false } });
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: valuesOf() });
+  useResetOn(proxy, (p) => p && form.reset(valuesOf(p === "new" ? undefined : p)));
   const [url, username, password] = useWatch({ control: form.control, name: ["url", "username", "password"] });
+  const moved = !!editing && (url.trim() !== editing.url || username.trim() !== (editing.username ?? ""));
+  // Saving keeps the password, but a test of another address is not given it
+  // and would find what does not hold for the proxy as saved.
+  const untestable = moved && editing.has_password && !!username.trim() && !password;
   const test = useMutation({
     meta: { inline: true, invalidates: false },
     mutationFn: (v: Values) =>
-      editing && !v.password && v.url === editing.url && v.username === (editing.username ?? "")
+      editing && !v.password && !moved
         ? api.post<ProxyCheck>(`/weir/v1/admin/proxies/${enc(editing.id)}/test`)
         : api.post<ProxyCheck>("/weir/v1/admin/proxies/test", { url: v.url.trim(), username: v.username.trim(), password: v.password }),
   });
@@ -274,11 +280,11 @@ function ProxyEditor({ proxy, onClose }: { proxy: Proxy | "new" | null; onClose:
         {(field) => <Textarea {...field} rows={2} placeholder={t("proxies.notePlaceholder")} />}
       </FormField>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 p-3">
-        <Button type="button" size="sm" variant="outline" disabled={test.isPending || !schema.shape.url.safeParse(url).success} onClick={() => test.mutate({ ...form.getValues(), password })}>
+        <Button type="button" size="sm" variant="outline" disabled={test.isPending || untestable || !schema.shape.url.safeParse(url).success} onClick={() => test.mutate({ ...form.getValues(), password })}>
           {test.isPending ? <Spinner data-icon="inline-start" /> : <Activity data-icon="inline-start" />}
           {t("proxies.testNow")}
         </Button>
-        <span className="min-w-0 text-sm">{test.error ? <span className="text-destructive">{test.error.message}</span> : test.data ? <Outcome check={test.data} /> : <span className="text-muted-foreground">{t("proxies.testHint")}</span>}</span>
+        <span className="min-w-0 text-sm">{test.error && !untestable ? <span className="text-destructive">{test.error.message}</span> : test.data && !untestable ? <Outcome check={test.data} /> : <span className="text-muted-foreground">{t(untestable ? "proxies.testPassword" : "proxies.testHint")}</span>}</span>
       </div>
     </FormDialog>
   );

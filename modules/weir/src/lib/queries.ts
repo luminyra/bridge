@@ -1,16 +1,27 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { type Alert, type Application, api, type Budget, enc, type Key, listAll, type MCPServer, type Member, type Model, type Preset, type PresetModel, type Project, type Provider, type Proxy, type Quota, type Route, type SafetyPolicy, type Status, type Summary, type TargetStatus, type UsageRecord } from "@/lib/api";
+import { type Alert, type Application, api, type Budget, enc, type Key, listAll, type Listed, type MCPServer, type Member, type Model, type Preset, type PresetModel, type Project, type Provider, type Proxy, type Quota, type Route, type SafetyPolicy, type Status, type Summary, type TargetStatus, type UsageRecord } from "@/lib/api";
+import { maskProxy } from "@/lib/proxy";
 import { qk } from "@/lib/query-keys";
 
 // The lists several pages share, read whole and cached under one key each
 // (see query-keys.ts). A successful change invalidates the cache (see
 // main.tsx and cache.ts), so a list is fresh after an edit.
 
+// masked is a provider without the password of its own proxy, which an older
+// weir shows.
+const masked = (p: Provider): Provider => (p.proxy ? { ...p, proxy: maskProxy(p.proxy) } : p);
+
 export const providersQuery = queryOptions({
   queryKey: qk.providers(),
-  queryFn: () => listAll<Provider>("/weir/v1/admin/providers", "providers"),
+  queryFn: () => listAll<Provider>("/weir/v1/admin/providers", "providers").then((list) => Object.assign(list.map(masked), { truncated: list.truncated }) as Listed<Provider>),
 });
+
+export const providerQuery = (name: string) =>
+  queryOptions({
+    queryKey: qk.provider(name),
+    queryFn: () => api.get<Provider>(`/weir/v1/admin/providers/${enc(name)}`).then(masked),
+  });
 
 export const routesQuery = queryOptions({
   queryKey: qk.routes(),

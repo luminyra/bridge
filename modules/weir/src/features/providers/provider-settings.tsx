@@ -19,6 +19,7 @@ import { ProxyPicker, proxyBody, type ProxyChoice } from "@/components/proxy-pic
 import { RewriteEditor } from "@/components/rewrite-editor";
 import { api, type Preset, type Provider } from "@/lib/api";
 import { fromRows, type KV, row, toRows } from "@/lib/kv";
+import { needsPassword } from "@/lib/proxy";
 import { presetsQuery } from "@/lib/queries";
 import { blankWindow, fromQuotaDraft, type QuotaDraft, type QuotaErrors, quotaKinds, toQuotaDraft, validateQuota, type WindowDraft } from "@/lib/quota";
 import { dialects, rules, toDraft, type RuleDraft, validateRules } from "@/lib/rewrite";
@@ -60,7 +61,9 @@ const draftOf = (p: Provider): Draft => ({
 });
 
 // body is the PATCH of the settings: each member replaces the stored one.
+// The proxy goes along only when it changed: its password is not known here.
 function body(d: Draft, p: Provider): Record<string, unknown> {
+  const before = draftOf(p).proxy;
   const search = { ...(d.searchMode ? { mode: d.searchMode } : {}), ...(d.searchAdapter.trim() ? { adapter: d.searchAdapter.trim() } : {}), ...(d.searchOptions.length ? { options: fromRows(d.searchOptions, true) } : {}) };
   return {
     ...(d.name.trim() !== p.name ? { name: d.name.trim() } : {}),
@@ -68,7 +71,7 @@ function body(d: Draft, p: Provider): Record<string, unknown> {
     endpoints: fromRows(d.endpoints),
     headers: fromRows(d.headers),
     options: fromRows(d.options),
-    ...proxyBody(d.proxy),
+    ...(d.proxy.id !== before.id || d.proxy.url.trim() !== before.url ? proxyBody(d.proxy) : {}),
     no_probe: !d.probe,
     rewrite: rules(d.rewrite),
     quota: fromQuotaDraft(d.quota),
@@ -86,7 +89,7 @@ export function ProviderSettings({ provider, path, preset, initialTab = "connect
   const [tab, setTab] = useState<Tab>(initialTab);
   const [d, setD] = useState<Draft>(() => draftOf(provider));
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
-  const proxyError = d.proxy.id || proxySchema.safeParse(d.proxy.url).success ? undefined : t("forms.proxy");
+  const proxyError = d.proxy.id ? undefined : !proxySchema.safeParse(d.proxy.url).success ? t("forms.proxy") : needsPassword(d.proxy.url, provider.proxy ?? "") ? t("providers.proxyPassword") : undefined;
   const nameError = d.name.trim() ? undefined : t("forms.required");
   const ruleErrors = validateRules(d.rewrite);
   const quotaErrors = validateQuota(d.quota);
