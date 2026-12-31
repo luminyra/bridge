@@ -405,8 +405,9 @@ function onReport(app: string, { report: r, opened }: Kept, act: string | undefi
     attrs.recalled = left.length;
   }
   if (ids.length) {
-    for (const m of targets) m!.silenceUntil = String(body.silenceUntil);
-    for (const u of r.reportedUsers!) if (ids.includes(u.user.userId)) u.silenceUntil = String(body.silenceUntil);
+    // A silence that ends later stays.
+    for (const m of targets) if (!(Date.parse(m!.silenceUntil ?? "") > Date.parse(String(body.silenceUntil)))) m!.silenceUntil = String(body.silenceUntil);
+    for (const u of r.reportedUsers!) if (ids.includes(u.user.userId)) u.silenceUntil = targets.find((m) => m!.user.userId === u.user.userId)!.silenceUntil;
     Object.assign(attrs, { silenced: ids.join(" "), until: body.silenceUntil });
   }
   close(body.dismiss ? states.dismissed : states.upheld, reason, operator.userId);

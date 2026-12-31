@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { type Browser, type BrowserContextOptions, chromium, type Page } from "playwright";
+import { type Browser, type BrowserContextOptions, chromium, type Locator, type Page } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
 
 import type { Group, Report } from "../src/lib/api.ts";
@@ -243,7 +243,7 @@ describe("what an admin does", () => {
     await dialog.getByText("Silence 赵阿福").click();
     assert.deepEqual(await audit(page), []);
     await dialog.getByRole("button", { name: "Continue" }).click();
-    await dialog.getByText("赵阿福 cannot write in 山隅读书会 · 二群 until").waitFor();
+    await dialog.getByText(/赵阿福 \(\S+…\S+\) cannot write in 山隅读书会 · 二群 until/).waitFor();
     await dialog.getByText("kept for the configured time").waitFor();
     assert.deepEqual(await audit(page), []);
     const sent = page.waitForRequest((r) => r.url().endsWith(":settle"));
@@ -262,6 +262,37 @@ describe("what an admin does", () => {
     // The silence holds in the group.
     await page.getByRole("link", { name: "山隅读书会 · 二群" }).click();
     await page.locator("tr", { hasText: "赵阿福" }).getByText(/^Until/).waitFor();
+    await close();
+  });
+
+  test("who is silenced for longer already is said to be, and two of one name are told apart", async () => {
+    const report = reports.find((r) => r.kind === "hate" && r.state === "REPORT_STATE_OPEN")!;
+    const [{ user }] = report.reportedUsers!;
+    const { page, close } = await open(at);
+    const twin = { ...user, userId: "01a2a202-0000-7000-8000-0000000000aa" };
+    await page.route(`**/reports/${report.reportId}`, async (route) => {
+      const r = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...r, reportedUsers: [...r.reportedUsers, { user: twin, silenceUntil: null }] } });
+    });
+    await page.goto(`${base}/#/${at}/reports/${report.reportId}`);
+    await page.getByRole("button", { name: "Take action" }).click();
+    const dialog = page.getByRole("dialog");
+    const short = (id: string) => `${id.slice(0, 8)}…${id.slice(-6)}`;
+    await dialog.getByText(`Silence ${user.name} (${short(twin.userId)})`).waitFor();
+    const option = dialog.getByRole("checkbox", { name: `Silence ${user.name} (${short(user.userId)})` });
+    await dialog.getByText("Silenced in this group already, until").waitFor();
+    await option.click();
+    await dialog.getByText("1 day", { exact: true }).click();
+    await dialog.getByLabel("Reason").fill("Again");
+    await dialog.getByRole("button", { name: "Continue" }).click();
+    await dialog.getByText(`${user.name} (${short(user.userId)}) is silenced there until`).waitFor();
+    assert.deepEqual(await audit(page), []);
+    // A longer one has no such warning.
+    await dialog.getByRole("button", { name: "Back" }).click();
+    await dialog.getByText("30 days", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Continue" }).click();
+    await dialog.getByText("cannot write in 深夜闲聊 until").waitFor();
+    assert.equal(await dialog.getByText("which is longer").count(), 0);
     await close();
   });
 
@@ -402,6 +433,49 @@ describe("the settings of an app", () => {
     await pick(page, "New groups per person in 10 minutes: limit", "No limit");
     const next = await sent(page, () => row(page, "Groups").getByRole("button", { name: "Save" }).click());
     assert.deepEqual([next.rules.maxGroupMembers, next.rules.groupRates, next.rules.strictMentions], [500, { created: 0, added: 200 }, true]);
+    await close();
+  });
+
+  test("nothing can be typed while a save is under way, which would be lost with it", async () => {
+    const { page, close } = await open(settings);
+    // As lark refuses both saves, the settings stay as they are for the other tests.
+    const holding = async (path: string, act: () => Promise<unknown>, check: () => Promise<unknown>) => {
+      let answer!: () => void;
+      const held = new Promise<void>((resolve) => { answer = resolve; });
+      await page.route(path, async (route) => {
+        if (route.request().method() !== "PUT") return route.continue();
+        await held;
+        await route.fulfill({ status: 503, json: {} });
+      });
+      await Promise.all([page.waitForRequest((r) => r.method() === "PUT"), act()]);
+      await check();
+      answer();
+      await page.getByRole("alert").first().waitFor();
+      await page.unroute(path);
+    };
+    // typed is what a field has after somebody clicks into it and types.
+    const typed = async (field: Locator) => {
+      await field.click({ force: true });
+      await page.keyboard.type("9");
+      return field.inputValue();
+    };
+    const most = page.getByLabel("Members of a group at most");
+    await most.fill("321");
+    const group = row(page, "Groups");
+    await holding(`**/v1/admin/${at}`, () => group.getByRole("button", { name: "Save" }).click(), async () => {
+      assert.equal(await typed(most), "321");
+      const box = group.getByRole("switch").first();
+      const was = await box.getAttribute("aria-checked");
+      await box.click({ force: true });
+      assert.equal(await box.getAttribute("aria-checked"), was);
+    });
+    assert.match(await typed(most), /9/);
+    await group.getByRole("button", { name: "Discard" }).click();
+    await page.goto(`${base}/#/${settings}/push`);
+    const bundle = row(page, "Apple").getByLabel("Bundle ID");
+    await bundle.fill("com.example.held");
+    await holding("**/push", () => page.getByRole("button", { name: "Save" }).click(), async () => assert.equal(await typed(bundle), "com.example.held"));
+    assert.match(await typed(bundle), /9/);
     await close();
   });
 

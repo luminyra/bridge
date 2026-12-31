@@ -219,6 +219,7 @@
     "people": "人员",
     "silence": "禁言{{name}}",
     "silenceHint": "只在这个群生效，仍然可以看消息。",
+    "silencedNow": "在这个群已被禁言，直到 {{time}}。",
     "confirmRecall": "撤回并完成处理",
     "confirmSilence": "禁言并完成处理",
     "confirmBoth": "撤回、禁言并完成处理",
@@ -227,6 +228,7 @@
       "recall_one": "会话里的所有人都不再看到这条被举报的消息，无法恢复。",
       "recall_other": "会话里的所有人都不再看到这 {{count}} 条被举报的消息，无法恢复。",
       "silence": "{{names}}在「{{group}}」中不能发言，直到 {{time}}。",
+      "longer": "{{name}}在那里已被禁言到 {{time}}，比这次更久。",
       "once": "举报就此处理完毕，不能重新打开。",
       "copy": "消息副本会再保留一段时间（时长在设置中配置），然后删除。",
       "quiet": "你填写的原因会记入审计日志。举报人不会收到处理结果。"

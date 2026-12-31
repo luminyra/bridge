@@ -1,4 +1,3 @@
-import { useSession } from "@/context/session";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormField } from "@luminyra/console/form-field";
 import { Button } from "@luminyra/console/ui/button";
@@ -13,6 +12,7 @@ import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog";
 import { useMaySet } from "@/context/session";
+import { useApps } from "@/hooks/use-apps";
 import { useRefuse } from "@/hooks/use-refuse";
 import { api, type AppSettings } from "@/lib/api";
 import { appsQuery } from "@/lib/queries";
@@ -28,7 +28,7 @@ export function AddApp({ appId = "", primary, className, onOpenChange }: { appId
   const queries = useQueryClient();
   const [open, setOpen] = useState(false);
   const added = useRef(false);
-  const choices = useRegistrationApps(useSession().me.apps.map(app => app.appId), appId);
+  const choices = useRegistrationApps(useApps().map((app) => app.appId), appId);
   const form = useForm({ resolver: zodResolver(z.object({ appId: required })), defaultValues: { appId: choices.initial } });
   const refuse = useRefuse(form, { app_id: "appId" });
   if (!maySet) return null;

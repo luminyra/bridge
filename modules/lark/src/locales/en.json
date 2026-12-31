@@ -227,6 +227,7 @@
     "people": "The people",
     "silence": "Silence {{name}}",
     "silenceHint": "In this group only. They can still read along.",
+    "silencedNow": "Silenced in this group already, until {{time}}.",
     "confirmRecall": "Recall and settle",
     "confirmSilence": "Silence and settle",
     "confirmBoth": "Recall, silence and settle",
@@ -235,6 +236,7 @@
       "recall_one": "The reported message disappears for everyone in the conversation. This cannot be undone.",
       "recall_other": "The {{count}} reported messages disappear for everyone in the conversation. This cannot be undone.",
       "silence": "{{names}} cannot write in {{group}} until {{time}}.",
+      "longer": "{{name}} is silenced there until {{time}} already, which is longer.",
       "once": "The report is settled for good and cannot be opened again.",
       "copy": "The copy of the messages is kept for the configured time after this, then deleted.",
       "quiet": "Your reason goes into the audit log. The person who reported is not told what you decided."

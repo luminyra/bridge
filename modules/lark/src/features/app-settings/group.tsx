@@ -70,7 +70,10 @@ export function Group<D extends object, W extends object>({ title, description, 
     <Row title={title} description={description}>
       {maySet ? (
         <form ref={box} noValidate className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <FieldGroup className="gap-5">{children(now, (change) => setDraft({ ...now, ...change }), tried ? wrong : {})}</FieldGroup>
+          {/* What is typed while a save is under way would be lost with it. */}
+          <div inert={saving.isPending} className="contents">
+            <FieldGroup className="gap-5">{children(now, (change) => setDraft({ ...now, ...change }), tried ? wrong : {})}</FieldGroup>
+          </div>
           <ErrorAlert error={saving.error} />
           {dirty && (
             <div className="flex items-center gap-2">

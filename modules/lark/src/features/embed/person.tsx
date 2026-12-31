@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useSession } from "@/context/session";
 import { Against, LatestReports, Silences, useGroupColumns } from "@/features/users/parts";
 import { atLeast } from "@/lib/format";
-import { latestUserGroupsQuery, userQuery } from "@/lib/queries";
+import { appsQuery, latestUserGroupsQuery, userQuery } from "@/lib/queries";
 
 // Person is what lark knows of one user of one app, for the page about them in
 // a unified console: reports, groups and silences, and only how many direct
@@ -19,7 +19,9 @@ import { latestUserGroupsQuery, userQuery } from "@/lib/queries";
 export function Person({ app, user }: Of) {
   const { t } = useTranslation();
   const { me } = useSession();
-  const served = me.apps.some((a) => a.appId === app);
+  // The host may have had lark serve the app since they signed in.
+  const apps = useQuery({ ...appsQuery, initialData: me.apps, staleTime: 0 });
+  const served = apps.data.some((a) => a.appId === app);
   const q = useQuery({ ...userQuery(app, user), enabled: served });
   const groups = useQuery({ ...latestUserGroupsQuery(app, user), enabled: served });
   const cols = useGroupColumns(app);

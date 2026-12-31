@@ -11,6 +11,10 @@ import { short } from "@/lib/format";
 // has told it nothing.
 export const nameOf = (p: Someone) => p.name || short(p.userId);
 
+// exactNameOf tells two of one name apart: anybody may call themselves what
+// another is called.
+export const exactNameOf = (p: Someone) => (p.name ? `${p.name} (${short(p.userId)})` : short(p.userId));
+
 // PersonName is someone in the middle of a text or a list, leading to what lark
 // knows of them; nobody is a user whom ward deleted.
 export function PersonName({ app, person: p, className }: { app: string; person: Someone | null | undefined; className?: string }) {

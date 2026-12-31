@@ -2,17 +2,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckList } from "@luminyra/console/check-list";
 import { FormField } from "@luminyra/console/form-field";
 import { Button } from "@luminyra/console/ui/button";
-import { Archive, ArchiveX, Ban, Gavel, Lock, MicOff, ScrollText, Undo2 } from "lucide-react";
+import { Archive, ArchiveX, Ban, Gavel, Lock, MicOff, ScrollText, TriangleAlert, Undo2 } from "lucide-react";
+import { useQueries } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { type Effect, Effects, LengthField, ReasonField } from "@/components/acts";
 import { FormDialog } from "@/components/form-dialog";
-import { nameOf } from "@/components/person";
+import { exactNameOf } from "@/components/person";
 import { isGroup } from "@/components/report-parts";
 import { useDialog } from "@/hooks/use-dialog";
 import { api, type Report, reportPath } from "@/lib/api";
 import { moment } from "@/lib/format";
+import { userQuery } from "@/lib/queries";
 import { type Length, type Settlement, settle } from "@/lib/schemas";
 
 // SettleButtons are the two ways to close an open report: there is nothing to
@@ -46,13 +48,20 @@ function SettleDialog({ report: r, act, open, onOpenChange, onSettled }: { repor
   const users = (r.reportedUsers ?? []).map((u) => u.user);
   const messages = r.seqs?.length ?? 0;
   const form = useForm({ resolver: zodResolver(settle), defaultValues: { act, recall: act, silence: [] as string[], length: "7" as Length, at: "", reason: "" } });
+  // until is when a silence of someone in this group ends that is there already.
+  const known = useQueries({ queries: (act && group ? users : []).map((u) => userQuery(r.appId, u.userId)) });
+  const until = (id: string) => known.find((q) => q.data?.user.userId === id)?.data?.silences?.find((s) => s.conversationId === r.conversationId)?.until;
   const silence = useWatch({ control: form.control, name: "silence" });
-  const names = (ids: string[]) => new Intl.ListFormat(i18n.language).format(users.filter((u) => ids.includes(u.userId)).map(nameOf));
+  const names = (ids: string[]) => new Intl.ListFormat(i18n.language).format(users.filter((u) => ids.includes(u.userId)).map(exactNameOf));
   // What the review says is what is sent: both read the form's own outcome.
   const effects = (v: Settlement): Effect[] => [
     ...(v.dismiss ? [{ icon: Ban, text: t("settle.effects.dismiss") }] : []),
     ...(v.recall ? [{ icon: Undo2, bad: true, text: t("settle.effects.recall", { count: messages }) }] : []),
     ...(v.silenceUserIds ? [{ icon: MicOff, text: t("settle.effects.silence", { names: names(v.silenceUserIds), group: r.groupName || r.conversationId, time: moment(v.silenceUntil) }) }] : []),
+    ...users.flatMap((u) => {
+      const now = v.silenceUserIds?.includes(u.userId) && until(u.userId);
+      return now && Date.parse(now) > Date.parse(v.silenceUntil!) ? [{ icon: TriangleAlert, bad: true, text: t("settle.effects.longer", { name: exactNameOf(u), time: moment(now) }) }] : [];
+    }),
     { icon: Lock, text: t("settle.effects.once") },
     { icon: Archive, text: t("settle.effects.copy") },
     { icon: ScrollText, text: t("settle.effects.quiet") },
@@ -81,7 +90,7 @@ function SettleDialog({ report: r, act, open, onOpenChange, onSettled }: { repor
           </FormField>
           {group && users.length > 0 && (
             <FormField control={form.control} name="silence" label={t("settle.people")}>
-              {(field) => <CheckList items={users.map((u) => ({ value: u.userId, label: t("settle.silence", { name: nameOf(u) }), hint: t("settle.silenceHint") }))} value={field.value} onChange={field.onChange} />}
+              {(field) => <CheckList items={users.map((u) => ({ value: u.userId, label: t("settle.silence", { name: exactNameOf(u) }), hint: until(u.userId) ? t("settle.silencedNow", { time: moment(until(u.userId)) }) : t("settle.silenceHint") }))} value={field.value} onChange={field.onChange} />}
             </FormField>
           )}
           {silence.length > 0 && <LengthField control={form.control} />}

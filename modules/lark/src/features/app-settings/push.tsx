@@ -219,16 +219,19 @@ function Form({ app, push, setUp, onSave }: { app: string; push: PushSettings; s
   return (
     <Section title={t("settings.push.which")} description={t("settings.push.whichHint")}>
       <form ref={box} noValidate className="flex max-w-2xl flex-col gap-5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <Field data-invalid={!!said("services")}>
-          <CheckList value={draft.services} onChange={(v) => set({ services: v as Service[] })} items={services.map((s) => ({ value: s, label: t(`settings.push.services.${s}`), hint: t(`settings.push.serviceHints.${s}`) }))} />
-          {said("services") && <FieldError>{said("services")}</FieldError>}
-        </Field>
-        {services.filter((s) => draft.services.includes(s)).map((service) => (
-          <Part key={service} title={t(`settings.push.services.${service}`)}>
-            {table[service].filter((s) => !s.more).map((s) => field(service, s))}
-            <More open={table[service].some((s) => s.more && (draft.values[`${service}.${s.name}`] || said(`${service}.${s.name}`)))}>{table[service].filter((s) => s.more).map((s) => field(service, s))}</More>
-          </Part>
-        ))}
+        {/* What is typed while a save is under way would be lost with it. */}
+        <div inert={saving.isPending} className="contents">
+          <Field data-invalid={!!said("services")}>
+            <CheckList value={draft.services} onChange={(v) => set({ services: v as Service[] })} items={services.map((s) => ({ value: s, label: t(`settings.push.services.${s}`), hint: t(`settings.push.serviceHints.${s}`) }))} />
+            {said("services") && <FieldError>{said("services")}</FieldError>}
+          </Field>
+          {services.filter((s) => draft.services.includes(s)).map((service) => (
+            <Part key={service} title={t(`settings.push.services.${service}`)}>
+              {table[service].filter((s) => !s.more).map((s) => field(service, s))}
+              <More open={table[service].some((s) => s.more && (draft.values[`${service}.${s.name}`] || said(`${service}.${s.name}`)))}>{table[service].filter((s) => s.more).map((s) => field(service, s))}</More>
+            </Part>
+          ))}
+        </div>
         {(!refusal || refusal.key === "other") && <ErrorAlert error={saving.error} />}
         {(savable || !setUp) && (
           <div className="flex flex-wrap items-center gap-2">
