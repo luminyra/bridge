@@ -39,6 +39,7 @@ let server: PreviewServer;
 let base: string;
 let secure: Awaited<ReturnType<typeof tls>>;
 let dist: string;
+const picture = path.join(import.meta.dirname, "../../../test/fixture/brand.webp");
 before(async () => {
   dist = await mkdtemp(path.join(tmpdir(), "ward-look-"));
   const options = await moduleOptions(import.meta.dirname, dist);
@@ -62,6 +63,8 @@ after(async () => {
 async function open(address: string, look: Look = {}, signedIn = !address.startsWith("/oauth2/"), state = "") {
   const context = await browser.newContext({ locale: "en-US", reducedMotion: "reduce", ...look });
   if (state) await context.addCookies([{ name: "look", value: state, url: base }]);
+  // The login pages, which ward's own code makes, show a picture of the CDN.
+  await context.route("https://images.luminyra.dev/**", (route) => route.fulfill({ path: picture }));
   const page = await context.newPage();
   const problems: string[] = [];
   page.on("console", (m) => m.type() === "error" && !/status of [45]/.test(m.text()) && problems.push(m.text()));
