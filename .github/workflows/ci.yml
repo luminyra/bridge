@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [bell, coffer, crate, lark, mast, murmur, quay, till, ward, weir]
+        module: [bell, coffer, crate, lark, mast, murmur, parley, quay, till, ward, weir]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

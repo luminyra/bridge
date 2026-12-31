@@ -6,8 +6,41 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The example of an order service is no longer in the build. `pnpm dev` still has it at `#/order-ops`.
+- bell, beacon, till, quay, weir, mast and lark: Deck sends what their new versions check, so that nobody's change is undone unseen. It works with older versions too, which do not check it.
+- berth: A note can only be given with a denial, as Berth keeps none with an approval.
+
+### Security
+
+- weir: The password in a provider's own proxy is not shown, also with an older weir. What an MCP server says of its tools is marked as its own word and shown in full, with characters that do not show named.
+- weir: The sign-in of a Grok subscription is only opened at an `https` address.
+- mast, quay: Differences and documents name characters that do not show.
+
 ### Fixed
 
+- Draining a gateway of Pier says that its clients are asked to reconnect, and warns when no other gateway takes them. It said that they stay.
+- The one-time key of Parley stays on the screen until it is saved. It could vanish when the session was renewed.
+- What is open and typed stays when a page cannot be read again: the configuration of Pier, a sandbox that is being requested, templates and channels of bell, the pages of beacon and an agent of fleet.
+- A dialog cannot be closed while its change is under way, or by a press beside it once something was typed. A change made without a network fails at once instead of being sent later.
+- A page of a list that cannot be read is asked for once, with a way to try again, instead of without end.
+- A slow ward no longer holds up signing in, signing out and calls with a token that is still valid, and two tabs no longer sign each other out.
+- An app that joins the users of others leaves their sign-up policy alone. Setting it up closed sign-up for all of them.
+- An app whose services cannot be read is not called healthy.
+- Older events of Pier's audit log can be read. Every preview link of a sandbox stays until its own preview is revoked.
+- An `https://` upstream at an IPv6 address without a port is reached at 443, not 80.
+- ward: Changing the sign-up policy names the other apps it reaches. Disabling a machine, and taking roles or addresses from the console itself, are confirmed first. Saving a sign-in provider keeps `takePicture` and `mpScope`.
+- till: A refund that the provider refuses is an error, not a success. Money taken back in lost disputes is no longer counted as kept. The days of the flow chart lead to the payments of the same days, in UTC. Unpaid subscriptions are listed apart from past-due ones.
+- till, ward: A secret whose answer was lost is not made a second time without a warning.
+- beacon: Saving does not undo what someone else saved, and trying again creates nothing twice. Links say when their campaign keeps them from opening. Files of QR codes keep the code in a long name.
+- bell: A test is sent with the data, channel and language of the version that is picked. A rollback in which only a secret may differ says so.
+- quay: Publishing, discarding, importing and rolling back act on what was reviewed. Rows that are half filled in are errors instead of being left out. A signing key keeps its other settings when its ID changes, and rate limits show their period.
+- fleet: Agents that wait to be started again show why and when, and can be stopped, also while the control plane is unavailable.
+- berth: An app without a policy for a plugin shows that it follows the default. A failed synchronization, call or cleanup says what happened, and rejecting an approved version says that installs stop working.
+- weir: Setting a missing price keeps the settings that a model has. Costs say how much of them is estimated or unknown. Prices are exact. A member's keys are all listed, and a key keeps its expiry to the second. The latest requests follow the project and the days picked. Limits and targets that lack something are errors. A failed publication names the gateways that are too old.
+- mast: A flag's changes in type, order of shares and default are told. What teammates change meanwhile is not saved over, and a dialog does what it was opened for. A draft is evaluated as it would be published. An experiment whose control has no conversions shows the difference instead of 0%.
+- parley: A user link that somebody else made first is said to conflict.
 - murmur: The page of a post or a report opens whatever types its files have.
 - murmur: When the whole text of a post, a comment or a report cannot be read, its page says so and waits with taking it down or dismissing it.
 - murmur: A reason may be typed in several lines. Taking a post down from its report says that its comments go too. When a new key got no answer, Deck says that it may have been made.
