@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+Released as `v0.11.0`.
+
 ### Changed
 
 - The clients of the services come from npm at pinned versions. Installing Deck and building its image need no GitHub token any more.
