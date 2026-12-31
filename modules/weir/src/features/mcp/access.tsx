@@ -1,5 +1,6 @@
 import { ComboboxDropdown } from "@luminyra/console/combobox-dropdown";
 import { ErrorAlert } from "@luminyra/console/error-alert";
+import { Name } from "@luminyra/console/plain-text";
 import { Badge } from "@luminyra/console/ui/badge";
 import { Button } from "@luminyra/console/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@luminyra/console/ui/dialog";
@@ -7,6 +8,7 @@ import { Spinner } from "@luminyra/console/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@luminyra/console/ui/tabs";
 import { When } from "@luminyra/console/when";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { LayoutGrid, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -64,7 +66,7 @@ export function ServerAccess({ server, on, onClose }: { server: MCPServer | null
               {tools.data?.skipped?.map((s, i) => (
                 <li key={`${s.name}-${i}`} className="grid gap-0.5 py-2.5 text-sm">
                   <span className="flex items-center gap-2">
-                    <span className="truncate font-mono text-[13px]">{s.name}</span>
+                    <span className="font-mono text-[13px]"><Name>{s.name}</Name></span>
                     <Badge variant="warning">{t("mcp.skipped")}</Badge>
                   </span>
                   <span className="text-xs text-muted-foreground">{s.reason}</span>
@@ -78,18 +80,29 @@ export function ServerAccess({ server, on, onClose }: { server: MCPServer | null
   );
 }
 
+// long is a description that its three lines may not hold.
+const long = (text: string) => text.length > 160 || text.split("\n").length > 3;
+
+// Tool is a tool as its server describes it. What it says of itself is only
+// said by the server, and nothing in it goes unseen.
 function Tool({ tool }: { tool: MCPTool }) {
   const { t } = useTranslation();
+  const [whole, setWhole] = useState(false);
   const { readOnlyHint, destructiveHint } = tool.annotations;
   return (
     <li className="grid gap-0.5 py-2.5 text-sm">
       <span className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[13px] break-all">{tool.name}</span>
-        {tool.title && <span className="text-muted-foreground">{tool.title}</span>}
-        {readOnlyHint && <Badge variant="success">{t("mcp.readOnly")}</Badge>}
-        {!readOnlyHint && destructiveHint && <Badge variant="warning">{t("mcp.destructive")}</Badge>}
+        {tool.title && <span className="text-muted-foreground"><Name>{tool.title}</Name></span>}
+        {readOnlyHint && <Badge variant="outline">{t("mcp.readOnly")}</Badge>}
+        {destructiveHint && <Badge variant="warning">{t("mcp.destructive")}</Badge>}
       </span>
-      {tool.description && <span className="line-clamp-3 text-xs text-muted-foreground">{tool.description}</span>}
+      {tool.description && <span className={cn("text-xs whitespace-pre-line text-muted-foreground", !whole && "line-clamp-3")}><Name>{tool.description}</Name></span>}
+      {tool.description && long(tool.description) && (
+        <Button type="button" variant="link" size="xs" className="justify-self-start px-0 text-link" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+          {t(whole ? "mcp.showLess" : "mcp.showAll")}
+        </Button>
+      )}
     </li>
   );
 }
