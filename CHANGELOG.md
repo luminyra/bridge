@@ -29,6 +29,7 @@ Released as `v0.12.0`.
 - What is open and typed stays when a page cannot be read again: the configuration of Pier, a sandbox that is being requested, templates and channels of bell, the pages of beacon and an agent of fleet.
 - A dialog cannot be closed while its change is under way, or by a press beside it once something was typed. A change made without a network fails at once instead of being sent later.
 - A page of a list that cannot be read is asked for once, with a way to try again, instead of without end.
+- mast, quay: What the service refuses, as for want of a permission, is not asked for a second time.
 - A slow ward no longer holds up signing in, signing out and calls with a token that is still valid, and two tabs no longer sign each other out.
 - An app that joins the users of others leaves their sign-up policy alone. Setting it up closed sign-up for all of them.
 - An app whose services cannot be read is not called healthy.

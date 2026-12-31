@@ -12,7 +12,7 @@ declare module "@tanstack/react-query" {
   }
 }
 
-export const product: Product = { name: "murmur", ...productArt, errorAction };
+export const product: Product = { name: "murmur", ...productArt, errorAction, rereads: true };
 
 export function queryClient(onExpired: () => void) {
   // Who was too late to change a setting has an old one on the page.

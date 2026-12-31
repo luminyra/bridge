@@ -26,6 +26,9 @@ export interface Product {
   // the page again after a conflict. done puts away the form or dialog the
   // error is in.
   errorAction?: (error: Error, done?: () => void) => ReactNode;
+  // rereads says that errorAction offers to read again what did not load. A
+  // list then leaves that to it, and has its own way to otherwise.
+  rereads?: boolean;
 }
 
 const ProductContext = createContext<Product | null>(null);

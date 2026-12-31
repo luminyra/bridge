@@ -11,7 +11,7 @@ declare module "@tanstack/react-query" {
   }
 }
 
-export const product: Product = { name: "lark", ...productArt, errorAction };
+export const product: Product = { name: "lark", ...productArt, errorAction, rereads: true };
 
 // unsure says that a change may have been made although its answer was none,
 // or that the page behind the form is older than what lark has: another

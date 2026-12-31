@@ -12,7 +12,7 @@ declare module "@tanstack/react-query" {
   }
 }
 
-export const product: Product = { name: "till", ...productArt, errorAction };
+export const product: Product = { name: "till", ...productArt, errorAction, rereads: true };
 
 // Whether there was a change is unknown when the way to till or till itself
 // failed: the pages behind the form show what is there.

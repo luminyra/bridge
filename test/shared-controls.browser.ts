@@ -37,25 +37,33 @@ test("a page that cannot be read is asked for once, and again only by hand", asy
   assert.equal(next, 2);
 });
 
-test("a list whose error offers nothing has its own way to ask again", async (t) => {
-  let next = 0;
-  const page = await openDeck(t, "coffer/audit", async (p) => {
-    await p.route((url) => url.pathname.startsWith("/api/coffer/") && url.pathname.endsWith("/audit"), async (route) => {
-      if (new URL(route.request().url()).searchParams.get("cursor")) {
-        next++;
-        return route.fulfill({ status: 429, json: { detail: "Too many requests" } });
-      }
-      const res = await route.fetch();
-      return route.fulfill({ response: res, json: { ...(await res.json()), next: "more" } });
+const mastApp = "01a2a202-8d5f-7be0-8d1c-5f0e9a7b3c21";
+// None of these consoles reads again what an error of theirs is about.
+for (const [route, list, param, next] of [
+  ["coffer/audit", /^\/api\/coffer\/.*\/audit$/, "cursor", "next"],
+  [`mast/${mastApp}/prod/audit`, /^\/api\/mast\/.*\/audit$/, "pageToken", "nextPageToken"],
+  [`ward/apps/${shop}/users`, /^\/api\/ward\/.*\/users$/, "pageToken", "nextPageToken"],
+] as const)
+  test(`the list of ${route.split("/")[0]} has its own way to ask again when an error offers none`, async (t) => {
+    let asked = 0;
+    const page = await openDeck(t, route, async (p) => {
+      await pick(p);
+      await p.route((url) => list.test(url.pathname), async (r) => {
+        if (new URL(r.request().url()).searchParams.get(param)) {
+          asked++;
+          return r.fulfill({ status: 429, json: { detail: "Too many requests" } });
+        }
+        const res = await r.fetch();
+        return r.fulfill({ response: res, json: { ...(await res.json()), [next]: "more" } });
+      });
     });
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: "Next page" }).click();
+    await main.getByRole("button", { name: "Try again" }).click();
+    await main.getByRole("button", { name: "Try again" }).waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(asked, 2);
   });
-  const main = page.getByRole("main");
-  await main.getByRole("button", { name: "Next page" }).click();
-  await main.getByRole("button", { name: "Try again" }).click();
-  await main.getByRole("button", { name: "Try again" }).waitFor();
-  await page.waitForTimeout(300);
-  assert.equal(next, 2);
-});
 
 test("the last page is left when its rows are gone", async (t) => {
   let gone = false;

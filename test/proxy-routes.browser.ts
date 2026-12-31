@@ -26,5 +26,5 @@ test("Berth shows its hosted runtime and reaps the idle cells", async (t) => {
   const answer = page.waitForResponse((response) => response.url().endsWith("/api/berth/v1/console/hosted:reap"));
   await page.getByRole("alertdialog").getByRole("button", { name: "Reap", exact: true }).click();
   assert.deepEqual(await (await answer).json(), { local_cells: 2, shared_cells: 0 });
-  await page.getByText("Cleanup complete").waitFor();
+  await page.getByText("Reaped 2 idle cells").waitFor();
 });

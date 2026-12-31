@@ -106,8 +106,7 @@ export function DataTable<T extends RowData>({ columns, rowId, data, cursor, loa
   useEffect(() => {
     if (unread && cursor.hasMore && !cursor.loading && !asked.current) ask();
   });
-  // A product with something to do about an error offers it there.
-  const { errorAction } = useProduct();
+  const { rereads } = useProduct();
   const stuck = unread && failed && cursor.hasMore && !cursor.loading;
 
   const shown = table.getRowModel().rows;
@@ -174,7 +173,7 @@ export function DataTable<T extends RowData>({ columns, rowId, data, cursor, loa
             </div>
           ))}
         </div>
-      ) : stuck && error && errorAction ? null : stuck ? (
+      ) : stuck && error && rereads ? null : stuck ? (
         <div className="flex flex-wrap items-center gap-3 px-6 py-5 text-sm text-muted-foreground" role="status">
           {!error && t("table.unread")}
           <Button size="sm" variant="outline" onClick={ask}>

@@ -10,6 +10,6 @@ declare module "@tanstack/react-query" {
   }
 }
 
-export const product: Product = { name: "bell", ...productArt, errorAction };
+export const product: Product = { name: "bell", ...productArt, errorAction, rereads: true };
 
 export const queryClient = (onExpired: () => void) => createQueryClient({ onExpired });
