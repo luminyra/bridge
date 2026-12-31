@@ -41,7 +41,10 @@ export function ReleaseDetail() {
   const workspace = useQuery(workspaceQuery(scope)).data;
   const active = workspace?.active.version ?? 0;
   const [against, setAgainst] = useState<"previous" | "active">("previous");
-  const base = against === "active" ? active : number - 1;
+  // A rollback leads from an old release to the one that is live, which is
+  // compared with the one before it whatever was picked.
+  const old = active > number;
+  const base = old && against === "active" ? active : number - 1;
   const release = useQuery({ ...releaseQuery(scope, number), enabled: number > 0 });
   const other = useQuery({ ...releaseQuery(scope, base), enabled: base > 0 });
   if (number === 0 || (release.error instanceof ApiError && release.error.status === 404)) return <NotFound />;
@@ -51,7 +54,6 @@ export function ReleaseDetail() {
   const doc = parseDoc(r.documentJson);
   const from = base > 0 ? parseDoc(other.data?.documentJson) : empty;
   const changed = Object.entries(changes(from, doc));
-  const old = active > number;
   const latest = workspace?.unreadable?.version === version;
   const beforeUnreadable = base > 0 && other.data?.unreadable;
   return (
@@ -115,8 +117,8 @@ export function ReleaseDetail() {
           </div>
           <TabsContent value="changes" className="flex flex-col gap-5">
             <ErrorAlert error={other.error} />
-            {base > 0 && other.isPending ? (
-              <Skeleton className="h-60 w-full rounded-xl" />
+            {base > 0 && !other.data ? (
+              other.isPending && <Skeleton className="h-60 w-full rounded-xl" />
             ) : beforeUnreadable ? (
               <Note>{t("releases.beforeUnreadable", { version: base })}</Note>
             ) : changed.length === 0 ? (

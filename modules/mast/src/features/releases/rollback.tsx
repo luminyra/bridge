@@ -20,11 +20,14 @@ import { useScope } from "@/lib/scope";
 // Rollback publishes an old release's document again, as a new release, in
 // which the flags that are killed now stay so. Past a release that mast cannot
 // read it asks once more, as nobody can see what of that is lost.
-export function Rollback({ version, workspace: w, label }: { version: number; workspace: Workspace; label?: string }) {
+export function Rollback({ version, workspace, label }: { version: number; workspace: Workspace; label?: string }) {
   const { t } = useTranslation();
   const scope = useScope();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  // What the dialog tells of stays as it was opened, and mast refuses to
+  // replace any other release.
+  const [w, setSeen] = useState(workspace);
   const lost = w.unreadable;
   const killed = killedFlags(w.live);
   const form = useForm({
@@ -43,6 +46,7 @@ export function Rollback({ version, workspace: w, label }: { version: number; wo
       open={open}
       onOpenChange={(next) => {
         form.reset();
+        if (next) setSeen(workspace);
         setOpen(next);
       }}
       title={t("releases.rollbackTitle", { version, env: scope.env })}
@@ -51,7 +55,7 @@ export function Rollback({ version, workspace: w, label }: { version: number; wo
       done={t("releases.rolledBack")}
       destructive={!!lost}
       onSubmit={async ({ comment }) => {
-        const r = await api.post<Release>(envPath(scope, "/releases:rollback"), { targetVersion: String(version), comment, ...(lost && { overUnreadableVersion: lost.version }) });
+        const r = await api.post<Release>(envPath(scope, "/releases:rollback"), { targetVersion: String(version), comment, ...(lost ? { overUnreadableVersion: lost.version } : { expectedBaseVersion: String(w.active.version) }) });
         void navigate({ to: scope.to(`releases/${r.version}`) });
       }}
     >

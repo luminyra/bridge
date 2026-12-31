@@ -29,7 +29,8 @@ export function Instances() {
   const { t } = useTranslation();
   const scope = useScope();
   const list = useQuery(instancesQuery(scope));
-  const active = useQuery(workspaceQuery(scope)).data?.active.version ?? 0;
+  const w = useQuery(workspaceQuery(scope));
+  const active = w.data?.active.version ?? 0;
   const older = list.data?.filter((i) => !i.takesKills) ?? [];
   const col = columns<Instance>();
   const cols = col.columns([
@@ -69,8 +70,8 @@ export function Instances() {
         </Note>
       )}
       <Section flush title={active ? t("rollout.title", { version: active }) : t("rollout.titleNone")} description={t("rollout.description")}>
-        <ErrorAlert error={list.error} className="m-4 w-auto sm:m-5" />
-        {list.isPending && <Skeleton className="m-4 h-64 sm:m-5" />}
+        <ErrorAlert error={list.error ?? w.error} className="m-4 w-auto sm:m-5" />
+        {(list.isPending || (w.isPending && !!list.data?.length)) && <Skeleton className="m-4 h-64 sm:m-5" />}
         {list.data?.length === 0 && (
           <FlowEmpty
             columns={[
@@ -88,7 +89,7 @@ export function Instances() {
             {t("rollout.empty")}
           </FlowEmpty>
         )}
-        {list.data && list.data.length > 0 && (
+        {w.data && list.data && list.data.length > 0 && (
           <>
             <div className="px-4 pt-4 sm:px-5">
               <StateBar label={t("instances.state")} parts={instanceStates.map((s) => ({ key: s, label: t(`instances.states.${s}`), count: list.data.filter((i) => instanceState(i, active) === s).length, tone: ({ current: "ok", behind: "warn", failing: "bad" } as const)[s] }))} />

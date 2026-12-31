@@ -21,6 +21,7 @@ import { TextField } from "@/components/fields";
 import { PageHeader } from "@/components/page-header";
 import { TagInput } from "@luminyra/console/tag-input";
 import { api, type Caller, envPath, type Evaluation, type Snapshot } from "@/lib/api";
+import { docText } from "@/lib/doc";
 import { workspaceQuery } from "@/lib/queries";
 import { useScope } from "@/lib/scope";
 
@@ -72,7 +73,13 @@ export function Evaluate() {
     mutationFn: async (v: Values): Promise<Outcome> => {
       const caller: Caller = { subject: v.subject, org: v.org, app: scope.app, roles: v.roles, orgRoles: v.orgRoles, platform: v.platform, clientVersion: v.clientVersion, authMethod: v.authMethod, attrs: attributes(v.attrs) ?? {} };
       if (all) return { all: await api.post<Snapshot>(envPath(scope, ":snapshot"), { caller }) };
-      return { one: await api.post<Evaluation>(envPath(scope, ":evaluate"), { flagKey: picked, caller, useDraft: draft }), draft };
+      // The saved draft lacks what was released since: what would be published is
+      // sent along then.
+      const carried = draft && w.data?.carried ? docText(w.data.doc) : undefined;
+      const one = await api.post<Evaluation>(envPath(scope, ":evaluate"), { flagKey: picked, caller, useDraft: draft && !carried, ...(carried && { documentJson: carried }) });
+      // An older mast does not know of documentJson, and answers from a release.
+      if (carried && Number(one.releaseVersion) !== 0) throw new Error(t("evaluate.draftMoved", { version: one.releaseVersion }));
+      return { one, draft };
     },
   });
   const pick = (key: string) => {
