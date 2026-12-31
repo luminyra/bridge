@@ -31,7 +31,7 @@ import { useDebounced } from "@/hooks/use-debounced";
 import { api, ApiError, type App, appPath, type Channel, type ConfiguredTemplate, type Template, type TemplateContent, templatePath } from "@/lib/api";
 import { configuredQuery, templateQuery, versionQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
-import { placeholders, reachable, render, sameContent, testableOf } from "@/lib/template";
+import { reachable, render, sameContent, sampleOf, testableOf } from "@/lib/template";
 
 const page = getRouteApi("/apps/$app/templates/$name");
 
@@ -47,7 +47,10 @@ export function TemplateDetail() {
   const configured = useQuery(configuredQuery);
   const same = configured.data?.find((c) => c.name === name);
   const missing = own.error instanceof ApiError && own.error.status === 404;
-  if ((own.isError && !missing) || configured.isError) return <Failed name={name} error={own.isError && !missing ? own.error : configured.error} />;
+  // What was read before stays when reading it again fails: the editor may
+  // hold unsaved words.
+  const failed = (missing ? null : own.error) ?? configured.error;
+  if ((own.isError && !missing && !own.data) || (configured.isError && !configured.data)) return <Failed name={name} error={failed} />;
   if (!app && apps.error) return <Failed name={name} error={apps.error} />;
   if (own.isPending || configured.isPending || !app) {
     return (
@@ -57,8 +60,14 @@ export function TemplateDetail() {
       </div>
     );
   }
-  if (own.data) return <Own key={`${id} ${name}`} app={app} template={own.data} configured={same} />;
-  if (same) return <Configured key={`${id} ${name}`} app={app} template={same} />;
+  if (own.data || same) {
+    return (
+      <>
+        <ErrorAlert error={failed} className="mb-5" />
+        {own.data ? <Own key={`${id} ${name}`} app={app} template={own.data} configured={same} /> : <Configured key={`${id} ${name}`} app={app} template={same!} />}
+      </>
+    );
+  }
   return <Missing title={t("missing.template")} link={<Link to="/apps/$app/templates" params={{ app: id }} />} to={t("missing.toTemplates")}>{t("templates.missing", { name })}</Missing>;
 }
 
@@ -101,7 +110,7 @@ function useWords(app: App, content: TemplateContent) {
   const [typed, setData] = useState<Record<string, string>>({});
   const all = reachable(content);
   const channel = picked && all.includes(picked) ? picked : all[0];
-  const data = useMemo(() => Object.fromEntries(placeholders(content).map((k) => [k, typed[k] ?? k])), [content, typed]);
+  const data = useMemo(() => sampleOf(content, typed), [content, typed]);
   return { locale, setLocale, channel, setChannel, data, setData: (d: Record<string, string>) => setData({ ...typed, ...d }) };
 }
 
@@ -143,7 +152,7 @@ function Own({ app, template, configured }: { app: App; template: Template; conf
   // Whether the draft is what is live already.
   const published = live > 0 && running.data?.revision === saved.revision;
   const problems = saved.problems ?? [];
-  const tests = testableOf(saved.content ?? {});
+  const testable = [saved.content, running.data?.content].some((c) => testableOf(c ?? {}).length > 0);
   return (
     <>
       <DetailHeader
@@ -161,7 +170,7 @@ function Own({ app, template, configured }: { app: App; template: Template; conf
         actions={
           me.admin && (
             <>
-              <Button variant="outline" disabled={tests.length === 0} onClick={() => setTesting(true)}>
+              <Button variant="outline" disabled={!testable} onClick={() => setTesting(true)}>
                 <FlaskConical />
                 {t("templates.test")}
               </Button>
@@ -194,7 +203,7 @@ function Own({ app, template, configured }: { app: App; template: Template; conf
       {!dirty && problems.length > 0 && <Problems title={t("templates.problems")} items={problems} />}
       <Way app={app} name={name} content={content} />
       {tab === "versions" ? <Versions app={app} template={saved} live={live} configured={configured} /> : <Words app={app} name={name} content={content} onChange={me.admin ? setContent : undefined} known={dirty ? undefined : problems} {...words} />}
-      {me.admin && <TestDialog app={app} template={saved} live={live} dirty={dirty} channels={tests} channel={words.channel} locale={words.locale} data={words.data} open={testing} onOpenChange={setTesting} />}
+      {me.admin && <TestDialog app={app} template={saved} live={live} published={running.data?.content} dirty={dirty} channel={words.channel} locale={words.locale} data={words.data} open={testing} onOpenChange={setTesting} />}
       <ConfirmDialog
         open={leaving.status === "blocked"}
         onOpenChange={(open) => !open && leaving.reset?.()}

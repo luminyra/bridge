@@ -307,6 +307,9 @@ function Secret({ field: f, draft, set, hint, stale, label, text, readOnly }: { 
         {hint && !stale && (
           <Button type="button" size="sm" variant="ghost" onClick={() => { put(undefined); setReplacing(false); }}>{t("channelForm.keep")}</Button>
         )}
+        {hint && stale && !f.required && !readOnly && (
+          <Button type="button" size="sm" variant="ghost" aria-label={`${t("channelForm.remove")} ${label}`} onClick={() => { put(undefined); setReplacing(false); keep(false); }}>{t("channelForm.remove")}</Button>
+        )}
       </div>
     </div>
   );

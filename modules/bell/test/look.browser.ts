@@ -288,9 +288,32 @@ describe("setting up a channel", { concurrency: 3 }, () => {
     await page.getByLabel("Server and port").fill("smtp.elsewhere.example:587");
     await page.getByText("The server changed. Enter this again.").waitFor();
     assert.deepEqual(await audit(page), []);
-    await page.getByLabel("Password", { exact: false }).last().fill("typed-again");
+    await page.locator("input[type=password]").fill("typed-again");
     const [sent] = await Promise.all([page.waitForRequest((r) => r.method() === "PUT"), save.click()]);
     assert.deepEqual([sent.postDataJSON().keepSecrets, sent.postDataJSON().secrets], [[], { password: "typed-again" }]);
+    await close();
+  });
+
+  test("a server without a login takes the password away at once", async () => {
+    const { page, close } = await open(`${shop}/channels/email`);
+    await page.getByLabel("Server and port").fill("relay.example.com:25");
+    await page.getByRole("button", { name: "Remove Password" }).click();
+    await page.getByText("Will be removed when you save.").waitFor();
+    const [sent] = await Promise.all([page.waitForRequest((r) => r.method() === "PUT"), page.getByRole("button", { name: "Save and use" }).click()]);
+    assert.deepEqual([sent.postDataJSON().keepSecrets, sent.postDataJSON().secrets], [[], {}]);
+    await close();
+  });
+
+  test("going back to a version that differs in secrets alone says so", async () => {
+    const { page, close } = await open("");
+    await page.route("**/channels/CHANNEL_EMAIL/versions", (route) => {
+      const same = { settings: { addr: "smtp.example.com:587" }, secretHints: { password: "••••" }, createTime: "2026-12-01T00:00:00Z" };
+      return route.fulfill({ json: { versions: [{ ...same, version: 3, live: true }, { ...same, version: 2 }] } });
+    });
+    await page.goto(`${base}/#/${shop}/channels/email`);
+    await page.getByRole("button", { name: "Use this version v2" }).click();
+    await page.getByText("The settings are the same but for secrets.").waitFor();
+    assert.equal(await page.getByText("No differences.").count(), 0);
     await close();
   });
 
@@ -332,6 +355,57 @@ describe("setting up a channel", { concurrency: 3 }, () => {
       await close();
     }
   });
+});
+
+// again reads what is on the page once more, as coming back to its tab a
+// minute later does.
+async function again(page: Page) {
+  await page.clock.setFixedTime(Date.now() + 60_000);
+  await page.evaluate(() => void window.dispatchEvent(new Event("visibilitychange")));
+}
+
+describe("what is not saved yet", { concurrency: 3 }, () => {
+  for (const [what, address, failing, label] of [
+    ["template", `${shop}/templates/order.shipped`, "**/templates/order.shipped", "Title"],
+    ["channel", `${shop}/channels/email`, "**/channels/CHANNEL_EMAIL", "Sender"],
+  ]) {
+    test(`stays when the ${what} cannot be read again`, async () => {
+      const { page, close } = await open(address);
+      const field = page.locator("[data-slot=record]").getByLabel(label).first();
+      await field.fill("typed here");
+      await page.route(failing, (route) => route.fulfill({ status: 503, json: { detail: "bell is down" } }));
+      await again(page);
+      await page.locator("[data-slot=record]").getByRole("alert").first().waitFor();
+      assert.equal(await field.inputValue(), "typed here");
+      await close();
+    });
+  }
+});
+
+test("a test of the live version takes the channels and data of that version", async () => {
+  const { page, close } = await open("");
+  const text = (channel: string, words: string) => ({ category: "orders", channels: [channel], texts: [{ locale: "zh-CN", channel, text: words, subject: words }] });
+  await page.route("**/templates/order.shipped", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), content: text("CHANNEL_SMS", "Hi {username}") } });
+  });
+  await page.route("**/templates/order.shipped/versions/3", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), content: text("CHANNEL_EMAIL", "Hi {name}") } });
+  });
+  await page.goto(`${base}/#/${shop}/templates/order.shipped`);
+  await page.getByRole("button", { name: "Send a test" }).click();
+  const dialog = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Send test" }) });
+  await dialog.getByLabel("username", { exact: true }).waitFor();
+  await dialog.getByLabel("What to send").click();
+  await page.getByRole("option", { name: "Version 3 live" }).click();
+  await dialog.getByLabel("name", { exact: true }).fill("Li");
+  assert.equal(await dialog.getByLabel("username", { exact: true }).count(), 0);
+  await dialog.getByLabel("To", { exact: true }).fill("me@example.com");
+  const [sent] = await Promise.all([page.waitForRequest((r) => r.url().endsWith(":sendTest")), dialog.getByRole("button", { name: "Send test" }).click()]);
+  const { version, channel, data } = sent.postDataJSON();
+  assert.deepEqual({ version, channel, data }, { version: 3, channel: "CHANNEL_EMAIL", data: { name: "Li" } });
+  await close();
 });
 
 describe("by the keyboard", { concurrency: 3 }, () => {

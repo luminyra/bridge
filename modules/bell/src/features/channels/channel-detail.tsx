@@ -1,6 +1,7 @@
 import { StatusPill } from "@luminyra/console/cells";
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { DetailError, DetailHeader, DetailHeaderSkeleton } from "@luminyra/console/detail-header";
+import { ErrorAlert } from "@luminyra/console/error-alert";
 import { RowMenu } from "@luminyra/console/row-menu";
 import { Section } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
@@ -46,7 +47,9 @@ export function ChannelDetail() {
   const name = useChannelName()(channel);
   const missing = (title: string, why: string) => <Missing title={title} link={<Link to="/apps/$app/channels" params={{ app: params.app }} />} to={t("missing.toChannels")}>{why}</Missing>;
   if (!known) return missing(t("missing.channel"), t("missing.channelHint", { name: params.channel }));
-  const error = q.error ?? (status.data ? null : status.error) ?? (app ? null : apps.error);
+  // What was read before stays when reading it again fails: the form may hold
+  // unsaved settings.
+  const error = (q.data === undefined ? q.error : null) ?? (status.data ? null : status.error) ?? (app ? null : apps.error);
   if (error) return <DetailError name={name} error={error} />;
   const now = status.data?.find((c) => c.channel === channel);
   // bell lists every channel that the app may have, set up or not.
@@ -59,7 +62,12 @@ export function ChannelDetail() {
       </>
     );
   }
-  return <Shown key={`${app.appId} ${channel}`} app={app} channel={channel} saved={q.data} status={now} />;
+  return (
+    <>
+      <ErrorAlert error={q.error} className="mb-5" />
+      <Shown key={`${app.appId} ${channel}`} app={app} channel={channel} saved={q.data} status={now} />
+    </>
+  );
 }
 
 function Shown({ app, channel, saved, status }: { app: App; channel: Channel; saved: ChannelSettings | null; status: ChannelStatus }) {

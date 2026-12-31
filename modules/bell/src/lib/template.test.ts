@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Channel, TemplateContent } from "./api.ts";
-import { fallbackChoices, localesOf, partsOf, placeholders, reachable, removeLocale, render, sameContent, setChannels, setFallback, setText, testableOf, textOf } from "./template.ts";
+import { fallbackChoices, localesOf, partsOf, placeholders, reachable, removeLocale, render, sameContent, sampleOf, setChannels, setFallback, setText, testableOf, textOf } from "./template.ts";
 
 const [email, sms, push, inbox, wechat]: Channel[] = ["CHANNEL_EMAIL", "CHANNEL_SMS", "CHANNEL_PUSH", "CHANNEL_INBOX", "CHANNEL_WECHAT"];
 
@@ -68,4 +68,12 @@ test("every channel but WeChat has words", () => {
   assert.deepEqual(partsOf(wechat), []);
   assert.deepEqual(partsOf(email), ["subject", "text", "html"]);
   assert.deepEqual(partsOf(sms), ["text"]);
+});
+
+test("sample data is that of the content's own placeholders", () => {
+  const live: TemplateContent = { channels: [inbox], texts: [{ locale: "en", channel: inbox, title: "Hi {name}" }] };
+  const draft: TemplateContent = { channels: [inbox], texts: [{ locale: "en", channel: inbox, title: "Hi {username} of {shop}" }] };
+  const typed = { username: "Li", shop: "Books" };
+  assert.deepEqual(sampleOf(draft, typed), typed);
+  assert.deepEqual(sampleOf(live, typed), { name: "name" });
 });

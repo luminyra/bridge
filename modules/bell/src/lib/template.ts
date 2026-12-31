@@ -56,6 +56,10 @@ export function placeholders(c: TemplateContent): string[] {
   return [...out];
 }
 
+// sampleOf is sample data for a content: a value for each of its placeholders,
+// its own name until typed over.
+export const sampleOf = (c: TemplateContent, typed: Record<string, string>): Record<string, string> => Object.fromEntries(placeholders(c).map((k) => [k, typed[k] ?? k]));
+
 // localesOf are the locales that a template is worded in, the default first.
 export function localesOf(c: TemplateContent, standard: string): string[] {
   const rest = new Set((c.texts ?? []).map((t) => t.locale));

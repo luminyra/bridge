@@ -26,6 +26,8 @@ export function Versions({ app, channel }: { app: App; channel: Channel }) {
   const nameOf = useSettingName(channel);
   const live = q.data?.find((v) => v.live);
   const lines = (v?: ChannelVersion) => Object.entries({ ...v?.settings, ...v?.secretHints }).map(([k, x]) => `${nameOf(k)}: ${x}`).sort();
+  // Hints show too little of a secret to tell whether it is the same.
+  const secretsOnly = !!target && Object.keys(target.secretHints ?? {}).length > 0 && lines(live).join("\n") === lines(target).join("\n");
   return (
     <Section flush title={t("channelVersions.title")} description={t("channelVersions.hint")}>
       <ErrorAlert error={q.error} className="m-4 w-auto" />
@@ -65,7 +67,7 @@ export function Versions({ app, channel }: { app: App; channel: Channel }) {
           done={t("channelVersions.rolledBack", { version: target.version })}
           onConfirm={() => api.post(channelPath(app.appId, channel, ":rollback"), { version: target.version })}
         >
-          <DiffView before={lines(live)} after={lines(target)} />
+          {secretsOnly ? <p className="text-sm text-muted-foreground">{t("channelVersions.same")}</p> : <DiffView before={lines(live)} after={lines(target)} />}
         </ConfirmDialog>
       )}
     </Section>

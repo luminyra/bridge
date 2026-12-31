@@ -13,25 +13,34 @@ import { z } from "zod";
 import { FormDialog } from "@/components/form-dialog";
 import { ChannelIcon, useChannelName } from "@/components/labels";
 import { DataFields } from "@/features/templates/preview-pane";
-import { api, ApiError, type App, type Channel, type Template, templatePath, type TestOutcome } from "@/lib/api";
+import { api, ApiError, type App, type Channel, type Template, type TemplateContent, templatePath, type TestOutcome } from "@/lib/api";
 import { languageName } from "@/lib/format";
 import { required } from "@/lib/schemas";
-import { localesOf } from "@/lib/template";
+import { localesOf, sampleOf, testableOf } from "@/lib/template";
 
+type Source = "draft" | "live";
 const schema = z.object({ source: z.enum(["draft", "live"]), channel: required, address: required, locale: required });
 
 // TestDialog sends the saved draft, or the live version, to one address
 // that the operator enters. A test carries an ID, and bell sends each ID
 // once: the ID stays while nothing changes and no answer came, so that
-// trying again after a lost answer sends nothing twice.
-export function TestDialog({ app, template, live, dirty, channels, channel, locale, data: sample, open, onOpenChange }: { app: App; template: Template; live: number; dirty: boolean; channels: Channel[]; channel?: Channel; locale: string; data: Record<string, string>; open: boolean; onOpenChange: (open: boolean) => void }) {
+// trying again after a lost answer sends nothing twice. The channels, locales
+// and data to choose from are those of the content that is sent; published is
+// that of the live version.
+export function TestDialog({ app, template, live, published, dirty, channel, locale, data: sample, open, onOpenChange }: { app: App; template: Template; live: number; published?: TemplateContent; dirty: boolean; channel?: Channel; locale: string; data: Record<string, string>; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useTranslation();
   const channelName = useChannelName();
-  const [data, setData] = useState(sample);
+  const [typed, setData] = useState(sample);
   const [outcome, setOutcome] = useState<TestOutcome | null>(null);
   const attempt = useRef<{ id: string; of: string } | null>(null);
-  const locales = localesOf(template.content ?? {}, app.defaultLocale);
-  const values = { source: "draft" as const, channel: channel && channels.includes(channel) ? channel : (channels[0] ?? ""), address: "", locale: locales.includes(locale) ? locale : app.defaultLocale };
+  const contents = { draft: template.content ?? {}, live: published ?? {} };
+  const sources = (["draft", "live"] as const).filter((s) => testableOf(contents[s]).length > 0);
+  // fit keeps a choice that a source has, and else takes its first.
+  const fit = (source: Source, channel = "", locale = "") => {
+    const [channels, locales] = [testableOf(contents[source]), localesOf(contents[source], app.defaultLocale)];
+    return { channel: channels.includes(channel as Channel) ? channel : (channels[0] ?? ""), locale: locales.includes(locale) ? locale : app.defaultLocale };
+  };
+  const values = { source: sources[0] ?? "draft", address: "", ...fit(sources[0] ?? "draft", channel, locale) };
   const form = useForm({ resolver: zodResolver(schema), defaultValues: values });
   useResetOn(open, (open) => {
     if (!open) return;
@@ -40,6 +49,8 @@ export function TestDialog({ app, template, live, dirty, channels, channel, loca
     setOutcome(null);
     attempt.current = null;
   });
+  const content = contents[form.watch("source")];
+  const data = sampleOf(content, typed);
   const picked = form.watch("channel") as Channel;
   const submit = async (v: z.infer<typeof schema>) => {
     setOutcome(null);
@@ -63,23 +74,28 @@ export function TestDialog({ app, template, live, dirty, channels, channel, loca
   );
   return (
     <FormDialog form={form} open={open} onOpenChange={(next) => next || onOpenChange(false)} title={t("templates.test")} description={t("test.hint")} submitLabel={t("test.send")} cancelLabel={outcome ? t("common.close") : undefined} done={null} stay note={note} onSubmit={submit}>
-      {live > 0 && (
+      {live > 0 && sources.includes("live") && (
         <FormField control={form.control} name="source" label={t("test.what")} description={dirty ? t("test.unsaved") : undefined}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={[{ value: "draft", icon: <FilePen />, label: t("test.draft") }, { value: "live", icon: <Radio />, label: t("templates.live", { version: live }) }]} />}
+          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={(source) => {
+            field.onChange(source);
+            const next = fit(source as Source, form.getValues("channel"), form.getValues("locale"));
+            form.setValue("channel", next.channel);
+            form.setValue("locale", next.locale);
+          }} items={[{ value: "draft", icon: <FilePen />, label: t("test.draft") }, { value: "live", icon: <Radio />, label: t("templates.live", { version: live }) }].filter((s) => sources.includes(s.value as Source))} />}
         </FormField>
       )}
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField control={form.control} name="channel" label={t("fields.channel")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={channels.map((c) => ({ value: c, icon: <ChannelIcon channel={c} />, label: channelName(c) }))} />}
+          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={testableOf(content).map((c) => ({ value: c, icon: <ChannelIcon channel={c} />, label: channelName(c) }))} />}
         </FormField>
         <FormField control={form.control} name="locale" label={t("fields.locale")}>
-          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={locales.map((l) => ({ value: l, icon: <Languages />, label: languageName(l) }))} />}
+          {(field) => <SelectDropdown id={field.id} value={field.value} onChange={field.onChange} items={localesOf(content, app.defaultLocale).map((l) => ({ value: l, icon: <Languages />, label: languageName(l) }))} />}
         </FormField>
       </div>
       <FormField control={form.control} name="address" label={t("test.address")} description={t(picked === "CHANNEL_EMAIL" ? "test.toEmail" : picked === "CHANNEL_SMS" ? "test.toPhone" : picked === "CHANNEL_WECHAT" ? "test.toFollower" : "test.toChat")}>
         {(field) => <Input {...field} autoComplete="off" spellCheck={false} placeholder={picked === "CHANNEL_EMAIL" ? "me@example.com" : picked === "CHANNEL_SMS" ? "+8613800138000" : undefined} />}
       </FormField>
-      {Object.keys(data).length > 0 && <DataFields data={data} onChange={(d) => setData({ ...data, ...d })} />}
+      {Object.keys(data).length > 0 && <DataFields data={data} onChange={(d) => setData({ ...typed, ...d })} />}
     </FormDialog>
   );
 }
