@@ -198,47 +198,47 @@ importers:
         specifier: 7.0.18
         version: 7.0.18(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
       '@luminyra/atoll':
-        specifier: workspace:*
-        version: link:.platform-sdks/atoll/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/beacon':
-        specifier: workspace:*
-        version: link:.platform-sdks/beacon/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/bell':
-        specifier: workspace:*
-        version: link:.platform-sdks/bell/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/berth':
-        specifier: workspace:*
-        version: link:.platform-sdks/berth/sdk/typescript
+        specifier: 0.2.0
+        version: 0.2.0
       '@luminyra/coffer':
-        specifier: workspace:*
-        version: link:.platform-sdks/coffer/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/console':
         specifier: link:./console
         version: link:console
       '@luminyra/crate':
-        specifier: workspace:*
-        version: link:.platform-sdks/crate/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/lark':
-        specifier: workspace:*
-        version: link:.platform-sdks/lark/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/mast':
-        specifier: workspace:*
-        version: link:.platform-sdks/mast/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/murmur':
-        specifier: workspace:*
-        version: link:.platform-sdks/murmur/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/pier':
-        specifier: workspace:*
-        version: link:.platform-sdks/pier/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/till':
-        specifier: workspace:*
-        version: link:.platform-sdks/till/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@luminyra/ward':
-        specifier: workspace:*
-        version: link:.platform-sdks/ward/sdk/typescript
+        specifier: 0.2.0
+        version: 0.2.0
       '@luminyra/weir':
-        specifier: workspace:*
-        version: link:.platform-sdks/weir/sdk/typescript
+        specifier: 0.1.1
+        version: 0.1.1
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -345,106 +345,6 @@ importers:
       vite:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.5)(jiti@2.7.0)
-
-  .platform-sdks/atoll/sdk/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/beacon/sdk/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/bell/sdk/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/berth/sdk/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/coffer/sdk/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/crate/sdk/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/lark/sdk/typescript:
-    dependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/mast/sdk/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/murmur/sdk/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/pier/sdk/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/till/sdk/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/ward/sdk/typescript:
-    devDependencies:
-      protobufjs:
-        specifier: ^8.0.0
-        version: 8.8.1
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-
-  .platform-sdks/weir/sdk/typescript:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
 
   console: {}
 
@@ -734,6 +634,45 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@luminyra/atoll@0.1.1':
+    resolution: {integrity: sha512-ER75VHZ6lBE8893jvFSQG8KZ6Mv2dn5A3ZqnajllnpcoFMhphUdFROUSiQTclxcKZ+wbvlOezyivjl694bZIuw==}
+
+  '@luminyra/beacon@0.1.1':
+    resolution: {integrity: sha512-Z6RHjczUvf8DSHVVf6JyCDWtzcw2TO/ar31RAd1zRD4LGogu6oxioiSdB4yF3a10LxHfO/AoZzrjTT+jnxOjnA==}
+
+  '@luminyra/bell@0.1.1':
+    resolution: {integrity: sha512-0z/NwaAw1vi47TyFxv9l2xhz+MAtmxQg8ibleX5JqQvPrI/LhPskjwNk/KdmfRwyuoLFT4AgDUwJ9XT5CMJuxA==}
+
+  '@luminyra/berth@0.2.0':
+    resolution: {integrity: sha512-uXgKcvUgsYoqF52SRcFimypn/WMkrZxMptjXwqET7SvUSttwcn0XqmSPD57IUl3glw4XlW+f34/akun8CFyraQ==}
+
+  '@luminyra/coffer@0.1.1':
+    resolution: {integrity: sha512-K+0cd1ZTMgVKkiivHtaurRKoUZWmjcTcWczyaTlXOzoygmnjZrDE7X4mntoliYGQkz9/+uOzCcoFpyFbPc/Q4g==}
+
+  '@luminyra/crate@0.1.1':
+    resolution: {integrity: sha512-L9AcZIG7JMajMr+oX4vRphoe388I29hR4qIJsIyMJylbM3RpCfcmwLwWBtF7ipiaWBPT9Q2EkaeoyJXLbGklmw==}
+
+  '@luminyra/lark@0.1.1':
+    resolution: {integrity: sha512-u/adBNIaWMVDwkFokrBTcVvJiAO71QTXJWElLtD9aGKhs6JYiyv7uIz84IAKCbTkoE1dhH51XoetNH3b3AD+MA==}
+
+  '@luminyra/mast@0.1.1':
+    resolution: {integrity: sha512-BTTy0VfX+87fYsWcfPaLOgepRl/84PMzawv9758ny4UqLgzzV9PT7X6eiReouhrcs+6GKfAH0ZhfUsi41qPOvQ==}
+
+  '@luminyra/murmur@0.1.1':
+    resolution: {integrity: sha512-Ubxz1GAJPT5MhctDnxtDcsE/35ZxBQDTqyCc7xNSdXAvnq85LVwwHFm4vkO0QNl92w/IT7eKVvuNp7w3+r+E5g==}
+
+  '@luminyra/pier@0.1.1':
+    resolution: {integrity: sha512-HKTSMebhi0N+ZEuBliYtQvhl/Tdh4Iu2txIw4g6vvCqiC+06coyrFgAfN+31Qqe6jtC385yYPE4RVVd7IYzN6g==}
+
+  '@luminyra/till@0.1.1':
+    resolution: {integrity: sha512-HLWsZ9FG3f1EJwIMx6JMEyYnna+h0mY8BgvEE5YrEAI7FuhRCShCQO8rraCZg+zFKKa/v8cxeE0AGU4JnBEsOg==}
+
+  '@luminyra/ward@0.2.0':
+    resolution: {integrity: sha512-e6CFoTGaDOd/As+scoWxh1btsX+jADyH6B7Dh+yOpeV476cr18UKwkNclSb85pSZ/abDVzDVvc8m/ZuXJziWdw==}
+
+  '@luminyra/weir@0.1.1':
+    resolution: {integrity: sha512-FVTpfQjl6D+RZixsXZPrUCa+pes9fyvX8vqylEReQegbW9EfrvZAMgP4UoJxRXzKqivj5MP0Ve+oLEQfpLOn9Q==}
 
   '@modelcontextprotocol/core@2.6.0':
     resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
@@ -2634,11 +2573,6 @@ packages:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
     engines: {node: '>=16'}
 
-  typescript@6.0.3:
-    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -3064,6 +2998,34 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@luminyra/atoll@0.1.1': {}
+
+  '@luminyra/beacon@0.1.1': {}
+
+  '@luminyra/bell@0.1.1': {}
+
+  '@luminyra/berth@0.2.0': {}
+
+  '@luminyra/coffer@0.1.1': {}
+
+  '@luminyra/crate@0.1.1': {}
+
+  '@luminyra/lark@0.1.1':
+    dependencies:
+      protobufjs: 8.8.1
+
+  '@luminyra/mast@0.1.1': {}
+
+  '@luminyra/murmur@0.1.1': {}
+
+  '@luminyra/pier@0.1.1': {}
+
+  '@luminyra/till@0.1.1': {}
+
+  '@luminyra/ward@0.2.0': {}
+
+  '@luminyra/weir@0.1.1': {}
 
   '@modelcontextprotocol/core@2.6.0':
     dependencies:
@@ -4571,8 +4533,6 @@ snapshots:
   tw-animate-css@1.5.0: {}
 
   type-fest@4.41.0: {}
-
-  typescript@6.0.3: {}
 
   typescript@7.0.2:
     optionalDependencies:

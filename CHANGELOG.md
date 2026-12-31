@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The clients of the services come from npm at pinned versions. Installing Deck and building its image need no GitHub token any more.
+
 ### Security
 
 - A plugin's OAuth sign-in returns to the installed plugins, where Deck finishes it as the signed-in user with Berth's new `CompleteAuthorization`. An older Berth, which finishes by itself, keeps working. A newer Berth needs this version of Deck.

@@ -1,4 +1,6 @@
 minimumReleaseAgeExclude:
+  # Luminyra's own clients: Deck follows them on the day of their release.
+  - '@luminyra/*'
   - lucide-react@1.93.0
 patchedDependencies:
   sonner@2.0.8: patches/sonner@2.0.8.patch

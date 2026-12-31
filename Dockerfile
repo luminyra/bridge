@@ -4,14 +4,8 @@ WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
-COPY .npmrc ./
 COPY console/package.json ./console/
-RUN --mount=type=secret,id=npm_token \
-    if [ -f /run/secrets/npm_token ]; then \
-      printf '//npm.pkg.github.com/:_authToken=%s\n' "$(cat /run/secrets/npm_token)" > /root/.npmrc; \
-    fi && \
-    pnpm install --no-frozen-lockfile; \
-    rm -f /root/.npmrc
+RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && node --input-type=module -e 'import {names} from "./src/places.ts"; console.log(JSON.stringify(names))' > /tmp/deck-service-names.json
 

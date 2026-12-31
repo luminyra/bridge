@@ -106,13 +106,11 @@ pnpm look           # deck over made-up data: no service has to run
 
 <p align="center"><img src="docs/images/work-queue-zh.webp" alt="The Deck workspace with service groups in the sidebar and pending work and alerts in the overview." width="760"></p>
 
-Deck imports the published TypeScript SDK packages from the GitHub Packages npm
-registry. The `@luminyra` scope is configured in `.npmrc`, and GitHub Actions
-provides its read token through `NODE_AUTH_TOKEN`. Local installs of private
-packages need a GitHub token in that environment. Deck does not download service
-repositories, read sibling checkouts, or maintain SDK generation and release
-logic. Publishing the current SDK package remains the responsibility of each
-service's release workflow.
+Deck imports the published TypeScript SDK packages from npm, at the versions
+that `package.json` and the lockfile pin. They are public, so an install needs
+no token. Deck does not download service repositories, read sibling checkouts,
+or maintain SDK generation and release logic. Publishing the current SDK package
+remains the responsibility of each service's release workflow.
 
 ### Platform SDK coverage
 

@@ -15,12 +15,8 @@ runs:
       with:
         node-version-file: .nvmrc
         cache: pnpm
-        registry-url: https://npm.pkg.github.com
-        scope: '@luminyra'
-    - run: pnpm install --no-frozen-lockfile --prefer-offline
+    - run: pnpm install --frozen-lockfile --prefer-offline
       shell: bash
-      env:
-        NODE_AUTH_TOKEN: ${{ github.token }}
     - if: inputs.playwright == 'true'
       id: playwright
       shell: bash
