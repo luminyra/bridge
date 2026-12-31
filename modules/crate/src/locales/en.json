@@ -418,6 +418,7 @@
     "title": "Put purposes back",
     "hint": "These purposes have files, so the app must have them. They come back closed: nothing new is taken until you set the rest and open them. Answer both questions for each; crate can no longer tell.",
     "save": "Put back, closed",
+    "pending": "Only uploads that are not completed",
     "choose": "Choose…"
   },
   "mistake": {

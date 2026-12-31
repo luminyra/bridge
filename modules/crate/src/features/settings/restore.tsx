@@ -3,7 +3,7 @@ import { type Option, SelectDropdown } from "@luminyra/console/select-dropdown";
 import { Button } from "@luminyra/console/ui/button";
 import { Field, FieldError, FieldLabel } from "@luminyra/console/ui/field";
 import { Archive, FolderSync, LayoutGrid, Server, Trash2 } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -33,9 +33,11 @@ export function RestoreButton({ app, held, label }: { app: string; held: Held[];
 // The limits of an app that is just added, for one whose own cannot be read.
 const usualLimits = { dailyUploads: "300", dailyBytes: String(1024 ** 3) };
 
-function RestoreDialog({ base, held, onClose }: { base: AppSettings; held: Held[]; onClose: () => void }) {
+function RestoreDialog({ base, held: now, onClose }: { base: AppSettings; held: Held[]; onClose: () => void }) {
   const { t } = useTranslation();
   const save = useSaveApp();
+  // The answers go by their place in the list, whose order follows the sizes.
+  const [held] = useState(now);
   const form = useForm<{ kept: Kept[] }>({ defaultValues: { kept: held.map((h) => ({ name: h.purpose, downloads: "", keepDeleted: "" })) } });
   return (
     <FormDialog
@@ -51,7 +53,7 @@ function RestoreDialog({ base, held, onClose }: { base: AppSettings; held: Held[
         <section key={h.purpose} aria-label={h.purpose} className="flex flex-col gap-4 rounded-xl border p-4">
           <div>
             <h3 className="font-medium [overflow-wrap:anywhere]">{h.purpose}</h3>
-            <p className="text-xs text-muted-foreground tabular-nums">{t("overview.holds", { files: count(h.files), bytes: bytes(h.bytes) })}</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{h.files ? t("overview.holds", { files: count(h.files), bytes: bytes(h.bytes) }) : t("restore.pending")}</p>
           </div>
           <Controller
             control={form.control}

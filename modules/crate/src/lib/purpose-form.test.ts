@@ -76,4 +76,7 @@ test("what cannot be taken back or deletes files is asked about", () => {
   assert.deepEqual(harms({ ...invoice, retentionSeconds: "60", keepDeleted: false }, invoice, 3), ["expires", "goes"]);
   assert.deepEqual(harms({ ...photo, retentionSeconds: "0" }, photo, 3), []);
   assert.deepEqual(harms(photo, undefined, 0), []);
+  // Before it is known whether there are files, as if there were.
+  assert.deepEqual(harms({ ...photo, downloads: "DOWNLOADS_BACKEND" }, photo, undefined), ["private"]);
+  assert.deepEqual(harms({ ...invoice, keepDeleted: false }, invoice, undefined), ["goes"]);
 });

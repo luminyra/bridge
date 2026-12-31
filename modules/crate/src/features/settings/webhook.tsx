@@ -144,15 +144,18 @@ function Form({ app, saved, there, off }: { app: string; saved: WebhookSettings;
           else requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
         }}
       >
-        <Secret name="url" label={t("webhook.url")} hint={t("webhook.urlHint")} saved={base} draft={draft} set={set} mistake={mistake("url")} error={internal ? t("webhook.internal") : undefined} />
-        <Field data-invalid={!!mistake("events")}>
-          <span className="text-sm font-medium">{t("webhook.events")}</span>
-          <CheckList value={draft.events} onChange={(events) => set({ events })} items={eventTypes.map((e) => ({ value: e, label: t(`webhook.event.${eventKey(e)}`), hint: t(`webhook.eventHint.${eventKey(e)}`) }))} />
-          {mistake("events") && <FieldError>{t("mistake.pick")}</FieldError>}
-          <FieldDescription>{t("webhook.eventsHint")}</FieldDescription>
-        </Field>
-        <Secret name="secret" label={t("webhook.secret")} hint={t("webhook.secretHint")} saved={base} draft={draft} set={set} mistake={mistake("secret")} makes />
-        {(there || draft.secrets.previous_secret !== undefined) && <Secret name="previous_secret" label={t("webhook.previous")} hint={t("webhook.previousHint")} saved={base} draft={draft} set={set} mistake={mistake("previous_secret")} optional />}
+        {/* What is typed while a save is under way would be lost with it. */}
+        <div inert={save.isPending} className="contents">
+          <Secret name="url" label={t("webhook.url")} hint={t("webhook.urlHint")} saved={base} draft={draft} set={set} mistake={mistake("url")} error={internal ? t("webhook.internal") : undefined} />
+          <Field data-invalid={!!mistake("events")}>
+            <span className="text-sm font-medium">{t("webhook.events")}</span>
+            <CheckList value={draft.events} onChange={(events) => set({ events })} items={eventTypes.map((e) => ({ value: e, label: t(`webhook.event.${eventKey(e)}`), hint: t(`webhook.eventHint.${eventKey(e)}`) }))} />
+            {mistake("events") && <FieldError>{t("mistake.pick")}</FieldError>}
+            <FieldDescription>{t("webhook.eventsHint")}</FieldDescription>
+          </Field>
+          <Secret name="secret" label={t("webhook.secret")} hint={t("webhook.secretHint")} saved={base} draft={draft} set={set} mistake={mistake("secret")} makes />
+          {(there || draft.secrets.previous_secret !== undefined) && <Secret name="previous_secret" label={t("webhook.previous")} hint={t("webhook.previousHint")} saved={base} draft={draft} set={set} mistake={mistake("previous_secret")} optional />}
+        </div>
         <ErrorAlert error={save.error} onDone={discard} />
         {(dirty || !there || saved.problem) && (
           <div className="flex flex-wrap items-center gap-2">

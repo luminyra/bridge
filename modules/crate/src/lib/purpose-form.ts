@@ -140,15 +140,16 @@ export function typeMistake(type: string, there: TypeDraft[]): "type" | "script"
 export type Harm = "private" | "expires" | "sooner" | "goes";
 
 // harms names what to ask about before a purpose that has files, or none yet,
-// is saved.
-export function harms(next: Purpose, was: Purpose | undefined, files: number): Harm[] {
+// is saved. While it is not known how many it has, files is undefined, and it
+// may have some.
+export function harms(next: Purpose, was: Purpose | undefined, files: number | undefined): Harm[] {
   if (!was) return [];
   const [after, before] = [Number(next.retentionSeconds ?? 0), Number(was.retentionSeconds ?? 0)];
   return [
-    files > 0 && was.downloads === "DOWNLOADS_APP" && next.downloads !== "DOWNLOADS_APP" && ("private" as const),
+    files !== 0 && was.downloads === "DOWNLOADS_APP" && next.downloads !== "DOWNLOADS_APP" && ("private" as const),
     after > 0 && !before && ("expires" as const),
     after > 0 && before > after && ("sooner" as const),
-    files > 0 && !!was.keepDeleted && !next.keepDeleted && ("goes" as const),
+    files !== 0 && !!was.keepDeleted && !next.keepDeleted && ("goes" as const),
   ].filter((x) => x !== false);
 }
 

@@ -50,6 +50,11 @@ export const latestFilesQuery = (app: string, uploader: string) =>
 export const fileAuditQuery = (app: string, key: string) =>
   queryOptions({ queryKey: qk.fileAudit(app, key), queryFn: () => api.get<{ events?: AuditEvent[]; nextPageToken?: string }>("audit", { app_id: app, resource_id: key, page_size: few }).then((r) => ({ events: r.events ?? [], more: !!r.nextPageToken })) });
 
+// pendingPurposesQuery is the purposes of the newest uploads of an app that are
+// not completed. crate keeps those purposes too, and an overview has none of them.
+export const pendingPurposesQuery = (app: string) =>
+  queryOptions({ queryKey: qk.pendingPurposes(app), queryFn: () => api.get<{ files?: FileInfo[] }>(appPath(app, "files"), { state: "FILE_STATE_PENDING", page_size: 100 }).then((r) => [...new Set((r.files ?? []).map((f) => f.purpose))]) });
+
 export const uploaderQuery = (app: string, id: string) => queryOptions({ queryKey: qk.uploader(app, id), queryFn: () => api.get<Uploader>(appPath(app, `users/${encodeURIComponent(id)}`)) });
 
 export const auditQuery = (filter: Record<string, string | undefined>) => pages<AuditEvent>(qk.audit(filter), "audit", "events", filter);

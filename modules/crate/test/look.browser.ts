@@ -224,6 +224,23 @@ describe("a file's content", { concurrency: 3 }, () => {
     await close();
   });
 
+  test("does not stay on the page of the next file", async () => {
+    const { page, close } = await open(at(others.leftover.key));
+    const record = page.locator("[data-slot=record]");
+    const headed = (name = "") => record.getByRole("heading", { name, level: 2 }).waitFor();
+    await headed(others.leftover.name);
+    await page.evaluate((to) => { location.hash = to; }, `#/${at(first.key)}`);
+    await headed(first.name);
+    await button(page, "Open and record").click();
+    await page.getByRole("img", { name: /Content of the file/ }).waitFor();
+    await page.goBack();
+    await headed(others.leftover.name);
+    await button(page, "Open and record").waitFor();
+    assert.equal(await page.getByRole("img", { name: /Content of the file/ }).count(), 0);
+    assert.equal(await button(page, "Open in a new tab").or(page.getByRole("link", { name: "Open in a new tab" })).count(), 0);
+    await close();
+  });
+
   test("and deleting are not offered to someone who may only read", async () => {
     const { page, close } = await open(at(first.key), {}, "viewer");
     await page.getByText("Only administrators can open or download files.").waitFor();
@@ -309,6 +326,36 @@ describe("a purpose", { concurrency: 3 }, () => {
     await asked(page).getByText(/deleted by themselves after 90 days, for good.*all of its files for this purpose are deleted with it/).waitFor();
     const sent = await sentBy(page, "PUT", /apps\/[^/]+$/, () => asked(page).getByRole("button", { name: "Save" }).click());
     assert.deepEqual([sent.purposes[0].retentionSeconds, sent.purposes[0].keepDeleted], [String(90 * 86_400), false]);
+    await close();
+  });
+
+  test("asks as well while it is not known whether there are files", async () => {
+    const { page, close } = await alone("audit");
+    await page.route("**/v1/admin/overview*", (route) => route.fulfill({ status: 503, json: {} }));
+    await page.goto(`${base}/#/${attachment}`);
+    await pick(page, "When the uploader is deleted", "Their files are deleted too");
+    await button(page, "Save").click();
+    await asked(page).getByText(/all of its files for this purpose are deleted with it/).waitFor();
+    await close();
+  });
+
+  test("takes nothing more while a save is under way, which would be lost with it", async () => {
+    const { page, close } = await alone(attachment);
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route(/\/apps\/[^/]+(\/webhook)?$/, async (route) => {
+      if (route.request().method() === "PUT") await held;
+      await route.continue();
+    });
+    const size = page.getByRole("textbox", { name: "Largest size of PDF document" });
+    await size.fill("7");
+    await sentBy(page, "PUT", /apps\/[^/]+$/, () => button(page, "Save").click());
+    await size.click({ force: true });
+    await page.keyboard.type("9");
+    assert.equal(await size.inputValue(), "7");
+    answer();
+    await page.getByText("Saved", { exact: true }).waitFor();
+    assert.equal(await size.inputValue(), "7");
     await close();
   });
 
@@ -516,6 +563,36 @@ describe("the settings of an app", { concurrency: 3 }, () => {
     assert.deepEqual(sent.purposes.map((p: any) => [p.name, p.downloads, p.closed]).sort(), [["delivery-note", "DOWNLOADS_BACKEND", true], ["shipment-photo", "DOWNLOADS_APP", true]]);
     await page.getByText(/can neither upload nor download until/).waitFor({ state: "detached" });
     await page.getByText("2 purposes").waitFor();
+    await close();
+  });
+
+  test("that are repaired keep each answer with its purpose while the sizes change", async () => {
+    const { page, close } = await alone(`settings?app=${harbor}`);
+    await button(page, "Save settings anew").click();
+    const one = page.getByRole("dialog").getByRole("region", { name: "shipment-photo" });
+    await one.getByRole("combobox", { name: "Who can download" }).click();
+    await page.getByRole("option", { name: "Everyone in the app" }).click();
+    await page.route("**/v1/admin/overview*", async (route) => {
+      const o = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...o, apps: o.apps.map((a: any) => ({ ...a, purposes: a.purposes.map((x: any) => ({ ...x, bytes: x.purpose === "delivery-note" ? String(9e12) : x.bytes })) })) } });
+    });
+    // Coming back to the window after a while reads the sizes again.
+    await page.clock.setFixedTime(Date.now() + 60_000);
+    await Promise.all([page.waitForResponse(/\/overview/), page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })))]);
+    await page.waitForTimeout(300);
+    assert.match(await one.getByRole("combobox", { name: "Who can download" }).innerText(), /Everyone in the app/);
+    await close();
+  });
+
+  test("that cannot be read name also the purposes of uploads that are not completed", async () => {
+    const { page, close } = await alone("audit");
+    await page.route(/\/files\?.*state=FILE_STATE_PENDING/, (route) => route.fulfill({ json: { files: [{ purpose: "customs-form" }, { purpose: "delivery-note" }, { purpose: "customs-form" }] } }));
+    await page.goto(`${base}/#/settings?app=${harbor}`);
+    await button(page, "Save settings anew").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("region", { name: "customs-form" }).getByText("Only uploads that are not completed").waitFor();
+    assert.equal(await dialog.getByRole("region").count(), 3);
+    assert.deepEqual(await audit(page), []);
     await close();
   });
 

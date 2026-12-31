@@ -12,6 +12,7 @@ export const qk = {
   webhook: (app: string) => ["webhook", app] as const,
   overview: (app: string) => ["overview", app] as const,
   files: (app: string, filter: Filter) => ["files", app, filter] as const,
+  pendingPurposes: (app: string) => ["pending-purposes", app] as const,
   latestFiles: (app: string, uploader: string) => ["latest-files", app, uploader] as const,
   file: (app: string, key: string) => ["file", app, key] as const,
   uploader: (app: string, id: string) => ["uploader", app, id] as const,

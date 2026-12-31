@@ -13,6 +13,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - murmur: A reason may be typed in several lines. Taking a post down from its report says that its comments go too. When a new key got no answer, Deck says that it may have been made.
 - lark: Settling a report shows who is silenced already and until when, and tells people of the same name apart by their ID.
 - lark: Apps that were just set up or deleted are known without reloading the page.
+- crate: A file's page no longer shows the content that was opened of the file before.
+- crate: Restoring purposes keeps each answer with its purpose, and lists those that have only unfinished uploads. A change that cannot be undone is confirmed also while the number of files is not known.
+- crate, lark: Settings cannot be typed in while they are being saved, which lost what was typed.
 
 ## [0.11.0] - 2026-12-31
 

@@ -163,12 +163,15 @@ function Form({ settings, name, preset, files, known }: { settings: AppSettings;
           e.preventDefault();
           setTried(true);
           if (Object.keys(wrong).length) return void requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[aria-invalid=true],[data-wrong]")?.focus());
-          const harm = harms(next, was, holds);
+          const harm = harms(next, was, known ? holds : undefined);
           if (harm.length) setAsked(harm);
           else save.mutate();
         }}
       >
-        <PurposeFields draft={draft} set={set} wrong={tried ? wrong : {}} was={was} holds={holds} known={known} />
+        {/* What is typed while a save is under way would be lost with it. */}
+        <div inert={save.isPending} className="contents">
+          <PurposeFields draft={draft} set={set} wrong={tried ? wrong : {}} was={was} holds={holds} known={known} />
+        </div>
         {(dirty || !was) && <SaveBar label={t(was ? "common.save" : "purposes.add")} pending={save.isPending} error={save.error} onDiscard={was && discard} onNewest={discard} />}
       </form>
       {asked && (

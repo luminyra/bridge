@@ -36,7 +36,8 @@ export function FileDetailPage() {
   const q = useQuery(fileQuery(app, key));
   return (
     <Detail query={q} title={key}>
-      {(d) => <FilePage detail={d} />}
+      {/* An opened file must not stay under the name of the next. */}
+      {(d) => <FilePage key={`${app}/${key}`} detail={d} />}
     </Detail>
   );
 }
