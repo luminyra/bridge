@@ -784,3 +784,23 @@ test("editing a provider keeps what the form does not ask for", async () => {
   assert.equal((await save("WeChat", "mpSecret")).wechat.mpScope, "snsapi_base");
   await close();
 });
+
+test("a signing secret whose answer is lost is not said to be safe to replace again", async () => {
+  const { page, close } = await open("/#/apps");
+  let rotated = false;
+  await page.route("**/webhooks", async (r) => {
+    const { webhooks } = await (await r.fetch()).json();
+    await r.fulfill({ json: { webhooks: webhooks.map((w: object) => (rotated ? { ...w, previousSecretExpireTime: new Date(Date.now() + 8e7).toISOString() } : w)) } });
+  });
+  await page.route("**/webhooks/*:rotateSecret", (r) => ((rotated = true), r.abort()));
+  await page.goto(`${base}/#/${app}/webhooks`);
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  await page.locator("table [aria-haspopup=menu]").first().click();
+  await page.getByRole("menuitem", { name: "New secret" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByText("For a day, events are signed with both").waitFor();
+  await dialog.getByRole("button", { name: "New secret" }).click();
+  await dialog.getByText("The new secret may be in use already").waitFor();
+  await dialog.getByText("Another change stops it at once.").waitFor();
+  await close();
+});

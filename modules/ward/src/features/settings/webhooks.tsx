@@ -3,6 +3,7 @@ import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { DataTable } from "@luminyra/console/data-table/data-table";
 import { FormDialog } from "@luminyra/console/form-dialog";
 import { FormField } from "@luminyra/console/form-field";
+import { time } from "@luminyra/console/lib/format";
 import { columns } from "@luminyra/console/lib/table";
 import { useResetOn } from "@luminyra/console/lib/use-reset-on";
 import { PageHeader } from "@luminyra/console/page-header";
@@ -25,6 +26,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { api, appPath, enc, type Webhook } from "@/lib/api";
+import { toldOnce } from "@/lib/failure";
 import { joinList, splitList } from "@/lib/lines";
 import { qk } from "@/lib/query-keys";
 import { required, url } from "@/lib/schemas";
@@ -42,6 +44,9 @@ export function Webhooks() {
   const [editing, setEditing] = useState<Webhook | "new" | null>(null);
   const [rotating, setRotating] = useState<Webhook | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
+  // As the list has it now: a rotation whose answer was lost shows there.
+  const previousEnds = list.data?.find((w) => w.webhookId === rotating?.webhookId)?.previousSecretExpireTime;
+  const stillSigns = previousEnds && Date.parse(previousEnds) > Date.now() ? previousEnds : undefined;
   const path = (w: Webhook, verb = "") => appPath(app, `/webhooks/${enc(w.webhookId)}${verb}`);
   const toggle = useMutation({ mutationFn: ({ w, enabled }: { w: Webhook; enabled: boolean }) => api.patch(path(w), { enabled }) });
   const col = columns<Webhook>();
@@ -100,7 +105,7 @@ export function Webhooks() {
         )}
       </Card>
       <Edit app={app} webhook={editing} onClose={() => setEditing(null)} onSecret={setSecret} />
-      <ConfirmDialog open={rotating !== null} onOpenChange={(open) => !open && setRotating(null)} description={t("webhooks.rotateConfirm")} confirmLabel={t("webhooks.rotate")} onConfirm={async () => setSecret((await api.post<{ secret: string }>(path(rotating!, ":rotateSecret"))).secret)} />
+      <ConfirmDialog open={rotating !== null} onOpenChange={(open) => !open && setRotating(null)} description={stillSigns ? t("webhooks.rotateAgain", { time: time(stillSigns) }) : t("webhooks.rotateConfirm")} confirmLabel={t("webhooks.rotate")} onConfirm={async () => setSecret((await toldOnce(api.post<{ secret: string }>(path(rotating!, ":rotateSecret")), t("webhooks.unsure"))).secret)} />
       <SecretDialog value={secret} title={t("webhooks.secret")} description={t("webhooks.secretHint")} onClose={() => setSecret(null)} />
     </>
   );
@@ -121,7 +126,7 @@ function Edit({ app, webhook, onClose, onSecret }: { app: string; webhook: Webho
       done={adding ? null : undefined}
       onSubmit={async (v) => {
         const body = { url: v.url, description: v.description, enabled: v.enabled };
-        if (webhook === "new") onSecret((await api.post<{ secret: string }>(appPath(app, "/webhooks"), { ...body, eventTypes: splitList(v.events) })).secret);
+        if (webhook === "new") onSecret((await toldOnce(api.post<{ secret: string }>(appPath(app, "/webhooks"), { ...body, eventTypes: splitList(v.events) }), t("webhooks.createUnsure"))).secret);
         else await api.patch(appPath(app, `/webhooks/${enc(webhook!.webhookId)}`), { ...body, eventTypes: { patterns: splitList(v.events) } });
       }}
     >

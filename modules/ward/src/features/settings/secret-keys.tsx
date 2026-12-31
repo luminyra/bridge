@@ -21,6 +21,7 @@ import { Named } from "@/components/icons";
 import { UserName } from "@/components/user-name";
 import { useSession } from "@/context/session";
 import { api, type AppEvent, appPath, enc, type SecretKey } from "@/lib/api";
+import { toldOnce } from "@/lib/failure";
 import { appEventsQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
 
@@ -89,7 +90,7 @@ function Create({ app, onCreated }: { app: string; onCreated: (secret: string) =
       submitLabel={t("common.create")}
       destructive={own && may === "full"}
       done={null}
-      onSubmit={(v) => api.post<{ secret: string }>(appPath(app, "/secretKeys"), { readOnly: v.may === "read" }).then((r) => onCreated(r.secret))}
+      onSubmit={(v) => toldOnce(api.post<{ secret: string }>(appPath(app, "/secretKeys"), { readOnly: v.may === "read" }), t("keys.unsure")).then((r) => onCreated(r.secret))}
     >
       <FormField control={form.control} name="may" label={t("keys.may")} description={t(may === "read" ? "keys.readOnlyHint" : own ? "keys.consoleHint" : "keys.fullHint")}>
         {(field) => <Segmented label={t("keys.may")} value={field.value} onChange={field.onChange} items={[{ value: "read", icon: <Eye />, label: t("keys.readOnly") }, { value: "full", icon: <ShieldCheck />, label: t("keys.full") }]} />}

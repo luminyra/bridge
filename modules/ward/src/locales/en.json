@@ -458,6 +458,9 @@
     "note": "Note",
     "rotate": "New secret",
     "rotateConfirm": "A new secret is made. For a day, events are signed with both, so there is time to switch.",
+    "rotateAgain": "The secret from before the last change still signs until {{time}}. Another change stops it at once. First make sure that the receiver has the current one.",
+    "unsure": "No answer came. The new secret may be in use already, and cannot be shown again. Before you make another, mind the note above.",
+    "createUnsure": "No answer came, and the webhook may have been added. Close this and check the list: if it is there, make a new secret for it.",
     "secret": "Signing secret",
     "secretHint": "The receiver checks with it that an event is from ward.",
     "deleteConfirm": "Nothing more is sent to {{url}}, and events still waiting are dropped.",
@@ -507,7 +510,8 @@
     "revoke": "Revoke",
     "revokeConfirm": "Whatever uses the key ending in {{hint}} stops working at once. This cannot be undone.",
     "created": "Key created",
-    "createdHint": "Keep it in the backend's configuration, never in a web page or an app."
+    "createdHint": "Keep it in the backend's configuration, never in a web page or an app.",
+    "unsure": "No answer came, and the key may have been made. Close this and check the list: if there is one more, revoke it and create another."
   },
   "settings": {
     "pictureTemplate": "Picture URL template",
