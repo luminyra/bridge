@@ -17,6 +17,7 @@ import { z } from "zod";
 
 import { useMaySetUp } from "@/context/session";
 import { api, appPath, type AppKey, type AppSettings, enc } from "@/lib/api";
+import { toldOnce } from "@/lib/idempotency";
 import { customer as text } from "@/lib/schemas";
 
 // Keys are those of an app's backends. A new one is shown once.
@@ -66,7 +67,7 @@ export function Keys({ app: a }: { app: AppSettings }) {
             title={t("appKeys.create")}
             submitLabel={t("appKeys.create")}
             done={null}
-            onSubmit={async (v) => setMade({ name: v.name, secret: (await api.post<{ secret: string }>(appPath(a.id, "/keys"), v)).secret })}
+            onSubmit={async (v) => setMade({ name: v.name, secret: (await toldOnce(api.post<{ secret: string }>(appPath(a.id, "/keys"), v), t("appKeys.unsure"))).secret })}
           >
             <FormField control={form.control} name="name" label={t("appKeys.name")} description={t("appKeys.nameHint")}>
               {(field) => <Input {...field} autoComplete="off" spellCheck={false} placeholder="shop-api" />}

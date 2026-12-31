@@ -24,6 +24,18 @@ export class Once {
   }
 }
 
+// toldOnce sends a change whose answer tells a secret this once, and which
+// makes another when it is sent again. When what became of it is unknown, the
+// error is unsure, which says what to look at first.
+export async function toldOnce<T>(send: Promise<T>, unsure: string): Promise<T> {
+  try {
+    return await send;
+  } catch (e) {
+    if (answered(e) || (e as { status?: unknown } | null)?.status === 401) throw e;
+    throw new Error(unsure, { cause: e });
+  }
+}
+
 // answered says whether an error is till's refusal, which changed nothing,
 // rather than a failure on the way or inside, which may have.
 export function answered(error: unknown): boolean {

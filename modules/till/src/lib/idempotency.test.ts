@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { answered, Once } from "./idempotency.ts";
+import { answered, Once, toldOnce } from "./idempotency.ts";
 
 function counter() {
   let n = 0;
@@ -24,6 +24,12 @@ test("an answered attempt gives the next one its own key", async () => {
   assert.equal(await once.run(async (key) => key), "k1");
   await assert.rejects(once.run(failing(Object.assign(new Error(), { status: 422 }))));
   assert.equal(await once.run(async (key) => key), "k3");
+});
+
+test("a secret whose answer was lost is not said to be safe to ask for again", async () => {
+  assert.equal(await toldOnce(Promise.resolve("s"), "look first"), "s");
+  for (const e of [new TypeError("Failed to fetch"), Object.assign(new Error("down"), { status: 502 })]) await assert.rejects(toldOnce(Promise.reject(e), "look first"), { message: "look first", cause: e });
+  for (const status of [401, 409]) await assert.rejects(toldOnce(Promise.reject(Object.assign(new Error("refused"), { status })), "look first"), { message: "refused", status });
 });
 
 test("answered is a refusal only", () => {

@@ -990,6 +990,9 @@
     "rotateConfirm": "This makes a new secret, which is shown once. Update the app's backend before the current one stops, or it will refuse events.",
     "overlap": "Keep signing with the current secret",
     "oldSecret": "The secret before this one signs until",
+    "rotateAgain": "The secret from before the last change still signs until {{time}}. Another change stops it at once. First make sure that the app's backend has the current one.",
+    "secretUnsure": "No answer came, and the new secret may be in use already. Close this and check the secret on the page before you replace it.",
+    "secretChanged": "The app's settings have changed since this was opened, perhaps because the change just now went through. Nothing was replaced this time. Close this and check the secret on the page.",
     "secretMade": "Signing secret created",
     "secretMadeHint": "Store it in the app's backend now. It cannot be shown again.",
     "wardKey": "ward key",
@@ -1009,6 +1012,7 @@
     "invoice": "Invoices"
   },
   "appKeys": {
+    "unsure": "No answer came, and the key may have been made. Close this and check the list: if there is one more, revoke it and create another.",
     "title": "Keys for backends",
     "hint": "The app's backend calls till with these.",
     "name": "Name",

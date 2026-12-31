@@ -389,6 +389,36 @@ describe("a change whose end is not what was asked", { concurrency: 3 }, () => {
     await close();
   });
 
+  test("a signing secret is not replaced twice when the first answer is lost", async () => {
+    const { page, close } = await open(`settings?app=${shop}`);
+    const asked: string[] = [];
+    await page.route("**/v1/apps/*/webhook-secret*", (r) => {
+      asked.push(new URL(r.request().url()).search);
+      return asked.length === 1 ? r.abort() : r.fulfill({ status: 409, json: { code: "TILL_SETTINGS_CHANGED", message: "changed" } });
+    });
+    await page.getByRole("button", { name: "Replace secret" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByText("Another change stops it at once.").waitFor();
+    await dialog.getByRole("button", { name: "Replace secret" }).click();
+    await dialog.getByText("the new secret may be in use already").waitFor();
+    await dialog.getByRole("button", { name: "Replace secret" }).click();
+    await dialog.getByText("Nothing was replaced this time.").waitFor();
+    assert.deepEqual(asked, ["?revision=7", "?revision=7"]);
+    await close();
+  });
+
+  test("a key whose answer is lost is looked for in the list, which is read again", async () => {
+    const { page, close } = await open(`settings?app=${shop}`);
+    await page.route("**/v1/apps/*/keys", (r) => r.abort());
+    await page.getByRole("button", { name: "New key" }).click();
+    const dialog = page.getByRole("dialog").last();
+    await dialog.getByLabel("Name").fill("worker-2");
+    const again = page.waitForRequest((r) => r.method() === "GET" && r.url().endsWith(`/v1/apps/${shop}`));
+    await dialog.getByRole("button", { name: "New key" }).click();
+    await dialog.getByText("the key may have been made").waitFor();
+    await again;
+    await close();
+  });
 });
 
 test("the payments behind the overview's flow are of its days in UTC", async () => {
