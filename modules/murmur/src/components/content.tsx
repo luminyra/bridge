@@ -11,19 +11,26 @@ import { useTranslation } from "react-i18next";
 import { Unsaid } from "@/components/excerpt";
 import type { Opened } from "@/hooks/use-opened";
 import { useWords } from "@/hooks/use-words";
-import type { PostContent, Withheld } from "@/lib/api";
+import type { Case, Post } from "@/lib/api";
 
-const files: Record<string, typeof File> = { image: Image, video: Film, audio: Music, text: FileText, application: FileText };
+const files = { image: Image, video: Film, audio: Music, text: FileText, application: FileText } satisfies Record<string, typeof File>;
+
+// iconOf goes by a media type as its author wrote it, which may be named like
+// something that every object has.
+const iconOf = (contentType: string) => {
+  const family = contentType.split("/")[0];
+  return Object.hasOwn(files, family) ? files[family as keyof typeof files] : File;
+};
 
 // Content is what a post says, or a comment, which has a text alone. A file is
 // known by its key and type: murmur never has the file itself.
-export function Content({ content: c, withheld }: { content: PostContent; withheld: Withheld }) {
+export function Content({ of: { content: c, withheld, textCut: cut } }: { of: Post | Case }) {
   const { t } = useTranslation();
   const words = useWords();
   const attributes = Object.entries(c.attributes);
   return (
     <>
-      {withheld !== "WITHHELD_UNSPECIFIED" ? <p className="text-sm"><Unsaid why={withheld} /></p> : c.text ? <p className="max-w-3xl text-[0.9375rem] leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap">{c.text}</p> : <p className="text-sm text-muted-foreground">{t("posts.noText")}</p>}
+      {withheld !== "WITHHELD_UNSPECIFIED" ? <p className="text-sm"><Unsaid why={withheld} /></p> : c.text ? <p className="max-w-3xl text-[0.9375rem] leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap">{c.text}{cut && "…"}</p> : <p className="text-sm text-muted-foreground">{t("posts.noText")}</p>}
       {(c.tags.length > 0 || c.place) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           {c.tags.length > 0 && <span className="flex flex-wrap gap-1.5">{c.tags.map((x) => <Badge key={x} variant="secondary">#{x}</Badge>)}</span>}
@@ -47,7 +54,7 @@ export function Content({ content: c, withheld }: { content: PostContent; withhe
         <div className="flex flex-col gap-2">
           <ul aria-label={t("posts.files")} className="grid gap-2 sm:grid-cols-2">
             {c.attachments.map((a, i) => {
-              const Icon = files[a.contentType.split("/")[0]] ?? File;
+              const Icon = iconOf(a.contentType);
               return (
                 <li key={i} className="flex min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm">
                   <EntityIcon kind="template" mark={<Icon />} />
@@ -68,6 +75,19 @@ export function Content({ content: c, withheld }: { content: PostContent; withhe
           <Facts items={attributes.map(([k, v]) => [<span key={k} className="[overflow-wrap:anywhere]">{k}</span>, v])} />
         </div>
       )}
+    </>
+  );
+}
+
+// Unread says that only the start of a text is here, as a list had it, and why
+// the rest could not be read.
+export function Unread({ of: { data, shut, error } }: { of: Opened<{ textCut: boolean }> }) {
+  const { t } = useTranslation();
+  if (shut) return null;
+  return (
+    <>
+      {data?.textCut && <p role="status" className="text-sm text-muted-foreground">{t("posts.cut")}</p>}
+      <ErrorAlert error={error} />
     </>
   );
 }

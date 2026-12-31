@@ -262,6 +262,7 @@
     "dismissExample": "Such as: harsh, but within the rules",
     "postGoes": "The post disappears for everyone. This cannot be undone.",
     "commentGoes": "The comment disappears for everyone. This cannot be undone.",
+    "anyCommentsGo": "Its comments go with it.",
     "commentsGo_one": "Its {{count}} comment goes with it.",
     "commentsGo_other": "Its {{count}} comments go with it.",
     "repliesStay": "Replies to it stay.",
@@ -287,6 +288,7 @@
     "description": "The posts of this app, the newest first.",
     "none": "No posts yet.",
     "noText": "No text.",
+    "cut": "This is only the beginning. The whole text has to be read before anything can be done.",
     "onlyFiles_one": "{{count}} file, no text",
     "onlyFiles_other": "{{count}} files, no text",
     "fileCount_one": "{{count}} file",
@@ -673,7 +675,8 @@
     "revokeOf": "Revoke {{name}}",
     "revokeTitle": "Revoke {{name}}?",
     "revokeConfirm": "Whatever uses this key can no longer call murmur within about a second. This cannot be undone.",
-    "revoked": "The key was revoked"
+    "revoked": "The key was revoked",
+    "maybeMade": "murmur did not answer, so the key may have been made. Look for it in the list, and revoke it before you try again: its secret is lost."
   },
   "addApp": {
     "title": "Set up app",

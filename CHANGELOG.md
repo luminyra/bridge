@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- murmur: The page of a post or a report opens whatever types its files have.
+- murmur: When the whole text of a post, a comment or a report cannot be read, its page says so and waits with taking it down or dismissing it.
+- murmur: A reason may be typed in several lines. Taking a post down from its report says that its comments go too. When a new key got no answer, Deck says that it may have been made.
+
 ## [0.11.0] - 2026-12-31
 
 Released as `v0.11.0`.

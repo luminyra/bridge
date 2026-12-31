@@ -241,6 +241,47 @@ describe("the lists", { concurrency: 3 }, () => {
   });
 });
 
+describe("the page of one thing", { concurrency: 3 }, () => {
+  test("shows whatever type its author gave a file, and can still be taken down", async () => {
+    const { page, problems, close } = await open(app);
+    await page.route(`**/posts/${id("pst", "advert")}`, async (route) => {
+      const post = await (await route.fetch()).json();
+      const types = ["constructor/x", "__proto__/x", "valueOf/x"];
+      await route.fulfill({ json: { ...post, content: { ...post.content, attachments: types.map((contentType) => ({ key: "a/b", contentType })) } } });
+    });
+    await page.goto(`${base}/#/${app}/posts/${id("pst", "advert")}`);
+    for (const type of ["constructor/x", "__proto__/x", "valueOf/x"]) await page.getByText(type).waitFor();
+    assert.ok(await page.getByRole("button", { name: "Take down" }).first().isEnabled());
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  test("does not take the start of a text for the whole, and lets nobody judge by it", async () => {
+    const { page, close } = await open("audit");
+    const start = "【内部渠道】";
+    await page.route(/\/cases\?/, async (route) => {
+      const list = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...list, cases: list.cases.map((c: any) => (c.id === id("cas", "advert") ? { ...c, content: { ...c.content, text: start }, textCut: true } : c)) } });
+    });
+    const whole = `**/cases/${id("cas", "advert")}`;
+    await page.route(whole, (route) => route.fulfill({ status: 503, json: {} }));
+    await page.goto(`${base}/#/${app}/reports`);
+    await page.getByRole("row", { name: /内部渠道/ }).getByRole("link").first().click();
+    const copy = page.getByRole("region", { name: "As it was when reported" });
+    await copy.getByText("This is only the beginning.").waitFor();
+    await copy.getByText(`${start}…`).waitFor();
+    for (const name of ["Dismiss", "Take down"]) assert.ok(await page.getByRole("button", { name, exact: true }).isDisabled(), name);
+    await copy.getByRole("alert").waitFor();
+    assert.deepEqual(await audit(page), []);
+    await page.unroute(whole);
+    await copy.getByRole("button", { name: "Try again" }).click();
+    await copy.getByText("三天后涨价").waitFor();
+    assert.equal(await copy.getByText("This is only the beginning.").count(), 0);
+    for (const name of ["Dismiss", "Take down"]) assert.ok(await page.getByRole("button", { name, exact: true }).isEnabled(), name);
+    await close();
+  });
+});
+
 describe("what an administrator does", () => {
   test("a refusal stays in the dialog, and nothing is lost of what was typed", async () => {
     const { page, close } = await open(`${app}/reports/${id("cas", "advert")}`, {}, "flaky");
@@ -261,6 +302,7 @@ describe("what an administrator does", () => {
     await page.keyboard.press("Enter");
     const dialog = page.locator("[role=dialog][data-nested]");
     await dialog.getByText("The post disappears for everyone. This cannot be undone.").waitFor();
+    await dialog.getByText("Its comments go with it.").waitFor();
     await dialog.getByText("All 11 reports are closed.").waitFor();
     assert.deepEqual(await audit(page), []);
     await dialog.getByRole("button", { name: "Take down" }).press("Enter");
@@ -561,6 +603,23 @@ describe("keys and secrets", { concurrency: 3 }, () => {
     await dialog.getByRole("button", { name: "Revoke" }).click();
     await keys.getByText("shop-api").waitFor({ state: "detached" });
     assert.deepEqual(problems, []);
+    await close();
+  });
+
+  test("a new key whose answer was lost is said to be there, and is in the list", async () => {
+    const { page, close } = await open(`${app}/settings`, {}, "lost");
+    await page.route("**/keys", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      await route.fetch();
+      await route.abort();
+    });
+    const keys = part(page, "Keys for backends");
+    await keys.getByRole("button", { name: "New key" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("shop-api");
+    await dialog.getByRole("button", { name: "Create" }).click();
+    await dialog.getByText("the key may have been made").waitFor();
+    await page.getByRole("cell", { name: /shop-api/, includeHidden: true }).first().waitFor();
     await close();
   });
 

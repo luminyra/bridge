@@ -9,7 +9,7 @@ import { Section } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
 import { When } from "@luminyra/console/when";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -18,8 +18,9 @@ import { z } from "zod";
 
 import { Operator } from "@/components/operator";
 import { useSession } from "@/context/session";
-import { api, type AppKey, pathOf } from "@/lib/api";
+import { api, ApiError, type AppKey, pathOf } from "@/lib/api";
 import { appKeysQuery } from "@/lib/queries";
+import { qk } from "@/lib/query-keys";
 import { keyName } from "@/lib/schemas";
 
 // How many keys an app may have.
@@ -75,6 +76,7 @@ export function Keys({ app }: { app: string }) {
 
 function NewKey({ app, onClose, onMade }: { app: string; onClose: () => void; onMade: (made: Made) => void }) {
   const { t } = useTranslation();
+  const queries = useQueryClient();
   const form = useForm({ resolver: zodResolver(z.object({ name: keyName })), defaultValues: { name: "" } });
   return (
     <FormDialog
@@ -85,8 +87,16 @@ function NewKey({ app, onClose, onMade }: { app: string; onClose: () => void; on
       submitLabel={t("common.create")}
       done={null}
       onSubmit={async ({ name }) => {
-        const { secret } = await api.post<{ secret: string }>(pathOf(app, ["keys"]), { name });
-        onMade({ name, secret });
+        try {
+          const { secret } = await api.post<{ secret: string }>(pathOf(app, ["keys"]), { name });
+          onMade({ name, secret });
+        } catch (e) {
+          if (e instanceof ApiError && e.status < 500) throw e;
+          // Without an answer the key may be there all the same, and a second try
+          // would make another.
+          void queries.invalidateQueries({ queryKey: qk.appKeys(app) });
+          throw new Error(t("appKeys.maybeMade"), { cause: e });
+        }
       }}
     >
       <FormField control={form.control} name="name" label={t("appKeys.name")} description={t("appKeys.nameHint")}>

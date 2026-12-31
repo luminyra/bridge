@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { TakeDown } from "@/components/act";
 import { Gone, OpenCase } from "@/components/around";
-import { OpenFirst } from "@/components/content";
+import { OpenFirst, Unread } from "@/components/content";
 import { detailColumns, Unopened } from "@/components/detail";
 import { Excerpt } from "@/components/excerpt";
 import { History } from "@/components/history";
@@ -57,6 +57,7 @@ function Page({ app, id }: { app: string; id: string }) {
         <div>
           <Section title={t("posts.content")} action={<Link to="/apps/$app/posts/$post" params={{ app, post: c.postId }} className={moreLink}>{t("comments.toPost")}</Link>}>
             {opened.shut ? <OpenFirst of={opened} label={t("opening.open")}>{t("opening.comment")}</OpenFirst> : <p className="max-w-3xl text-[0.9375rem] leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap"><Excerpt of={c} /></p>}
+            <Unread of={opened} />
           </Section>
         </div>
         <div>

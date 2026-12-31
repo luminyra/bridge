@@ -12,7 +12,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Settle } from "@/components/act";
-import { Content, OpenFirst } from "@/components/content";
+import { Content, OpenFirst, Unread } from "@/components/content";
 import { detailColumns, Unopened } from "@/components/detail";
 import { Unsaid } from "@/components/excerpt";
 import { History } from "@/components/history";
@@ -74,7 +74,8 @@ function Page({ app, id }: { app: string; id: string }) {
       <div className={detailColumns}>
         <div>
           <Section title={t("cases.copy")} description={t(comment ? "cases.copyOfComment" : "cases.copyOfPost")} action={comment ? <Link to="/apps/$app/comments/$comment" params={{ app, comment: c.commentId }} className={moreLink}>{t("cases.toComment")}</Link> : <Link to="/apps/$app/posts/$post" params={{ app, post: c.postId }} className={moreLink}>{t("cases.toPost")}</Link>}>
-            {opened.shut ? <OpenFirst of={opened} label={t("opening.open")}>{t("opening.case")}</OpenFirst> : <Content content={c.content} withheld={c.withheld} />}
+            {opened.shut ? <OpenFirst of={opened} label={t("opening.open")}>{t("opening.case")}</OpenFirst> : <Content of={c} />}
+            <Unread of={opened} />
             <p className="text-xs text-muted-foreground">{t("cases.written")} <When value={c.subjectCreateTime} /></p>
           </Section>
           <Reports app={app} of={c} opened={opened} />

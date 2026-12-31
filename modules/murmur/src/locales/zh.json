@@ -262,6 +262,7 @@
     "dismissExample": "例如：语气重了些，但没有违规",
     "postGoes": "所有人都不再看得到这条帖子，不能恢复。",
     "commentGoes": "所有人都不再看得到这条评论，不能恢复。",
+    "anyCommentsGo": "它的评论会一起消失。",
     "commentsGo_other": "它的 {{count}} 条评论会一起消失。",
     "repliesStay": "别人对它的回复会保留。",
     "alreadyGone": "内容已经不在了，这里只记下举报属实。",
@@ -287,6 +288,7 @@
     "description": "这个应用里的帖子，最新的在前。",
     "none": "还没有帖子。",
     "noText": "没有文字。",
+    "cut": "这里只有开头一段，读到全文后才能处理。",
     "onlyFiles_other": "{{count}} 个附件，没有文字",
     "fileCount_other": "{{count}} 个附件",
     "byBackend": "由应用代发",
@@ -673,7 +675,8 @@
     "revokeOf": "吊销 {{name}}",
     "revokeTitle": "吊销 {{name}}？",
     "revokeConfirm": "使用这个密钥的程序约 1 秒后将无法调用动态服务，不能恢复。",
-    "revoked": "密钥已吊销"
+    "revoked": "密钥已吊销",
+    "maybeMade": "动态服务没有回应，密钥可能已经创建。请先查看列表：如果已经在里面，请吊销后再重试，它的原文已无法得到。"
   },
   "addApp": {
     "title": "开通应用",

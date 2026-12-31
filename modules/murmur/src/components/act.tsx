@@ -59,14 +59,15 @@ function ActDialog({ trigger, title, effects, confirm, done, destructive, option
   );
 }
 
-// useEffects says what taking a post or a comment down does.
+// useEffects says what taking a post or a comment down does. comments is how
+// many a post has, where that is known.
 function useEffects() {
   const { t } = useTranslation();
-  return ({ comment, live, comments = 0, reports }: { comment: boolean; live: boolean; comments?: number; reports: number }): Effect[] => [
+  return ({ comment, live, comments, reports }: { comment: boolean; live: boolean; comments?: number; reports: number }): Effect[] => [
     ...(live
       ? [
           { icon: Trash2, bad: true, text: t(comment ? "act.commentGoes" : "act.postGoes") },
-          ...(comment ? [{ icon: MessagesSquare, text: t("act.repliesStay") }] : comments > 0 ? [{ icon: MessagesSquare, bad: true, text: t("act.commentsGo", { count: comments }) }] : []),
+          ...(comment ? [{ icon: MessagesSquare, text: t("act.repliesStay") }] : comments !== 0 ? [{ icon: MessagesSquare, bad: true, text: comments === undefined ? t("act.anyCommentsGo") : t("act.commentsGo", { count: comments }) }] : []),
         ]
       : [{ icon: EyeOff, text: t("act.alreadyGone") }]),
     ...(reports > 0 ? [{ icon: Flag, text: t("act.reportsClose", { count: reports }) }] : []),
@@ -74,7 +75,7 @@ function useEffects() {
   ];
 }
 
-// TakeDown takes a post or a comment down.
+// TakeDown takes a post or a comment down. Its page waits for the whole text.
 export function TakeDown({ app, of: x, size }: { app: string; of: Post | Comment; size?: "sm" }) {
   const { t } = useTranslation();
   const { takeDown } = useChanges(app);
@@ -86,7 +87,7 @@ export function TakeDown({ app, of: x, size }: { app: string; of: Post | Comment
         size ? (
           <Button variant="ghost" size="icon-sm" aria-label={t("act.takeDownComment")} title={t("act.takeDownComment")} className="text-muted-foreground hover:text-destructive"><Trash2 /></Button>
         ) : (
-          <Button variant="destructive"><Trash2 data-icon="inline-start" />{t("act.takeDown")}</Button>
+          <Button variant="destructive" disabled={x.textCut}><Trash2 data-icon="inline-start" />{t("act.takeDown")}</Button>
         )
       }
       title={t(comment ? "act.takeDownComment" : "act.takeDownPost")}
@@ -100,7 +101,7 @@ export function TakeDown({ app, of: x, size }: { app: string; of: Post | Comment
   );
 }
 
-// Settle ends an open case, either way.
+// Settle ends an open case, either way, once its whole text is there to judge.
 export function Settle({ app, of: c }: { app: string; of: Case }) {
   const { t } = useTranslation();
   const { settle } = useChanges(app);
@@ -111,7 +112,7 @@ export function Settle({ app, of: c }: { app: string; of: Case }) {
   return (
     <>
       <ActDialog
-        trigger={<Button variant="outline">{t("act.dismiss")}</Button>}
+        trigger={<Button variant="outline" disabled={c.textCut}>{t("act.dismiss")}</Button>}
         title={t("act.dismissTitle")}
         effects={[
           { icon: Flag, text: t("act.reportsClose", { count: reports }) },
@@ -126,7 +127,7 @@ export function Settle({ app, of: c }: { app: string; of: Case }) {
         onSubmit={(reason) => settle(c, "RESOLUTION_DISMISSED", reason)}
       />
       <ActDialog
-        trigger={<Button variant="destructive"><Trash2 data-icon="inline-start" />{t(live ? "act.takeDown" : "act.uphold")}</Button>}
+        trigger={<Button variant="destructive" disabled={c.textCut}><Trash2 data-icon="inline-start" />{t(live ? "act.takeDown" : "act.uphold")}</Button>}
         title={t(!live ? "act.upholdTitle" : comment ? "act.takeDownComment" : "act.takeDownPost")}
         effects={effects({ comment, live, reports })}
         confirm={t(live ? "act.takeDown" : "act.uphold")}

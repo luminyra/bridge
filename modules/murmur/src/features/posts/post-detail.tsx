@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { TakeDown } from "@/components/act";
 import { Gone, OpenCase } from "@/components/around";
-import { Content, OpenFirst } from "@/components/content";
+import { Content, OpenFirst, Unread } from "@/components/content";
 import { detailColumns, Unopened } from "@/components/detail";
 import { History } from "@/components/history";
 import { Audience, StatePill, subjectIcon } from "@/components/marks";
@@ -58,7 +58,10 @@ function Page({ app, id }: { app: string; id: string }) {
       <ReportedOnly />
       <div className={detailColumns}>
         <div>
-          <Section title={t("posts.content")}>{opened.shut ? <OpenFirst of={opened} label={t("opening.open")}>{t(p.content.visibility === "VISIBILITY_AUTHOR" ? "opening.own" : "opening.post", { names: p.content.audiences.join(", ") })}</OpenFirst> : <Content content={p.content} withheld={p.withheld} />}</Section>
+          <Section title={t("posts.content")}>
+            {opened.shut ? <OpenFirst of={opened} label={t("opening.open")}>{t(p.content.visibility === "VISIBILITY_AUTHOR" ? "opening.own" : "opening.post", { names: p.content.audiences.join(", ") })}</OpenFirst> : <Content of={p} />}
+            <Unread of={opened} />
+          </Section>
           {live && <PostComments app={app} post={p} />}
         </div>
         <div>
