@@ -94,7 +94,7 @@ function ControlPlaneStatus({ info }: { info: ReturnType<typeof useFleetInfo> })
       <div>
         <p className="font-medium">{unavailable ? reason : t("主控在线", "Control plane ready")}</p>
         <p className="text-muted-foreground">{unavailable
-          ? t("智能体工作台仍可读取有限状态，所有写入操作已暂停。", "Fleet can still show limited read-only state. All write operations are paused.")
+          ? t("仍可读取有限状态，并在详情页停止智能体或取消任务，其他写入操作已暂停。", "Fleet can still show limited state, and an agent's page can stop it or cancel its task. Other changes are paused.")
           : t("当前实例持有调度协调权。", "This instance holds scheduler coordination.")}</p>
       </div>
     </div>

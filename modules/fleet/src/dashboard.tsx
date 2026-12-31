@@ -85,7 +85,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
     setModal(dialog);
   }
   function act(agent: Agent, action: Action, text?: string, done?: () => void) {
-    if (writesDisabled) return;
+    if (writesDisabled && action !== "stop" && action !== "abort") return;
     if (action === "stop" || action === "restart" || action === "delete") return open({ action, agent });
     change.mutate(async () => {
       await fleet.request(agentPath(agent.id) + "/" + action, "POST", text ? { text } : undefined);
@@ -93,7 +93,7 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
     });
   }
   function save(dialog: Dialog, body?: Config) {
-    if (writesDisabled) return;
+    if (writesDisabled && dialog.action !== "stop") return;
     change.mutate(async () => {
       const create = dialog.action === "create";
       const path = create ? "agents" : agentPath(dialog.agent.id);
@@ -163,20 +163,21 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
         </p>
       )}
       {controlPlaneLost && <p role="status" className="rounded-md border border-warning bg-warning/10 px-3 py-2 text-sm text-warning-foreground">
-        {t("控制面不可用，智能体工作台仍可读取状态，但所有写入操作已暂停。", "The control plane is unavailable. Fleet remains readable, but all write operations are paused.")}
+        {t("控制面不可用。仍可读取状态、停止智能体和取消任务，其他写入操作已暂停。", "The control plane is unavailable. You can still read the state, stop agents and cancel tasks. Other changes are paused.")}
       </p>}
       {requested ? (
         <>
           {missing && <p role="status">{t("未找到此智能体，请返回目录重新选择。", "Agent not found. Return to the directory to choose another agent.")}</p>}
           {current.isLoading && <p role="status">{t("正在读取详情…", "Loading details…")}</p>}
-          {current.data && !current.error && (
+          {current.data && !missing && (
             <Detail
               key={current.data.id}
               fleet={fleet}
               agent={current.data}
               tab={tab}
               tabHref={(v) => "#" + address(directory, requested, v)}
-              pending={change.isPending || writesDisabled}
+              pending={change.isPending}
+              paused={writesDisabled}
               act={act}
               edit={() => open({ action: "edit", agent: current.data! })}
             />
@@ -271,11 +272,11 @@ export function Dashboard({ fleet }: { fleet: Fleet }) {
           )}
         </section>
       )}
-      {modal && info.data && (
+      {modal && (info.data || modal.action === "stop") && (
         <Editor
           modal={modal}
           berth={!!fleet.berth}
-          info={info.data}
+          info={info.data ?? { root: "", models: [] }}
           waiting={change.isPending}
           error={change.error?.message}
           close={() => open()}

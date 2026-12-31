@@ -4,7 +4,7 @@ import { Button } from "@luminyra/console/ui/button";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { CircleStop, Pencil, Play, RotateCw, Send, Square, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { type Action, type Agent, type Entry, type Fleet } from "./api";
+import { stoppable, type Action, type Agent, type Entry, type Fleet } from "./api";
 import { Plugins } from "./plugins";
 import { Resources } from "./resources";
 import { State } from "./state";
@@ -79,23 +79,56 @@ function Events({ events }: { events: Entry[] }) {
   );
 }
 
+const reasons: Record<string, readonly [string, string]> = {
+  coordinator_restarted: ["智能体工作台重启", "Fleet restarted"],
+  exited: ["进程意外退出", "The process exited"],
+  no_worker: ["没有可用节点或容量", "No eligible worker or capacity"],
+  unavailable: ["目录不可用", "Catalog unavailable"],
+  failed: ["启动失败", "The start failed"],
+};
+
+function Recovery({ of: { state, reason, attempts, nextAt } }: { of: NonNullable<Agent["recovery"]> }) {
+  const t = useText();
+  const why = reasons[reason];
+  return (
+    <p role="status" className="mt-3 text-sm text-muted-foreground">
+      {t("原因", "Reason")} · {why ? t(why[0], why[1]) : reason}
+      {attempts > 0 && ` · ${t("连续失败次数", "Failures in a row")} ${attempts}`}
+      {nextAt && ` · ${t("下次启动", "Next start")} ${new Date(nextAt).toLocaleString(document.documentElement.lang, { hour12: false })}`}
+      <br />
+      {state === "waiting"
+        ? t("智能体工作台会自动启动它。要取消，请点停止。", "Fleet starts it again by itself. To cancel that, stop it.")
+        : t("多次启动失败，不再自动启动。请排查后手动启动，或点停止放弃。", "It kept failing, so Fleet no longer starts it. Look into it and start it yourself, or stop it to give up.")}
+    </p>
+  );
+}
+
 type Props = {
   fleet: Fleet;
   agent: Agent;
   pending: boolean;
+  // paused rules out every change but to stop the agent or its task.
+  paused: boolean;
   tab: string;
   tabHref: (value: string) => string;
   edit: () => void;
   act: (a: Agent, action: Action, text?: string, done?: () => void) => void;
 };
 
-export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Props) {
+export function Detail({ fleet, agent: a, pending, paused, edit, act, tab, tabHref }: Props) {
   const t = useText();
   const [text, setText] = useState("");
   const [all, setAll] = useState(false);
   const offline = a.status === "stopped" || a.status === "failed";
   const busy = a.status === "busy";
   const active = a.status === "running" || busy;
+  const locked = pending || paused;
+  const stop = (
+    <Button size="sm" variant="destructive" disabled={pending || a.status === "stopping" || (!a.pid && !stoppable(a))} onClick={() => act(a, "stop")}>
+      <Square />
+      {t("停止", "Stop")}
+    </Button>
+  );
   const events = a.events ?? [];
   const services = useServices();
   const visible = (name: string) => services.some((s) => s.name === name && (s.standing === "open" || s.standing === "apart"));
@@ -113,33 +146,32 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
           <div className="flex flex-wrap gap-2">
             {offline ? (
               <>
-                <Button size="sm" disabled={pending} onClick={() => act(a, "start")}>
+                {stoppable(a) && stop}
+                <Button size="sm" disabled={locked} onClick={() => act(a, "start")}>
                   <Play />
                   {t("启动", "Start")}
                 </Button>
-                <Button size="sm" disabled={pending} variant="outline" onClick={edit}>
+                <Button size="sm" disabled={locked} variant="outline" onClick={edit}>
                   <Pencil />
                   {t("编辑", "Edit")}
                 </Button>
-                <Button size="sm" disabled={pending} variant="destructive" onClick={() => act(a, "delete")}>
+                <Button size="sm" disabled={locked} variant="destructive" onClick={() => act(a, "delete")}>
                   <Trash2 />
                   {t("删除", "Delete")}
                 </Button>
               </>
             ) : (
               <>
-                <Button size="sm" variant="outline" disabled={pending || !active} onClick={() => act(a, "restart")}>
+                <Button size="sm" variant="outline" disabled={locked || !active} onClick={() => act(a, "restart")}>
                   <RotateCw />
                   {t("重启", "Restart")}
                 </Button>
-                <Button size="sm" variant="destructive" disabled={pending || a.status === "stopping" || !a.pid} onClick={() => act(a, "stop")}>
-                  <Square />
-                  {t("停止", "Stop")}
-                </Button>
+                {stop}
               </>
             )}
           </div>
         </div>
+        {a.recovery && <Recovery of={a.recovery} />}
       </div>
       <nav aria-label={t("智能体详情页面", "Agent detail pages")} className="flex flex-wrap gap-x-4 gap-y-1 border-b">
         {[
@@ -264,7 +296,7 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
               className="mt-4 flex flex-wrap items-end justify-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (text.trim() && !busy && !pending) act(a, "prompt", text.trim(), () => setText(""));
+                if (text.trim() && !busy && !locked) act(a, "prompt", text.trim(), () => setText(""));
               }}
             >
               <Textarea
@@ -276,7 +308,7 @@ export function Detail({ fleet, agent: a, pending, edit, act, tab, tabHref }: Pr
                 disabled={pending}
               />
               {!busy && (
-                <Button type="submit" disabled={!text.trim() || pending}>
+                <Button type="submit" disabled={!text.trim() || locked}>
                   <Send />
                   {t("发送任务", "Send task")}
                 </Button>

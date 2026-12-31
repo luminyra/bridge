@@ -1,7 +1,7 @@
 import { Button } from "@luminyra/console/ui/button";
 import { Checkbox } from "@luminyra/console/ui/checkbox";
 import { useEffect, useRef, useState } from "react";
-import { agentPath, type Agent, type Fleet } from "./api";
+import { agentPath, stoppable, type Agent, type Fleet } from "./api";
 import { runBatch } from "./batch";
 import { useText } from "./text";
 
@@ -16,7 +16,7 @@ export function BatchControls({ fleet, rows, scope, stopOnly, onPreview }: { fle
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), [fleet]);
   const start = rows.filter(a => !a.pid && (a.status === "stopped" || a.status === "failed"));
-  const stop = rows.filter(a => a.pid && (a.status === "running" || a.status === "busy"));
+  const stop = rows.filter(stoppable);
 
   async function submit({ action, candidates }: Plan) {
     if (controller.current || !selected.length) return;

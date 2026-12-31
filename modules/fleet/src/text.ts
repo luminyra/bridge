@@ -17,5 +17,7 @@ const states = {
 
 type Text = ReturnType<typeof useText>;
 export const stateName = (t: Text, status: Agent["status"]) => t(states[status][0], states[status][1]);
+export const recoveryName = (t: Text, state: NonNullable<Agent["recovery"]>["state"]) =>
+  state === "waiting" ? t("等待自动恢复", "Waiting to restart") : t("已暂停自动恢复", "Automatic restart paused");
 export const destination = (t: Text, node?: string) =>
   !node || node === "local" ? t("本机", "Local") : node === "auto" ? t("自动调度", "Automatic") : node;

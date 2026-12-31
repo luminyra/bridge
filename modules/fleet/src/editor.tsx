@@ -178,7 +178,9 @@ export function Editor({
               {t(`确定${labels[modal.action]}「${a!.name}」吗？`, `${labels[modal.action]} “${a!.name}”? `)}
               {modal.action === "delete"
                 ? t("将删除配置，保留磁盘上的会话引擎会话记录。", "The configuration will be deleted. Keel session records will stay on disk.")
-                : a?.template
+                : modal.action === "stop" && !a?.pid
+                  ? t("将不再自动启动。", "It will not be started again by itself.")
+                  : a?.template
                   ? t("将中断当前任务并释放沙箱，沙箱内文件可能丢失。", "This interrupts the task and releases the sandbox. Files in it may be lost.")
                   : t("当前任务可能会被中断。", "This may interrupt the current task.")}
               {modal.action === "delete" && a?.berthMachineId && t("删除不会撤销该机器在插件服务的授权。", " Deleting this agent leaves its Berth grants intact.")}

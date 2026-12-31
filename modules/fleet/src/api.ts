@@ -33,7 +33,13 @@ export type Agent = Config &
     startedAt?: string;
     samples?: Sample[];
     events?: Entry[];
+    // desired is what an operator last asked for. An agent that is down although
+    // it should run is started again by Fleet; recovery says when.
+    desired?: "running" | "stopped";
+    recovery?: { state: "waiting" | "suspended"; reason: string; attempts: number; nextAt?: string };
   };
+// stoppable also takes an agent that is down but would be started again.
+export const stoppable = (a: Agent) => a.pid ? a.status === "running" || a.status === "busy" : a.desired === "running";
 export type WorkerNode = {
   id: string;
   online: boolean;
@@ -85,7 +91,7 @@ const errors: Record<string, string> = {
   "batch storage unavailable": "批次存储暂时不可用，请刷新检查结果。",
   "batch not found": "此批次已不在最近记录中。",
   "invalid JSON or request too large": "请求格式有误，或内容超过 64 KiB。",
-  "control plane unavailable": "智能体工作台控制面暂不可用，写入操作已暂停。",
+  "control plane unavailable": "智能体工作台控制面暂不可用，只能停止智能体和取消任务。",
 };
 
 type FleetConnection = Pick<Connection, "server" | "bearer" | "expired"> & {
