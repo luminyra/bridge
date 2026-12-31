@@ -24,6 +24,8 @@ import { providerSuggestions, type Suggestion, unlisted } from "@/lib/presets";
 import { presetModelsQuery, providersQuery, routesQuery } from "@/lib/queries";
 import { required, whole } from "@/lib/schemas";
 
+import { targets, targetsOf } from "./targets";
+
 export const kinds = ["chat", "embedding", "rerank", "transcription", "speech", "image"];
 export const strategies = ["priority", "weighted", "fastest", "quota", "least_loaded"] as const;
 export const stickinesses = ["auto", "session", "off"] as const;
@@ -36,8 +38,6 @@ export const isSearchMode = (s?: string): s is (typeof searchModes)[number] => (
 export const isStrategy = (s: string): s is (typeof strategies)[number] => (strategies as readonly string[]).includes(s);
 export const isStickiness = (s: string): s is (typeof stickinesses)[number] => (stickinesses as readonly string[]).includes(s);
 
-const target = z.object({ type: z.enum(["model", "route"]), provider: z.string(), model: z.string().trim(), route: z.string(), priority: whole(), weight: whole() });
-
 const schema = z.object({
   name: required,
   description: z.string().trim(),
@@ -48,7 +48,7 @@ const schema = z.object({
   queue_wait_ms: whole(10000),
   web_search: z.string(),
   safety_policy: z.string(),
-  targets: z.array(target),
+  targets,
 });
 
 type Values = z.input<typeof schema>;
@@ -80,7 +80,7 @@ export function RouteEditor({ route, trigger }: { route?: Route; trigger: ReactE
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const form = useForm({ resolver: zodResolver(schema), defaultValues: values(route) });
-  const targets = useFieldArray({ control: form.control, name: "targets" });
+  const rows = useFieldArray({ control: form.control, name: "targets" });
   const name = useWatch({ control: form.control, name: "name" });
   const providers = useQuery({ ...providersQuery, enabled: open });
   const routes = useQuery({ ...routesQuery, enabled: open });
@@ -108,9 +108,7 @@ export function RouteEditor({ route, trigger }: { route?: Route; trigger: ReactE
           queue_wait_ms: v.queue_wait_ms ?? 0,
           web_search: v.web_search,
           safety_policy: v.safety_policy || null,
-          targets: v.targets
-            .filter((x) => (x.type === "route" ? x.route : x.provider && x.model))
-            .map((x) => ({ ...(x.type === "route" ? { route: x.route } : { provider: x.provider, model: x.model }), priority: x.priority || undefined, weight: x.weight || undefined })),
+          targets: targetsOf(v.targets),
         };
         const saved = route ? await api.patch<Route>(`/weir/v1/admin/routes/${enc(route.name)}`, body) : await api.post<Route>("/weir/v1/admin/routes", body);
         if (saved.name !== route?.name) await navigate({ to: "/routes/$name", params: { name: saved.name } });
@@ -133,18 +131,18 @@ export function RouteEditor({ route, trigger }: { route?: Route; trigger: ReactE
           <span>{t("routes.priority")}</span>
           <span>{t("routes.weight")}</span>
         </div>
-        {targets.fields.map((f, i) => (
+        {rows.fields.map((f, i) => (
           <TargetRow
             key={f.id}
             control={form.control}
             index={i}
             providers={(providers.data ?? []).map((p) => ({ name: p.name, preset: p.preset, models: p.models }))}
             routes={(routes.data ?? []).map((r) => r.name).filter((n) => n !== name)}
-            onRemove={() => targets.remove(i)}
+            onRemove={() => rows.remove(i)}
           />
         ))}
         <div>
-          <Button type="button" size="sm" variant="outline" onClick={() => targets.append(blankTarget)}>
+          <Button type="button" size="sm" variant="outline" onClick={() => rows.append(blankTarget)}>
             <Plus />
             {t("routes.addTarget")}
           </Button>
@@ -210,15 +208,15 @@ function TargetRow({ control, index, providers, routes, onRemove }: { control: C
       </FormField>
       {type === "route" ? (
         <FormField control={control} name={`targets.${index}.route`} className="col-span-2 max-sm:col-span-1">
-          {(field) => <ComboboxDropdown id={field.id} aria-label={t("common.route")} placeholder={t("common.route")} value={field.value} onChange={field.onChange} items={routes.map((n) => ({ value: n, icon: <RouteIcon />, label: n }))} />}
+          {(field) => <ComboboxDropdown id={field.id} aria-invalid={field["aria-invalid"]} aria-label={t("common.route")} placeholder={t("common.route")} value={field.value} onChange={field.onChange} items={routes.map((n) => ({ value: n, icon: <RouteIcon />, label: n }))} />}
         </FormField>
       ) : (
         <>
           <FormField control={control} name={`targets.${index}.provider`}>
-            {(field) => <ComboboxDropdown id={field.id} aria-label={t("common.provider")} placeholder={t("common.provider")} value={field.value} onChange={field.onChange} items={providers.map((p) => ({ value: p.name, icon: <ProviderMark provider={p.name} size="xs" />, label: p.name }))} />}
+            {(field) => <ComboboxDropdown id={field.id} aria-invalid={field["aria-invalid"]} aria-label={t("common.provider")} placeholder={t("common.provider")} value={field.value} onChange={field.onChange} items={providers.map((p) => ({ value: p.name, icon: <ProviderMark provider={p.name} size="xs" />, label: p.name }))} />}
           </FormField>
           <FormField control={control} name={`targets.${index}.model`}>
-            {(field) => <ModelInput id={field.id} value={field.value} onChange={field.onChange} items={offered} />}
+            {(field) => <ModelInput id={field.id} invalid={field["aria-invalid"]} value={field.value} onChange={field.onChange} items={offered} />}
           </FormField>
         </>
       )}
@@ -238,11 +236,11 @@ function TargetRow({ control, index, providers, routes, onRemove }: { control: C
 
 // ModelInput names an upstream model, suggesting the known ones with
 // their price and context; any other name is kept as typed.
-function ModelInput({ id, value, onChange, items }: { id: string; value: string; onChange: (v: string) => void; items: Suggestion[] }) {
+function ModelInput({ id, invalid, value, onChange, items }: { id: string; invalid: boolean; value: string; onChange: (v: string) => void; items: Suggestion[] }) {
   const { t } = useTranslation();
   return (
     <Autocomplete items={items} value={value} onValueChange={onChange} itemToStringValue={(s: Suggestion) => s.value}>
-      <AutocompleteInput id={id} aria-label={t("common.model")} placeholder={t("routes.upstreamModel")} />
+      <AutocompleteInput id={id} aria-invalid={invalid} aria-label={t("common.model")} placeholder={t("routes.upstreamModel")} />
       <AutocompleteContent>
         <AutocompleteEmpty>{t("routes.noKnownModel")}</AutocompleteEmpty>
         <AutocompleteList>

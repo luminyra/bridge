@@ -18,7 +18,7 @@ import { Boxes, CalendarClock, Download, Folder, FolderKanban, Gauge, KeyRound, 
 import { useState } from "react";
 import { type Control, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { z } from "zod";
+import type { z } from "zod";
 
 import { TitleCell } from "@/components/cells";
 import { api, type Budget, enc } from "@/lib/api";
@@ -27,9 +27,9 @@ import { csv, download } from "@/lib/csv";
 import { percent, toDay } from "@/lib/format";
 import { appsQuery, budgetsQuery, keysQuery, membersQuery, projectsQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
-import { decimal, required } from "@/lib/schemas";
 
 import { isWindow, LimitMeter, spentOf, useWindowName, windows } from "./limits";
+import { custom, limitsOf, schema, type Values } from "./schema";
 
 const kinds = ["member", "key", "application", "project"] as const;
 
@@ -133,28 +133,6 @@ export function Budgets() {
   );
 }
 
-const custom = "custom";
-
-const schema = z
-  .object({
-    // fresh is a new budget, which names its subject.
-    fresh: z.boolean(),
-    // who is a new budget's subject, kind:id, picked from one list.
-    who: z.string(),
-    limits: z.array(z.object({ window: z.string(), duration: z.string().trim(), max: decimal })),
-  })
-  .superRefine((v, ctx) => {
-    const who = required.safeParse(v.who);
-    if (v.fresh && !who.success) ctx.addIssue({ code: "custom", path: ["who"], message: who.error.issues[0].message });
-    v.limits.forEach((l, i) => {
-      if (l.window !== custom) return;
-      const d = required.safeParse(l.duration);
-      if (!d.success) ctx.addIssue({ code: "custom", path: ["limits", i, "duration"], message: d.error.issues[0].message });
-    });
-  });
-
-type Values = z.input<typeof schema>;
-
 function budgetValues(b?: Budget): Values {
   if (!b) return { fresh: true, who: "", limits: [{ window: "month", duration: "", max: "" }] };
   return {
@@ -202,7 +180,7 @@ function BudgetEditor({ form, budget, onClose }: { form: ReturnType<typeof useFo
       title={budget && budget !== "new" ? t("budgets.of", { name: nameOf(budget) }) : t("budgets.set")}
       onSubmit={(v) => {
         const subject = budget && budget !== "new" ? budget.subject : v.who;
-        return api.put(`/weir/v1/admin/budgets/${enc(subject)}`, { limits: v.limits.filter((l) => l.max !== "").map((l) => ({ window: l.window === custom ? l.duration : l.window, max: l.max })) });
+        return api.put(`/weir/v1/admin/budgets/${enc(subject)}`, { limits: limitsOf(v) });
       }}
     >
       {isNew && (
