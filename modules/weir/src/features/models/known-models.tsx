@@ -23,8 +23,9 @@ import { z } from "zod";
 import { BrandMark, Labelled, PresetMark, ProviderMark } from "@/components/brand";
 import { api, type Model, type PresetModel, type Provider, type Route } from "@/lib/api";
 import { brandOfModel, brandOfPreset } from "@/lib/brands";
+import { ownModel } from "@/lib/own-model";
 import { perMillion, rate, tokens } from "@/lib/presets";
-import { presetModelsQuery, providersQuery } from "@/lib/queries";
+import { modelsQuery, presetModelsQuery, providersQuery } from "@/lib/queries";
 import { required } from "@/lib/schemas";
 
 // A price from the preset is the usual case and stays plain text; any
@@ -45,6 +46,7 @@ export function KnownModels({ onOverride }: { onOverride: (m: Model) => void }) 
   const { t } = useTranslation();
   const known = useQuery(presetModelsQuery);
   const providers = useQuery(providersQuery);
+  const own = useQuery(modelsQuery);
   const [query, setQuery] = useState("");
   const [preset, setPreset] = useState("");
   const [using, setUsing] = useState<PresetModel[] | null>(null);
@@ -148,7 +150,8 @@ export function KnownModels({ onOverride }: { onOverride: (m: Model) => void }) 
             size="icon-xs"
             variant="ghost"
             aria-label={t("models.setOwnPrice")}
-            onClick={() => onOverride({ name: m.model, price: (m.charged ?? m.price) as Record<string, unknown> | undefined, context_window: m.info.context, max_output_tokens: m.info.output })}
+            disabled={!own.data}
+            onClick={() => onOverride({ name: m.model, price: (m.charged ?? m.price) as Record<string, unknown> | undefined, context_window: m.info.context, max_output_tokens: m.info.output, ...ownModel(own.data ?? [], m.model, m.preset) })}
           >
             <Pencil />
           </Button>
@@ -160,7 +163,7 @@ export function KnownModels({ onOverride }: { onOverride: (m: Model) => void }) 
     <>
       <Card className="py-0">
         <DataTable
-          error={known.error ?? providers.error}
+          error={known.error ?? providers.error ?? own.error}
           key={`${preset}/${q}`}
           columns={cols}
           rowId={(m) => `${m.preset}/${m.model}`}

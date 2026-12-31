@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { PresetModel } from "./api.ts";
-import { brief, detailOf, matching, perMillion, picked, providerSuggestions, rate, suggestions, tokens, unlisted } from "./presets.ts";
+import { brief, detailOf, exactRate, matching, perMillion, picked, providerSuggestions, rate, suggestions, tokens, unlisted } from "./presets.ts";
 
 test("perMillion", () => {
   assert.equal(perMillion(undefined), "—");
@@ -11,7 +11,18 @@ test("perMillion", () => {
   assert.equal(perMillion(12.5), "$12.5");
   assert.equal(perMillion(0.15), "$0.15");
   assert.equal(perMillion(0.0028), "$0.0028");
+  assert.equal(perMillion(18.75), "$18.75");
+  assert.equal(perMillion(0.125), "$0.125");
+  assert.equal(perMillion(100), "$100");
+  assert.equal(perMillion(0.1379310344), "$0.1379");
+  assert.equal(perMillion(0.00000025), "$0.00000025");
   assert.equal(perMillion(13, "¥"), "¥13");
+});
+
+test("exactRate", () => {
+  assert.equal(exactRate({ rates: { input_tokens: "18.750001" } }, "input_tokens"), "$18.750001");
+  assert.equal(exactRate({ rates: { input_tokens: "" } }, "input_tokens"), "—");
+  assert.equal(exactRate(undefined, "input_tokens"), "—");
 });
 
 test("rate and brief", () => {

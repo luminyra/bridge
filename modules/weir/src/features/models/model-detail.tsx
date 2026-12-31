@@ -22,11 +22,13 @@ interface CatalogModel {
   max_output_tokens?: number;
 }
 import { count, dayAfter, days, millis, money, utcDay } from "@/lib/format";
-import { perMillion, rate, tokens } from "@/lib/presets";
+import { exactRate, tokens } from "@/lib/presets";
 import { modelsQuery, presetModelsQuery, routesQuery, usageQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
+import { ownModel } from "@/lib/own-model";
 import { fromOf } from "@/lib/range";
 import { ModelMark } from "@/components/brand";
+import { useCostNote } from "@/components/cost-note";
 
 import { ModelEditor, modelSchema, modelValues } from "./model-editor";
 
@@ -40,6 +42,7 @@ const meters = ["input_tokens", "output_tokens", "cache_read_tokens", "cache_wri
 export function ModelDetail() {
   const { t } = useTranslation();
   const { name } = page.useParams();
+  const costNote = useCostNote();
   const own = useQuery(modelsQuery);
   const known = useQuery(presetModelsQuery);
   const routes = useQuery(routesQuery);
@@ -51,10 +54,9 @@ export function ModelDetail() {
   // The price, context and output limit weir uses for the model, whatever
   // it comes from: your own, a preset's or the synced catalogs'.
   const used = useQuery({ queryKey: qk.catalogModel(name), queryFn: () => api.get<CatalogModel>(`/weir/v1/admin/catalog/models/${enc(name)}`), retry: false });
-  const mine = own.data?.find((m) => m.name === name);
+  const mine = own.data && ownModel(own.data, name);
   const builtIn = (known.data ?? []).filter((m) => m.model === name);
   const first = builtIn[0];
-  const charged = (meter: string) => rate(used.data?.price, meter);
   const using = (routes.data ?? []).filter((r) => r.targets.some((x) => x.model === name));
   const rows = (usage.data?.rows ?? []).filter((r) => r.group === name);
   const perDay = new Map(rows.map((r) => [r.split ?? "", r]));
@@ -76,14 +78,14 @@ export function ModelDetail() {
         mark={<ModelMark model={name} size="lg" />}
         description={used.isPending ? undefined : [used.data?.info?.name && used.data.info.name !== name ? used.data.info.name : "", mine ? t("models.ownPrice") : first ? t("models.fromPresets", { presets: builtIn.map((m) => m.preset).join(", ") }) : priced ? t("models.fromCatalog") : t("models.noPrice")].filter(Boolean).join(" · ")}
         actions={
-          <Button variant={priced ? "outline" : "default"} onClick={edit}>
+          <Button variant={priced ? "outline" : "default"} disabled={!own.data} onClick={edit}>
             <Pencil />
             {mine ? t("common.edit") : t("models.setPrice")}
           </Button>
         }
         label={t("models.price")}
         facts={[
-          ...meters.map((m): [string, string] => [t(`models.meters.${m}`), perMillion(charged(m))]),
+          ...meters.map((m): [string, string] => [t(`models.meters.${m}`), exactRate(used.data?.price, m)]),
           [t("models.context"), context ? tokens(context) : ""],
           [t("models.maxOutput"), used.data?.max_output_tokens ? tokens(used.data.max_output_tokens) : ""],
         ]}
@@ -96,7 +98,7 @@ export function ModelDetail() {
       />
       <Figures columns={3} className="mb-5">
         <Figure icon={Activity} loading={usage.isPending} label={t("common.requests")} value={count(requests)} sub={t("range.last", { count: span })} />
-        <Figure icon={CircleDollarSign} loading={usage.isPending} label={t("common.cost")} value={money(cost)} />
+        <Figure icon={CircleDollarSign} loading={usage.isPending} label={t("common.cost")} value={money(cost)} sub={costNote(rows)} />
         <Figure icon={Timer} loading={usage.isPending} label={t("overview.medianDuration")} value={p50 ? millis(p50) : "—"} />
       </Figures>
       <div className="grid gap-5 lg:grid-cols-12">

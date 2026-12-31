@@ -8,12 +8,19 @@ export function rate(p: Price | undefined, meter: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-// perMillion writes a rate in dollars per million briefly: $3, $0.15, $0.0028.
+// exactRate writes one meter's rate of a price as it is charged.
+export function exactRate(p: Price | undefined, meter: string): string {
+  const v = p?.rates?.[meter];
+  return v === undefined || v === "" ? "—" : `$${v}`;
+}
+
+// perMillion writes a rate in dollars per million, to four decimals or, under
+// a dollar, at least four digits: $3, $18.75, $0.0028.
 export function perMillion(n: number | undefined, symbol = "$"): string {
   if (n === undefined) return "—";
   if (n === 0) return symbol + "0";
-  const digits = n >= 10 ? 1 : n >= 0.1 ? 2 : 4;
-  return symbol + Number(n.toFixed(digits)).toString();
+  const digits = n >= 1 ? 4 : Math.min(12, 3 - Math.floor(Math.log10(n)));
+  return symbol + n.toFixed(digits).replace(/\.?0+$/, "");
 }
 
 // brief describes a model in a line: input and output per million and

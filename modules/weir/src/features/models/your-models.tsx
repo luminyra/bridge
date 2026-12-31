@@ -14,8 +14,9 @@ import { useTranslation } from "react-i18next";
 
 import { Labelled, ModelMark } from "@/components/brand";
 import { api, enc, type Model } from "@/lib/api";
-import { perMillion, tokens } from "@/lib/presets";
-import { modelsQuery } from "@/lib/queries";
+import { ownModel } from "@/lib/own-model";
+import { exactRate, tokens } from "@/lib/presets";
+import { modelsQuery, providersQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
 
 import { rateOf } from "./model-editor";
@@ -47,11 +48,12 @@ function PriceGap({ of: u }: { of: Unpriced }) {
 export function YourModels({ onEdit }: { onEdit: (m: Model) => void }) {
   const { t } = useTranslation();
   const models = useQuery(modelsQuery);
+  const providers = useQuery(providersQuery);
   const unpriced = useQuery({ queryKey: qk.modelsUnpriced(), queryFn: () => api.get<{ targets: Unpriced[] }>("/weir/v1/admin/models/unpriced").then((r) => r.targets ?? []) });
 
   const col = columns<Model>();
   const rate = (meter: string, title: string, className?: string) =>
-    col.accessor((m) => Number(rateOf(m, meter) ?? -1), { id: meter, header: ({ column }) => <DataTableColumnHeader column={column} title={title} />, meta: { align: "right", className }, cell: ({ row }) => { const r = rateOf(row.original, meter); return perMillion(r === undefined || r === "" ? undefined : Number(r)); } });
+    col.accessor((m) => Number(rateOf(m, meter) ?? -1), { id: meter, header: ({ column }) => <DataTableColumnHeader column={column} title={title} />, meta: { align: "right", className }, cell: ({ row }) => exactRate(row.original.price, meter) });
   const cols = col.columns([
     col.accessor("name", { header: ({ column }) => <DataTableColumnHeader column={column} title={t("common.model")} />, cell: ({ getValue }) => <Link to="/models/$name" params={{ name: getValue() }} className="group/brand inline-flex items-center gap-3 font-medium text-link hover:underline"><ModelMark model={getValue()} size="sm" tile className="group-hover/brand:scale-110" />{getValue()}</Link> }),
     rate("input_tokens", t("models.inputPerM")),
@@ -89,7 +91,8 @@ export function YourModels({ onEdit }: { onEdit: (m: Model) => void }) {
       id: "actions",
       meta: { align: "right" },
       cell: ({ row: { original: u } }) => (
-        <Button size="sm" onClick={() => onEdit({ name: u.model })}>
+        // What is saved replaces the settings the model has: they must be known.
+        <Button size="sm" disabled={!models.data || !providers.data} onClick={() => onEdit(ownModel(models.data ?? [], u.model, providers.data?.find((p) => p.name === u.provider)?.preset) ?? { name: u.model })}>
           {t("models.setPrice")}
         </Button>
       ),
@@ -98,7 +101,7 @@ export function YourModels({ onEdit }: { onEdit: (m: Model) => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ErrorAlert error={models.error ?? unpriced.error} />
+      <ErrorAlert error={models.error ?? unpriced.error ?? providers.error} />
       {(unpriced.data?.length ?? 0) > 0 && (
         <Section flush title={t("models.unpricedTitle")} description={t("models.unpricedHint")}>
             <DataTable columns={unpricedCols} rowId={(u) => `${u.route}/${u.provider}/${u.model}`} data={unpriced.data} />
