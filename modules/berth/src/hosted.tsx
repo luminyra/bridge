@@ -120,7 +120,7 @@ export function Hosted() {
             </p>
             <div className={row}>
               <Button variant="outline" disabled={action.busy || status.mode === "off"}
-                onClick={() => action.ask(t("只回收闲置运行单元，继续？", "Reap idle cells only?"), t("回收", "Reap"), reap, t("回收完成", "Cleanup complete"))}>
+                onClick={() => action.ask(t("只回收闲置运行单元，继续？", "Reap idle cells only?"), t("回收", "Reap"), reap)}>
                 <Trash2 />{t("回收闲置运行单元", "Reap idle cells")}
               </Button>
               {action.feedback}

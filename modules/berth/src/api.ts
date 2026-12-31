@@ -71,11 +71,24 @@ export type Approval = {
   callerId: string;
   ownerId: string;
   state: string;
+  // reason is who asked for what, until a denial or a withdrawal says why.
   reason: string;
+  // resultJson is the tool's result after an approved run, as MCP has it.
+  resultJson?: string;
   decidedBy: string;
   createTime: string;
   expireTime: string;
 };
+
+// failure is what an approved call that failed says went wrong.
+export function failure({ resultJson, state }: Pick<Approval, "resultJson" | "state">): string {
+  try {
+    const { content } = JSON.parse(resultJson ?? "") as { content?: { type: string; text?: string }[] };
+    return content?.flatMap((c) => (c.type === "text" && c.text ? [c.text] : [])).join("\n") || state;
+  } catch {
+    return state;
+  }
+}
 export type ApprovalScope = "pending" | "history" | "app";
 export type ApprovalQuery = { scope: ApprovalScope; callerId?: string; state?: string; cursor?: string; limit: number };
 export type ApprovalPage = { approvals?: Approval[]; nextCursor?: string; paginationSupported?: boolean };
@@ -249,7 +262,7 @@ export class Berth {
   async decide(id: string, approve: boolean, reason: string, decidedBy?: string) {
     const prefix = decidedBy ? "console/app/" : "";
     const result = await this.request<Approval>(prefix + "approvals/" + segment(id) + ":decide", "POST", { approve, reason, ...(decidedBy ? { decidedBy } : {}) });
-    if (result?.state === "APPROVAL_STATE_FAILED") throw new Error(result.reason || result.state);
+    if (result?.state === "APPROVAL_STATE_FAILED") throw new Error(failure(result));
   }
   async hostedStatus(signal?: AbortSignal) {
     return this.request<HostedStatus>("console/hosted", "GET", undefined, signal);

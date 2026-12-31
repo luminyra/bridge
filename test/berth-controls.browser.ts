@@ -48,16 +48,16 @@ test("Berth confirms adding a trusted source and removing only that source", asy
   await source.waitFor({ state: "hidden" });
 });
 
-test("Berth confirms execution with the entered reason and policy updates with their draft", async (t) => {
+test("Berth confirms execution and policy updates with their draft", async (t) => {
   const page = await openDeck(t, "berth/approvals");
   const sent = writes(page);
-  const reason = page.getByRole("textbox", { name: "Decision reason" });
-  await reason.fill("Approved for preview");
+  const reason = page.getByRole("textbox", { name: "Reason for denial" });
+  await reason.fill("Not yet");
   const decision = await cancelThenConfirm(page, page.getByRole("button", { name: "Approve & execute" }), "Approve & execute", sent, async () => {
-    assert.equal(await reason.inputValue(), "Approved for preview");
+    assert.equal(await reason.inputValue(), "Not yet");
   });
   assert.match(decision.path, /approval-1:decide$/);
-  assert.ok((decision.body as { approve: boolean }).approve);
+  assert.deepEqual(decision.body, { approve: true, reason: "" });
   // The operator can begin typing before the existing app policy arrives.
   let release!: () => void;
   const policyRead = new Promise<void>((resolve) => { release = resolve; });
@@ -73,14 +73,25 @@ test("Berth confirms execution with the entered reason and policy updates with t
   release();
   await page.getByRole("button", { name: /notebook.*Allowed/ }).waitFor();
   assert.equal(await version.inputValue(), "1.2.0");
-  const allowed = page.getByRole("checkbox", { name: "Allow installation in this app" });
-  assert.equal(await allowed.isChecked(), true);
-  await allowed.uncheck();
+  const use = page.getByRole("combobox", { name: "Use in this app" });
+  assert.equal(await use.innerText(), "Allowed");
+  await use.click();
+  await page.getByRole("option", { name: "Denied" }).click();
   const policy = await cancelThenConfirm(page, page.getByRole("button", { name: "Save app policy" }), "Save app policy", sent, async () => {
     assert.equal(await version.inputValue(), "1.2.0");
   });
   assert.equal((policy.body as { pinnedVersion: string }).pinnedVersion, "1.2.0");
   assert.equal((policy.body as { allowed: boolean }).allowed, false);
+  // Without a policy, the app's default is not replaced by accident.
+  await page.getByRole("textbox", { name: "Plugin ID" }).fill("observatory");
+  await version.fill("2.0.1");
+  const save = page.getByRole("button", { name: "Save app policy" });
+  assert.equal(await use.innerText(), "App default");
+  assert.ok(await save.isDisabled());
+  await use.click();
+  await page.getByRole("option", { name: "Allowed" }).click();
+  const first = await cancelThenConfirm(page, save, "Save app policy", sent);
+  assert.deepEqual(first.body, { allowed: true, pinnedVersion: "2.0.1", toolPermissions: {} });
 });
 
 test("Berth switches reviewed plugins and confirms version decisions with the review note", async (t) => {
@@ -90,6 +101,10 @@ test("Berth switches reviewed plugins and confirms version decisions with the re
   await page.getByRole("option", { name: /Observatory/ }).click();
   const note = page.getByRole("textbox", { name: "Review note" });
   await note.fill("Check distribution details");
+  await page.getByRole("button", { name: "Reject", exact: true }).click();
+  await page.getByRole("alertdialog").getByText(/Installs that use it, in every app, stop working at once/).waitFor();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  await page.locator("summary, button").filter({ hasText: /^Manifest JSON$/ }).first().waitFor();
   for (const [label, review] of [["Reject", "REVIEW_REJECTED"], ["Approve version", "REVIEW_APPROVED"]]) {
     const saved = await cancelThenConfirm(page, page.getByRole("button", { name: label, exact: true }), label, sent, async () => {
       assert.equal(await note.inputValue(), "Check distribution details");
@@ -122,4 +137,33 @@ test("Berth confirms credential removal and uninstall inside install details", a
   assert.equal(uninstall.method, "DELETE");
   assert.match(uninstall.path, /installs\/install-notebook$/);
   await details.waitFor({ state: "hidden" });
+});
+
+test("Berth says who decided apart from why a call was asked for, and what went wrong", async (t) => {
+  const approval = { pluginId: "notebook", callerId: "m", ownerId: "o", argumentsJson: "{}", decidedBy: "aki", createTime: "2026-01-01T00:00:00Z", expireTime: "2026-01-01T01:00:00Z" };
+  const page = await openDeck(t, "berth/approvals?scope=history", async (p) => {
+    await p.route("**/api/berth/v1/approvals?**", (route) => route.fulfill({ json: { paginationSupported: true, approvals: [
+      { ...approval, id: "a", tool: "publish", state: "APPROVAL_STATE_FAILED", reason: "m wants to run publish.", resultJson: '{"content":[{"type":"text","text":"disk full"}],"isError":true}' },
+      { ...approval, id: "b", tool: "delete", state: "APPROVAL_STATE_DENIED", reason: "Too risky" },
+    ] } }));
+  });
+  const main = page.getByRole("main");
+  await main.getByText("Decided by aki · Request: m wants to run publish.").waitFor();
+  await main.getByRole("group", { name: "What went wrong" }).getByText("disk full").waitFor();
+  await main.getByText("Decided by aki · Reason: Too risky").waitFor();
+});
+
+test("Berth reports a registry that could not be read, and how many idle cells it reaped", async (t) => {
+  const page = await openDeck(t, "berth/sources", async (p) => {
+    await p.route("**/api/berth/v1/console/sources/demo:sync", (route) => route.fulfill({ json: { source: { id: "demo", syncError: "registry: connection refused" } } }));
+  });
+  await page.getByRole("button", { name: "Sync", exact: true }).click();
+  await page.getByRole("alert").getByText("registry: connection refused").waitFor();
+  assert.equal(await page.getByText("Synced").count(), 0);
+  await page.getByRole("link", { name: "Hosted runtime" }).click();
+  for (const cells of ["Reaped 2 idle cells", "Reaped 0 idle cells"]) {
+    await page.getByRole("button", { name: "Reap idle cells" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Reap" }).click();
+    await page.getByRole("status").getByText(cells).waitFor();
+  }
 });

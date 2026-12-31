@@ -24,6 +24,7 @@ export function useRead<T>(path: string) {
     api.client,
   );
 }
+// A change may answer with what to say of it.
 type Change = () => Promise<unknown>;
 
 export function useAction() {
@@ -43,8 +44,8 @@ export function useAction() {
     setBusy(true);
     clearFeedback();
     try {
-      await action();
-      setMessage(success);
+      const said = await action();
+      setMessage(typeof said === "string" ? said : success);
     } finally {
       await api.refresh();
       lock.current = false;

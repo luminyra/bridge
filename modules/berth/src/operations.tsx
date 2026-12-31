@@ -6,10 +6,10 @@ import { Checkbox } from "@luminyra/console/ui/checkbox";
 import { Disclosure } from "@luminyra/console/ui/disclosure";
 import { Input } from "@luminyra/console/ui/input";
 import { Textarea } from "@luminyra/console/ui/textarea";
-import { CircleDashed, Globe, Package, Plug, RefreshCw, ShieldCheck } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, Globe, Package, Plug, RefreshCw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { segment, type Approval, type ApprovalScope, type Audit as Event, type Identity, type Plugin, type Policy, type Source, type Version } from "./api";
+import { failure, segment, type Approval, type ApprovalScope, type Audit as Event, type Identity, type Plugin, type Policy, type Source, type Version } from "./api";
 import { Manifest } from "./catalog";
 import { State, date, useRead, useAction, useText, useAPI, usePermission, panel, row, muted, jsonObject } from "./shared";
 import { Written } from "./written";
@@ -103,12 +103,14 @@ function Decision({ item: a, admin, action }: { item: Approval; admin: string; a
     [reason, setReason] = useState("");
   const pending = a.state === "APPROVAL_STATE_PENDING";
   const decide = (approve: boolean) => {
-    const save = () => api.decide(a.id, approve, reason, admin || undefined);
+    const save = () => api.decide(a.id, approve, approve ? "" : reason, admin || undefined);
     const done = t("已处理", "Decision recorded");
     if (approve) ask(t("批准后立即执行这次工具调用，确认继续？", "Approving executes this call immediately. Continue?") + " · " + a.tool,
       t("批准并执行", "Approve & execute"), save, done);
     else void run(save, done);
   };
+  // Of the others, Berth keeps only why the call was asked for.
+  const answered = a.state === "APPROVAL_STATE_DENIED" || a.state === "APPROVAL_STATE_CANCELLED";
   const label = approvalStates[a.state.replace("APPROVAL_STATE_", "") as keyof typeof approvalStates];
   return (
     <section className={panel}>
@@ -128,8 +130,8 @@ function Decision({ item: a, admin, action }: { item: Approval; admin: string; a
         <div className={row}>
           <Input
             className="min-w-40 flex-1"
-            placeholder={t("审批意见", "Decision reason")}
-            aria-label={t("审批意见", "Decision reason")}
+            placeholder={t("拒绝理由（可选）", "Reason for denial (optional)")}
+            aria-label={t("拒绝理由", "Reason for denial")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -141,9 +143,14 @@ function Decision({ item: a, admin, action }: { item: Approval; admin: string; a
           </Button>
         </div>
       ) : (
-        <p>
-          {a.decidedBy} {a.reason}
-        </p>
+        <>
+          <p>
+            {a.decidedBy && <>{t("处理人", "Decided by")} {a.decidedBy}</>}
+            {a.decidedBy && a.reason && " · "}
+            {a.reason && <>{answered ? t("理由", "Reason") : t("请求说明", "Request")}{t("：", ": ")}{a.reason}</>}
+          </p>
+          {a.state === "APPROVAL_STATE_FAILED" && a.resultJson && <Written text={failure(a)} label={t("失败原因", "What went wrong")} />}
+        </>
       )}
     </section>
   );
@@ -219,7 +226,7 @@ export function Sources() {
                   run(
                     async () => {
                       setReport("");
-                      const r = await api.request<{ added?: string[]; skipped?: string[] }>(path + ":sync", "POST", {});
+                      const r = await api.request<{ source?: Source; added?: string[]; skipped?: string[] }>(path + ":sync", "POST", {});
                       setReport(
                         [
                           s.url,
@@ -227,6 +234,8 @@ export function Sources() {
                           t("跳过", "Skipped") + " · " + (r.skipped ?? []).join(", "),
                         ].join("\n"),
                       );
+                      // The answer is a success also when the registry could not be read.
+                      if (r.source?.syncError) throw new Error(r.source.syncError);
                     },
                     t("同步完成", "Synced"),
                   )
@@ -309,7 +318,7 @@ function Import() {
               <Input name="version" required />
             </label>
             <label>
-              清单 JSON
+              {t("清单 JSON", "Manifest JSON")}
               <Textarea name="manifestJson" required />
             </label>
           </>
@@ -371,7 +380,8 @@ function Review({ v, path }: { v: Version; path: string }) {
     { busy, ask, feedback } = useAction(),
     [note, setNote] = useState("");
   const review = (approve: boolean) => {
-    ask((approve ? t("确认批准此版本？", "Approve this version?") : t("确认拒绝此版本？", "Reject this version?")) + " · " + v.version,
+    ask((approve ? t("确认批准此版本？", "Approve this version?") : t("确认拒绝此版本？", "Reject this version?")) + " · " + v.version +
+      (!approve && v.review === "REVIEW_APPROVED" ? t("。此版本已批准，拒绝后，所有应用中使用它的安装会立即无法调用。", ". It is approved now. Installs that use it, in every app, stop working at once.") : ""),
       approve ? t("批准版本", "Approve version") : t("拒绝", "Reject"),
       () => api.request(path, "POST", { review: approve ? "REVIEW_APPROVED" : "REVIEW_REJECTED", note }));
   };
@@ -385,7 +395,7 @@ function Review({ v, path }: { v: Version; path: string }) {
         {v.integrity} {v.reviewNote}
       </p>
       <Manifest version={v} />
-      <Disclosure summary="清单 JSON">
+      <Disclosure summary={t("清单 JSON", "Manifest JSON")}>
         <Written text={v.manifestJson} label={t("插件清单", "Manifest")} />
       </Disclosure>
       <div className={row}>
@@ -416,7 +426,9 @@ export function Policies() {
     [draft, setDraft] = useState<{ allowed?: boolean; version?: string; permissions?: string }>({}),
     permissions = usePermission();
   const list = query.data?.plugins ?? [],
-    current = list.find((p) => p.pluginId === id);
+    current = list.find((p) => p.pluginId === id),
+    // Without a policy the app's default applies, which any saved one replaces.
+    allowed = draft.allowed ?? current?.allowed;
   const selectPlugin = (next: string) => {
     if (next !== id) {
       setId(next);
@@ -436,7 +448,7 @@ export function Policies() {
             if (Object.values(toolPermissions).some((v) => typeof v !== "string" || !Object.hasOwn(permissions, v) || v === "PERMISSION_UNSPECIFIED"))
               throw new Error(t("工具权限值无效", "Invalid permission"));
             await api.request("console/app/plugins/" + segment(id), "PUT", {
-              allowed: data.has("allowed"),
+              allowed,
               pinnedVersion: data.get("version"),
               toolPermissions,
             });
@@ -449,10 +461,16 @@ export function Policies() {
           <Input required className="mt-2" value={id} onChange={(e) => selectPlugin(e.target.value.trim())} />
         </label>
         <div className="grid gap-3">
-          <label className={row}>
-            <Checkbox name="allowed" checked={draft.allowed ?? current?.allowed ?? false} onCheckedChange={(allowed) => setDraft({ ...draft, allowed })} />
-            {t("允许此应用安装", "Allow installation in this app")}
-          </label>
+          <div className="grid gap-2">
+            {t("在此应用中使用", "Use in this app")}
+            <SelectDropdown aria-label={t("在此应用中使用", "Use in this app")} value={allowed === undefined ? "" : allowed ? "allow" : "deny"}
+              placeholder={t("沿用应用默认", "App default")}
+              items={[{ value: "allow", icon: <CircleCheck />, label: t("允许", "Allowed") }, { value: "deny", icon: <Ban />, label: t("禁止", "Denied") }]}
+              onChange={(value) => setDraft({ ...draft, allowed: value === "allow" })} />
+            {id && query.data && allowed === undefined && (
+              <p className={muted}>{t("此插件还没有策略，目前沿用应用默认。保存后不再沿用，请先选择允许或禁止。", "This plugin has no policy and follows the app's default. A saved policy replaces the default, so choose first whether to allow it.")}</p>
+            )}
+          </div>
           <label>
             {t("固定版本", "Pinned version")}
             <Input
@@ -470,7 +488,7 @@ export function Policies() {
           </label>
           <p className={muted}>{'{"tool": "PERMISSION_ASK"}'} · PERMISSION_ALLOW / PERMISSION_ASK / PERMISSION_DENY</p>
         </div>
-        <Button type="submit" disabled={busy || !query.data}>
+        <Button type="submit" disabled={busy || !query.data || allowed === undefined}>
           {t("保存应用策略", "Save app policy")}
         </Button>
         {feedback}

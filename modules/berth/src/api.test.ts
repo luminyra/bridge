@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Berth, authorizationURL, canManageInstall, segment, type Install } from "./api.ts";
+import { Berth, authorizationURL, canManageInstall, failure, segment, type Install } from "./api.ts";
 
 const connection = { server: "https://deck.invalid/svc/berth/", bearer: async () => "test-token", expired: () => assert.fail("unexpected 401") };
 test("install updates preserve large revisions, scope the URL and send only changes", async (t) => {
@@ -23,10 +23,10 @@ test("failed invocation is reported even on HTTP success, including app decision
     const data = JSON.parse(String(req.body));
     assert.equal(url.href, connection.server + (data.decidedBy ? "v1/console/app/" : "v1/") + "approvals/a:decide");
     assert.equal(data.approve, true);
-    return Response.json({ state: "APPROVAL_STATE_FAILED", reason: "invocation failed" });
+    return Response.json({ state: "APPROVAL_STATE_FAILED", reason: "An agent wants to run it.", resultJson: '{"content":[{"type":"text","text":"invocation failed"}],"isError":true}' });
   });
   await assert.rejects(api.decide("a", true, ""), /invocation failed/);
-  await assert.rejects(api.decide("a", true, "", "owner"), /invocation failed/);
+  await assert.rejects(api.decide("a", true, "", "owner"), /^Error: invocation failed$/);
 });
 test("credentials never echo the error body and only 401 expires the session", async (t) => {
   let count = 0;
@@ -66,4 +66,8 @@ test("personal grants and organization grants use different ownership checks", (
     assert.equal(canManageInstall(org, manager), true);
     assert.equal(canManageInstall({ ...org, ownerId: "other" }, manager), false);
   }
+});
+
+test("a failure without a readable result falls back to the state", () => {
+  for (const resultJson of [undefined, "", "null", "{}", '{"content":[{"type":"image"}]}']) assert.equal(failure({ state: "APPROVAL_STATE_FAILED", resultJson }), "APPROVAL_STATE_FAILED");
 });
