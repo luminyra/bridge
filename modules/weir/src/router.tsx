@@ -122,7 +122,7 @@ const membersRoute = createRoute({
 const keysRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/keys",
-  validateSearch: z.object({ member: z.string().optional().catch(undefined), create: z.literal(1).optional().catch(undefined) }),
+  validateSearch: z.object({ member: z.string().optional().catch(undefined), application: z.string().optional().catch(undefined), create: z.literal(1).optional().catch(undefined) }),
   component: lazyRouteComponent(() => import("@/features/keys"), "Keys"),
 });
 

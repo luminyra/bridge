@@ -24,8 +24,7 @@ import { useSubjectName } from "@/features/me/subject";
 import { type Grouping, groupings, UsageView } from "@/features/usage/usage-view";
 import { api, enc, type Key } from "@/lib/api";
 import { relative } from "@/lib/format";
-import { myBudgetsQuery } from "@/lib/queries";
-import { qk } from "@/lib/query-keys";
+import { myBudgetsQuery, myKeysQuery } from "@/lib/queries";
 
 const page = getRouteApi("/me");
 
@@ -39,7 +38,7 @@ export function Me() {
   const filter = page.useSearch();
   const navigate = page.useNavigate();
   const windowName = useWindowName();
-  const keys = useQuery({ queryKey: qk.meKeys(), queryFn: () => api.get<{ keys: Key[] }>("/weir/v1/me/keys").then((r) => r.keys ?? []) });
+  const keys = useQuery(myKeysQuery);
   const budgets = useQuery(myBudgetsQuery);
   const [secret, setSecret] = useState<string | null>(null);
   const subject = useSubjectName();

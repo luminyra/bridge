@@ -54,6 +54,12 @@ export const budgetsQuery = queryOptions({
   queryFn: () => listAll<Budget>("/weir/v1/admin/budgets", "budgets"),
 });
 
+// myKeysQuery is the signed-in member's own keys, revoked ones included.
+export const myKeysQuery = queryOptions({
+  queryKey: qk.meKeys(),
+  queryFn: () => listAll<Key>("/weir/v1/me/keys", "keys"),
+});
+
 // myBudgetsQuery is the budgets that the signed-in member's requests count to.
 export const myBudgetsQuery = queryOptions({
   queryKey: qk.meBudgets(),

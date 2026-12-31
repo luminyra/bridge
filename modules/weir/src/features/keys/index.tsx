@@ -36,6 +36,7 @@ import { useSession } from "@/context/session";
 import { type Application, api, enc, type Key } from "@/lib/api";
 import { runAll } from "@/lib/bulk";
 import { csv, download } from "@/lib/csv";
+import { endOf, expiryDay, expiryPatch } from "@/lib/expiry";
 import { relative, toDay } from "@/lib/format";
 import { appsQuery, keysQuery, membersQuery, projectsQuery, routesQuery } from "@/lib/queries";
 import { list, required, whole } from "@/lib/schemas";
@@ -48,7 +49,7 @@ const page = getRouteApi("/admin/keys");
 export function Keys() {
   const { t } = useTranslation();
   const { me } = useSession();
-  const { member = "", create } = page.useSearch();
+  const { member = "", application, create } = page.useSearch();
   const navigate = page.useNavigate();
   const members = useQuery(membersQuery);
   const apps = useQuery(appsQuery);
@@ -148,7 +149,7 @@ export function Keys() {
               onChange={(v) => void navigate({ search: { member: v || undefined }, replace: true })}
               items={(members.data ?? []).map((m) => ({ value: m.id, label: m.name }))}
             />
-            <CreateKey member={member} apps={apps.data ?? []} onCreated={setSecret} autoOpen={create === 1} onOpened={() => void navigate({ search: { member: member || undefined }, replace: true })} />
+            <CreateKey member={member} application={application} apps={apps.data ?? []} onCreated={setSecret} autoOpen={create === 1} onOpened={() => void navigate({ search: { member: member || undefined }, replace: true })} />
           </>
         }
       />
@@ -203,10 +204,10 @@ const schema = z.object({
 
 type Values = z.input<typeof schema>;
 
-const blank = (member: string): Values => ({ name: "", member, application: "", project: "", expires: "", allowed: "", rpm: "", tpm: "", max_concurrency: "", admin: false });
+const blank = (member: string, application = ""): Values => ({ name: "", member, application, project: "", expires: "", allowed: "", rpm: "", tpm: "", max_concurrency: "", admin: false });
 
 // CreateKey makes a key and shows its secret once.
-function CreateKey({ member, apps, onCreated, autoOpen, onOpened }: { member: string; apps: Application[]; onCreated: (secret: string) => void; autoOpen?: boolean; onOpened?: () => void }) {
+function CreateKey({ member, application, apps, onCreated, autoOpen, onOpened }: { member: string; application?: string; apps: Application[]; onCreated: (secret: string) => void; autoOpen?: boolean; onOpened?: () => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { ward } = useSession();
@@ -214,8 +215,8 @@ function CreateKey({ member, apps, onCreated, autoOpen, onOpened }: { member: st
   const projects = useQuery({ ...projectsQuery, enabled: open });
   const routes = useQuery({ ...routesQuery, enabled: open });
   const form = useForm({ resolver: zodResolver(schema), defaultValues: blank(member) });
-  // Opened from a member's menu or ?create=1: open once with the member
-  // picked. onOpened is a new function each render, so a ref keeps the
+  // Opened from a member's menu, a caller's page or ?create=1: open once with
+  // the member or the caller picked. onOpened is a new function each render, so a ref keeps the
   // effect from opening the dialog again before the URL drops create.
   const opened = useRef(false);
   useEffect(() => {
@@ -225,10 +226,10 @@ function CreateKey({ member, apps, onCreated, autoOpen, onOpened }: { member: st
     }
     if (opened.current) return;
     opened.current = true;
-    form.reset(blank(member));
+    form.reset(blank(member, application));
     setOpen(true);
     onOpened?.();
-  }, [autoOpen, onOpened, form, member]);
+  }, [autoOpen, onOpened, form, member, application]);
   return (
     <FormDialog
       form={form}
@@ -254,8 +255,7 @@ function CreateKey({ member, apps, onCreated, autoOpen, onOpened }: { member: st
         if (v.rpm) body.rpm = v.rpm;
         if (v.tpm) body.tpm = v.tpm;
         if (v.max_concurrency) body.max_concurrency = v.max_concurrency;
-        // A key expires at the end of its last day, in the admin's time.
-        if (v.expires) body.expires_at = new Date(`${v.expires}T23:59:59`).toISOString();
+        if (v.expires) body.expires_at = endOf(v.expires);
         if (v.admin) body.admin = true;
         const r = await api.post<{ key: string }>("/weir/v1/admin/keys", body);
         onCreated(r.key);
@@ -327,12 +327,10 @@ const editSchema = z.object({
 
 type EditValues = z.input<typeof editSchema>;
 
-const day = (iso?: string) => (iso ? toDay(new Date(iso)) : "");
-
 const editValues = (k: Key): EditValues => ({
   name: k.name,
   project: k.project_id ?? "",
-  expires: day(k.expires_at),
+  expires: expiryDay(k.expires_at),
   scope: k.deny_all ? "none" : k.allowed?.length ? "list" : "inherit",
   allowed: (k.allowed ?? []).join(", "),
   rpm: k.rpm ? String(k.rpm) : "",
@@ -366,7 +364,7 @@ function EditKey({ k, own, appName, onClose }: { k: Key | null; own: boolean; ap
           rpm: v.rpm ?? 0,
           tpm: v.tpm ?? 0,
           max_concurrency: v.max_concurrency ?? 0,
-          expires_at: v.expires ? new Date(`${v.expires}T23:59:59`).toISOString() : "",
+          ...expiryPatch(v.expires, k!.expires_at),
         };
         if (!own) body.admin = v.admin;
         if (!own && v.disabled !== !!k!.disabled) body.disabled = v.disabled;

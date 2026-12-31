@@ -117,7 +117,7 @@ export function AppDetail() {
         <Section className="lg:col-span-5" title={t("applications.costByRoute")}>
           <BarList label={t("applications.costByRoute")} items={(routes.data?.rows ?? []).map((r) => ({ key: r.group, name: r.group || "—", label: r.group || "—", value: Number(r.cost) }))} format={(v) => money(v)} empty={t("overview.noPriced")} />
         </Section>
-        <Section className="lg:col-span-12" flush title={t("nav.pages.keys")} action={<Button size="sm" variant="outline" nativeButton={false} render={<Link to="/keys" search={{ create: 1 }} />}><KeyRound />{t("keys.create")}</Button>}>
+        <Section className="lg:col-span-12" flush title={t("nav.pages.keys")} action={<Button size="sm" variant="outline" nativeButton={false} render={<Link to="/keys" search={{ create: 1, application: id }} />}><KeyRound />{t("keys.create")}</Button>}>
           {own.length === 0 ? (
             <p className="px-4 py-4 text-sm sm:px-5 text-muted-foreground">{t("applications.noKeys")}</p>
           ) : (
