@@ -11,6 +11,11 @@ test("span covers both days whole, in the browser's time zone", () => {
   assert.deepEqual(span("yesterday", "2026-1-1"), { from: undefined, to: undefined });
 });
 
+test("span covers days in UTC, as till's figures do", () => {
+  assert.deepEqual(span("2026-12-30", "2026-12-31", true), { from: "2026-12-30T00:00:00.000Z", to: "2027-01-01T00:00:00.000Z" });
+  assert.deepEqual(span("", undefined, true), { from: undefined, to: undefined });
+});
+
 test("between lists every day, over the end of a month", () => {
   assert.deepEqual(between("2026-02-27", "2026-03-01"), ["2026-02-27", "2026-02-28", "2026-03-01"]);
   assert.deepEqual(between("2026-03-02", "2026-03-01"), []);

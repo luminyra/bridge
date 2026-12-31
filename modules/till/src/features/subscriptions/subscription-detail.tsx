@@ -31,6 +31,7 @@ import { api, enc, type Invoice, type Subscription } from "@/lib/api";
 import { time } from "@/lib/format";
 import { subscriptionQuery } from "@/lib/queries";
 import { reason } from "@/lib/schemas";
+import { endsAtOnce } from "@/lib/subscriptions";
 
 const route = getRouteApi("/subscriptions/$subscription");
 
@@ -135,9 +136,7 @@ const cancelSchema = z.object({ when: z.enum(["period", "now"]), reason });
 function CancelDialog({ subscription: s }: { subscription: Subscription }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  // A subscription that already ends with its period, or has none yet, can
-  // only be ended now.
-  const onlyNow = s.cancel_at_period_end || !s.current_period_end;
+  const onlyNow = endsAtOnce(s);
   const blank = { when: onlyNow ? ("now" as const) : ("period" as const), reason: "" };
   const form = useForm({ resolver: zodResolver(cancelSchema), defaultValues: blank });
   const values = { plan: s.plan, customer: s.customer_id, time: time(s.current_period_end) };

@@ -144,7 +144,7 @@ export interface Overview {
   to: string;
   totals: Total[];
   days: DayTotal[];
-  attention: { open_disputes: number; pending_refunds: number; past_due: number; disputes_due?: number; closures?: number; refunds_due?: number };
+  attention: { open_disputes: number; pending_refunds: number; past_due: number; unpaid?: number; disputes_due?: number; closures?: number; refunds_due?: number };
   // refusals are the providers that refuse till's key, and closures the first
   // of the deleted customers who may still be charged.
   refusals?: Refusal[];

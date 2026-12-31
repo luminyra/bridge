@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog";
 import { useOnce } from "@/hooks/use-once";
-import { api, enc, type Payment, type Refund } from "@/lib/api";
+import { api, ApiError, enc, type Payment, type Refund } from "@/lib/api";
 import { decimal, money, parseAmount } from "@/lib/money";
 import { amountIssue, reason } from "@/lib/schemas";
 
@@ -63,7 +63,11 @@ export function RefundDialog({ payment: p, refundable }: { payment: Payment; ref
         return { text: t(p.purpose === "top_up" ? "refund.reviewCredit" : "refund.review", { amount, customer: p.customer_id }), confirmLabel: t("refund.confirm", { amount }) };
       }}
       done={t("refund.done")}
-      onSubmit={(v) => once.run((idempotency_key) => api.post<Refund>(`/v1/payments/${enc(p.id)}/refunds`, { ...v, idempotency_key }))}
+      onSubmit={async (v) => {
+        const refund = await once.run((idempotency_key) => api.post<Refund>(`/v1/payments/${enc(p.id)}/refunds`, { ...v, idempotency_key }));
+        // The provider's refusal is a refund that failed, not an error of till's.
+        if (refund.status === "failed" || refund.status === "canceled") throw new ApiError(0, "", t("refund.refused"), refund.failure_reason);
+      }}
     >
       <FormField control={form.control} name="extent" label={t("refund.extent")}>
         {(field) => (

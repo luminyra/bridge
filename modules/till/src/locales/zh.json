@@ -16,6 +16,7 @@
   "forms": {
     "reason": "请填写原因，会记入审计日志。",
     "tooLong": "最多 {{max}} 个字符。",
+    "tooLongBytes": "内容过长，最多约 166 个汉字或 500 个英文字母。",
     "currency": "三个字母，例如 USD。",
     "amount": "请输入 {{currency}} 金额，例如 12.50 或 100，不带千位分隔符。",
     "positive": "必须大于零。",
@@ -90,6 +91,7 @@
     "openDisputes": "未结争议",
     "disputesWait": "请在截止前到 Stripe 处理。",
     "pastDueNote": "最近一期账单扣款失败。",
+    "unpaidNote": "扣款失败，欠款仍未付清。",
     "refundsNote": "等待服务商处理。",
     "reconciled": "{{day}}，最近一次对账的日期。",
     "neverReconciled": "还没有对过账。",
@@ -106,6 +108,8 @@
     "disputesTodo_other": "{{count}} 起未结争议",
     "pastDueTodo_one": "{{count}} 个逾期订阅",
     "pastDueTodo_other": "{{count}} 个逾期订阅",
+    "unpaidTodo_one": "{{count}} 个未付款的订阅",
+    "unpaidTodo_other": "{{count}} 个未付款的订阅",
     "refundsTodo_one": "{{count}} 笔待完成的退款",
     "refundsTodo_other": "{{count}} 笔待完成的退款",
     "problemsTodo_one": "{{count}} 个对账问题",
@@ -221,6 +225,8 @@
     "money": "金额去向",
     "moneyHint": "已收金额中保留和退回的部分。",
     "kept": "保留",
+    "lost": "争议败诉扣回",
+    "utcDays": "日期按 UTC 计算",
     "net": "扣除服务商手续费 {{fee}} 后，净得 {{net}}。",
     "quick": {
       "label": "快速筛选",
@@ -249,6 +255,7 @@
     "reviewCredit": "将把 {{amount}} 原路退回给 {{customer}}，并收回对应的余额，无法撤销。",
     "confirm": "确认退款 {{amount}}",
     "done": "退款已提交给服务商",
+    "refused": "服务商拒绝了这笔退款，没有退回任何款项。",
     "statuses": {
       "pending": "处理中",
       "succeeded": "已退款",

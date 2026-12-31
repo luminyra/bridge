@@ -27,7 +27,7 @@ const day = z.iso.date().optional().catch(undefined);
 const payments = createRoute({
   getParentRoute,
   path: "/payments",
-  validateSearch: z.object({ q: text, app: text, customer: text, status: text, provider: text, currency: text, disputed: z.literal("true").optional().catch(undefined), from: day, to: day }),
+  validateSearch: z.object({ q: text, app: text, customer: text, status: text, provider: text, currency: text, disputed: z.literal("true").optional().catch(undefined), from: day, to: day, utc: z.literal("true").optional().catch(undefined) }),
   component: withRecords(lazyRouteComponent(() => import("@/features/payments"), "Payments")),
 });
 

@@ -16,6 +16,7 @@
   "forms": {
     "reason": "Say why, for the audit log.",
     "tooLong": "At most {{max}} characters.",
+    "tooLongBytes": "Too long: at most 500 plain letters, or about 166 Chinese characters.",
     "currency": "Three letters, such as USD.",
     "amount": "An amount in {{currency}}, such as 12.50 or 100, without separators.",
     "positive": "More than zero.",
@@ -90,6 +91,7 @@
     "openDisputes": "Open disputes",
     "disputesWait": "Answer them in Stripe before they are due.",
     "pastDueNote": "Their last invoice could not be charged.",
+    "unpaidNote": "Charging them failed, and what they owe is still unpaid.",
     "refundsNote": "Waiting for the provider.",
     "reconciled": "Of {{day}}, the last day compared.",
     "neverReconciled": "No day has been reconciled yet.",
@@ -106,6 +108,8 @@
     "disputesTodo_other": "{{count}} open disputes",
     "pastDueTodo_one": "{{count}} past-due subscription",
     "pastDueTodo_other": "{{count}} past-due subscriptions",
+    "unpaidTodo_one": "{{count}} unpaid subscription",
+    "unpaidTodo_other": "{{count}} unpaid subscriptions",
     "refundsTodo_one": "{{count}} pending refund",
     "refundsTodo_other": "{{count}} pending refunds",
     "problemsTodo_one": "{{count}} reconciliation problem",
@@ -221,6 +225,8 @@
     "money": "Where the money is",
     "moneyHint": "What was paid, less what went back.",
     "kept": "Kept",
+    "lost": "Lost to disputes",
+    "utcDays": "Days in UTC",
     "net": "After the provider's fee of {{fee}}, {{net}} is left.",
     "quick": {
       "label": "Quick filter",
@@ -249,6 +255,7 @@
     "reviewCredit": "{{amount}} goes back to {{customer}}, the way it was paid, and the credit it bought is taken back. This cannot be undone.",
     "confirm": "Refund {{amount}}",
     "done": "Refund sent to the provider",
+    "refused": "The provider refused this refund. No money went back.",
     "statuses": {
       "pending": "Pending",
       "succeeded": "Refunded",

@@ -7,9 +7,11 @@ import type { Overview } from "@/lib/api";
 import { dayName, time } from "@/lib/format";
 import { money } from "@/lib/money";
 
+// till counts the unpaid among the past due, and an older one does not say how
+// many they are. The list of subscriptions shows one status at a time.
 function counts(o?: Overview) {
-  const { open_disputes: disputes = 0, past_due: pastDue = 0, pending_refunds: refunds = 0, disputes_due: due = 0, closures = 0, refunds_due: twice = 0 } = o?.attention ?? {};
-  return { refused: o?.refusals?.length ?? 0, closures, twice, due, disputes: disputes - due, pastDue, refunds, problems: o?.reconciliation?.problems ?? 0 };
+  const { open_disputes: disputes = 0, past_due: overdue = 0, unpaid = 0, pending_refunds: refunds = 0, disputes_due: due = 0, closures = 0, refunds_due: twice = 0 } = o?.attention ?? {};
+  return { refused: o?.refusals?.length ?? 0, closures, twice, due, disputes: disputes - due, pastDue: overdue - unpaid, unpaid, refunds, problems: o?.reconciliation?.problems ?? 0 };
 }
 
 // waiting is how many kinds of things wait for somebody.
@@ -27,7 +29,7 @@ export function hasAlert(o?: Overview) {
 // theirs leads nowhere.
 export function Waiting({ overview: o, app }: { overview?: Overview; app?: string }) {
   const { t, i18n } = useTranslation();
-  const { closures, twice, due, disputes, pastDue, refunds, problems } = counts(o);
+  const { closures, twice, due, disputes, pastDue, unpaid, refunds, problems } = counts(o);
   const r = o?.reconciliation;
   const first = o?.closures?.[0];
   return (
@@ -70,6 +72,11 @@ export function Waiting({ overview: o, app }: { overview?: Overview; app?: strin
       {pastDue > 0 && (
         <Todo icon={<Repeat />} title={t("overview.pastDueTodo", { count: pastDue })} action={<Link to="/subscriptions" search={{ status: "past_due", app }} className={moreLink}>{t("overview.fix.pastDue")}</Link>}>
           {t("overview.pastDueNote")}
+        </Todo>
+      )}
+      {unpaid > 0 && (
+        <Todo icon={<Repeat />} title={t("overview.unpaidTodo", { count: unpaid })} action={<Link to="/subscriptions" search={{ status: "unpaid", app }} className={moreLink}>{t("overview.fix.pastDue")}</Link>}>
+          {t("overview.unpaidNote")}
         </Todo>
       )}
       {refunds > 0 && (

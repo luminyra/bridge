@@ -43,8 +43,9 @@ export function Payments() {
   const options = useOptions();
   const navigate = route.useNavigate();
   const failure = useFailure();
-  const { customer, from, to, ...rest } = search;
-  const list = usePages(paymentsQuery({ ...rest, customer_id: customer, ...span(from, to) }));
+  // The overview leads here with days in UTC, which its figures are of.
+  const { customer, from, to, utc, ...rest } = search;
+  const list = usePages(paymentsQuery({ ...rest, customer_id: customer, ...span(from, to, !!utc) }));
   // The payments an operator looks for most, a press away.
   const quick = search.disputed ? (search.status ? undefined : "disputed") : (quicks.find((q) => q === (search.status ?? "all")) ?? undefined);
   const pick = (v: (typeof quicks)[number]) => void navigate({ to: "/payments", search: { ...search, status: v === "all" || v === "disputed" ? undefined : v, disputed: v === "disputed" ? "true" : undefined }, replace: true });
@@ -95,7 +96,8 @@ export function Payments() {
           <PickFilter icon={currencyIcon("")} label={t("common.currency")} value={search.currency} items={options.currencies} onChange={set("currency")} />
           <PickFilter icon={<Scale />} label={t("payments.dispute")} value={search.disputed} items={[{ value: "true", icon: <Scale />, label: t("payments.disputed") }]} onChange={set("disputed")} />
           <TextFilter label={t("common.customer")} value={search.customer} onChange={set("customer")} />
-          <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to })} />
+          <RangeFilter label={t("filters.dates")} from={search.from} to={search.to} onChange={(from, to) => put({ from, to, utc: undefined })} />
+          {utc && (from || to) && <span className="text-xs text-muted-foreground">{t("payments.utcDays")}</span>}
         </Filters>
         <DataTable error={list.error} key={key} columns={cols} rowId={(p) => p.id} loading={list.loading} empty={active ? t("common.noMatches") : t("payments.empty")} pageSize={pageSize} cursor={list.cursor} />
       </Card>

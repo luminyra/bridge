@@ -125,7 +125,7 @@ function Detail({ place: p, share, range, onSee }: { place: Place; share: string
           <ArrowRight />
         </Button>
       ) : (
-        <Button size="sm" variant="outline" className="justify-between" nativeButton={false} aria-label={`${t("flow.see")} ${figure(p.count, "PTS", i18n.resolvedLanguage)}`} render={<Link to="/payments" search={{ ...(p.column === 0 ? { app: p.key } : { provider: p.key }), ...range }} />}>
+        <Button size="sm" variant="outline" className="justify-between" nativeButton={false} aria-label={`${t("flow.see")} ${figure(p.count, "PTS", i18n.resolvedLanguage)}`} render={<Link to="/payments" search={{ ...(p.column === 0 ? { app: p.key } : { provider: p.key }), ...range, utc: "true" }} />}>
           {t("flow.see")}
           <ArrowRight />
         </Button>

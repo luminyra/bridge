@@ -7,11 +7,12 @@ import { i18n } from "./text.ts";
 // the values the API takes. Their messages follow the console's language.
 
 // reason is why an operator does something, for the audit log.
+// till counts its bytes, of which a Chinese character takes three.
 export const reason = z
   .string()
   .trim()
   .min(1, { error: () => i18n.t("forms.reason") })
-  .max(500, { error: () => i18n.t("forms.tooLong", { max: 500 }) });
+  .refine((v) => new TextEncoder().encode(v).length <= 500, { error: () => i18n.t("forms.tooLongBytes") });
 
 // customer is the ID an app knows a customer by.
 export const customer = z

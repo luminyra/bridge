@@ -35,7 +35,9 @@ export function usePages<T>(options: ReturnType<typeof pages<T>>): { cursor: Cur
   };
 }
 
-export const overviewQuery = (filter: { days: number; app?: string }) => queryOptions({ queryKey: qk.overview(filter), queryFn: () => api.get<Overview>("/v1/overview", filter), placeholderData: (last) => last });
+// Another range keeps the last figures on screen while it loads; another app
+// does not, as they would pass for its own.
+export const overviewQuery = (filter: { days: number; app?: string }) => queryOptions({ queryKey: qk.overview(filter), queryFn: () => api.get<Overview>("/v1/overview", filter), placeholderData: (last, q) => (q?.queryKey[1].app === filter.app ? last : undefined) });
 
 // till counts neither payments that failed nor subscriptions by status: the
 // console counts the newest itself, sampled at most, and says so.
@@ -77,6 +79,9 @@ export const subscriptionsQuery = (filter: Record<string, string | undefined>) =
 export const subscriptionQuery = (id: string) => queryOptions({ queryKey: qk.subscription(id), queryFn: () => api.get<SubscriptionDetail>(`/v1/subscriptions/${enc(id)}`) });
 
 export const disputesQuery = (filter: Record<string, string | undefined>) => pages<Dispute>(qk.disputes(filter), "/v1/disputes", "disputes", filter);
+
+// Every open dispute, as till lists the newest first and the oldest is due first.
+export const openDisputesQuery = (app = "") => queryOptions({ queryKey: qk.openDisputes(app), queryFn: () => sample<Dispute>("/v1/disputes", "disputes", { state: "open", app }) });
 
 export const reconciliationsQuery = pages<ReconciledDay>(qk.reconciliations(), "/v1/reconciliations", "days", undefined, (days) => (days.some((d) => d.running) ? whileRunning : false));
 export const reconciliationQuery = (day: string) =>

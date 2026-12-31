@@ -6,7 +6,10 @@ import { amountIssue, currency, customer, day, reason, wardKey } from "./schemas
 test("a reason may not be blank nor endless", () => {
   assert.equal(reason.safeParse("  ").success, false);
   assert.equal(reason.parse(" broken on arrival "), "broken on arrival");
+  assert.equal(reason.safeParse("x".repeat(500)).success, true);
   assert.equal(reason.safeParse("x".repeat(501)).success, false);
+  assert.equal(reason.safeParse("退".repeat(166)).success, true);
+  assert.equal(reason.safeParse("退".repeat(167)).success, false);
 });
 
 test("a customer and a currency are normalized", () => {

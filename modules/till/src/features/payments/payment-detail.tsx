@@ -25,6 +25,7 @@ import { Failure, Timeline } from "@/features/payments/timeline";
 import { useLabel } from "@/hooks/use-label";
 import { type Dispute, type Payment, type Refund, secondSubscription, type Transfer } from "@/lib/api";
 import { money } from "@/lib/money";
+import { moneyOf } from "@/lib/payment-money";
 import { paymentQuery } from "@/lib/queries";
 
 const route = getRouteApi("/payments/$payment");
@@ -89,11 +90,12 @@ export function PaymentDetailPage() {
                 label={t("payments.money")}
                 currency={p.currency}
                 parts={[
-                  { key: "kept", label: t("payments.kept"), amount: p.amount - p.amount_refunded, color: "var(--chart-solo)" },
+                  { key: "kept", label: t("payments.kept"), amount: moneyOf(p, disputes).kept, color: "var(--chart-solo)" },
                   { key: "refunded", label: t("payments.refunded"), amount: p.amount_refunded, color: "var(--chart-2)" },
+                  ...(moneyOf(p, disputes).lost ? [{ key: "lost", label: t("payments.lost"), amount: moneyOf(p, disputes).lost, color: "var(--destructive)" }] : []),
                 ]}
               />
-              {p.fee > 0 && <p className="text-sm text-muted-foreground">{t("payments.net", { fee: money(p.fee, p.currency, i18n.resolvedLanguage), net: money(p.amount - p.amount_refunded - p.fee, p.currency, i18n.resolvedLanguage) })}</p>}
+              {p.fee > 0 && <p className="text-sm text-muted-foreground">{t("payments.net", { fee: money(p.fee, p.currency, i18n.resolvedLanguage), net: money(moneyOf(p, disputes).kept - p.fee, p.currency, i18n.resolvedLanguage) })}</p>}
             </Section>
           )}
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">

@@ -18,6 +18,7 @@ import { build, preview, type PreviewServer } from "vite";
 
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const payment = "pay_01kd4x7m0001q8r2v5w9z3";
+const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
 const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 const twice = "pay_01kd4x7m0777q8r2v5w9z3";
 const pages = ["", `payments/${twice}`, "payments", "payments?currency=UGX", `payments/${payment}`, "subscriptions", "subscriptions/sub_01kd4x7m0001", "credit", "credit/01a2a202-8d43-7a49-bd6d-8588e016ad4d/customer-1054", "disputes", "reconciliation", `reconciliation/${day(1)}`, `reconciliation/${day(2)}`, "reconciliation/2026-01-01", "ledger", "ledger/stripe:USD", "audit", "settings", "settings?app=01a2a202-8d43-7a49-bd6d-8588e016ad4d", "settings?app=01a2a202-8d51-76f5-a2d8-edf9261bb394", "providers", "providers/stripe", "providers/wechatpay", "providers/appstore", "nowhere"];
@@ -371,4 +372,69 @@ describe("by the keyboard", { concurrency: 3 }, () => {
     await page.waitForURL(/ledger$/);
     await close();
   });
+});
+
+describe("a change whose end is not what was asked", { concurrency: 3 }, () => {
+  test("a refund that the provider refuses is said to have failed, and why", async () => {
+    const { page, close } = await open(`payments/${payment}`);
+    await page.route("**/v1/payments/*/refunds", (r) => r.fulfill({ json: { id: "ref_2", status: "failed", failure_reason: "The balance is too low" } }));
+    await page.getByRole("button", { name: "Refund" }).click();
+    const dialog = page.locator("[role=dialog][data-nested]");
+    await dialog.getByLabel("Reason").fill("A test");
+    await dialog.getByRole("button", { name: "Continue" }).click();
+    await dialog.getByRole("button", { name: "Refund 36.90 USD" }).click();
+    await dialog.getByText("The provider refused this refund. No money went back.").filter({ visible: true }).waitFor();
+    await dialog.getByText("The balance is too low").last().waitFor({ state: "attached" });
+    assert.equal(await page.getByText("Refund sent to the provider").count(), 0);
+    await close();
+  });
+
+});
+
+test("the payments behind the overview's flow are of its days in UTC", async () => {
+  const { page, close } = await open("", { timezoneId: "Asia/Shanghai" });
+  await page.getByRole("button", { name: /^Stripe.*; Provider;/ }).click();
+  const asked = page.waitForRequest((r) => new URL(r.url()).pathname === "/v1/payments" && r.url().includes("to="));
+  await page.getByRole("dialog").getByRole("button", { name: /^See/ }).or(page.getByRole("dialog").getByRole("link", { name: /^See/ })).click();
+  const sent = new URL((await asked).url()).searchParams;
+  assert.match(sent.get("from")!, /T00:00:00\.000Z$/);
+  assert.match(sent.get("to")!, /T00:00:00\.000Z$/);
+  await page.getByText("Days in UTC").waitFor();
+  await close();
+});
+
+test("the figures of an app do not stand under another while it loads", async () => {
+  const { page, close } = await open("");
+  const todo = page.getByRole("region", { name: "To do" });
+  await todo.getByText("1 dispute due soon").waitFor();
+  await page.route((url) => url.pathname === "/v1/overview" && url.searchParams.has("app"), () => {});
+  await page.getByRole("combobox", { name: "App", exact: true }).click();
+  await page.getByRole("option", { name: "Fieldnotes" }).click();
+  await page.waitForURL(/app=/);
+  await todo.getByText("1 dispute due soon").waitFor({ state: "detached", timeout: 5000 });
+  await close();
+});
+
+test("the next deadline is of every open dispute, not of the newest page", async () => {
+  const context = await open("");
+  const { page, close } = context;
+  const due = (n: number) => new Date(Date.now() + n * 86_400_000 + 3_600_000).toISOString();
+  const dispute = (id: string, days: number) => ({ id, app: shop, payment_id: payment, amount: 100, currency: "USD", reason: "fraudulent", status: "needs_response", open: true, due_time: due(days), create_time: due(-1) });
+  await page.route("**/v1/disputes?**", (r) => r.fulfill({ json: new URL(r.request().url()).searchParams.get("page_token") ? { disputes: [dispute("dp_old", 2)] } : { disputes: [dispute("dp_new", 9)], next_page_token: "2" } }));
+  await page.goto(`${base}/#/disputes`);
+  const figures = page.locator("[class*='@container/figures']");
+  await figures.getByText("2 days left").waitFor();
+  await close();
+});
+
+test("unpaid subscriptions are told apart from the past due, each with its list", async () => {
+  const { page, close } = await open("payments");
+  await page.route("**/v1/overview?**", async (r) => {
+    const o = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...o, attention: { ...o.attention, past_due: 3, unpaid: 2 } } });
+  });
+  await page.goto(`${base}/#/`);
+  const todo = page.getByRole("region", { name: "To do" });
+  for (const [text, status] of [["1 past-due subscription", "past_due"], ["2 unpaid subscriptions", "unpaid"]]) assert.equal(await todo.locator("li", { hasText: text }).getByRole("link").getAttribute("href"), `/#/subscriptions?status=${status}`);
+  await close();
 });

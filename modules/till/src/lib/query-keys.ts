@@ -19,6 +19,7 @@ export const qk = {
   subscriptions: (filter: Filter) => ["subscriptions", filter] as const,
   subscription: (id: string) => ["subscription", id] as const,
   disputes: (filter: Filter) => ["disputes", filter] as const,
+  openDisputes: (app: string) => ["open-disputes", app] as const,
   reconciliations: () => ["reconciliations"] as const,
   reconciliation: (day: string) => ["reconciliation", day] as const,
   ledgerAccounts: () => ["ledger-accounts"] as const,

@@ -6,7 +6,7 @@ import { Figure, Figures } from "@luminyra/console/section";
 import { Badge } from "@luminyra/console/ui/badge";
 import { Card } from "@luminyra/console/ui/card";
 import { When } from "@luminyra/console/when";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { Clock, MessageSquareWarning, Scale } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,7 @@ import { useLabel } from "@/hooks/use-label";
 import { useOptions } from "@/hooks/use-options";
 import type { Dispute } from "@/lib/api";
 import { daysLeft } from "@/lib/days";
-import { disputesQuery, pageSize, usePages } from "@/lib/queries";
+import { disputesQuery, openDisputesQuery, pageSize, usePages } from "@/lib/queries";
 
 const route = getRouteApi("/disputes");
 
@@ -73,12 +73,12 @@ export function Disputes() {
 // and when the first of those is due, whatever the list below is narrowed to.
 function Standing({ app }: { app?: string }) {
   const { t } = useTranslation();
-  const q = useInfiniteQuery(disputesQuery({ state: "open", app }));
-  const open = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const q = useQuery(openDisputesQuery(app));
+  const open = q.data?.items ?? [];
   const asked = open.filter((d) => d.status.endsWith("needs_response"));
-  const next = asked.flatMap((d) => d.due_time ?? []).sort()[0];
-  // The API counts none: past the pages read there may be more.
-  const written = (n: number) => (q.data ? (q.hasNextPage ? `${n}+` : n) : "—");
+  // With more than were read, one of those may be due before.
+  const next = q.data?.more ? undefined : asked.flatMap((d) => d.due_time ?? []).sort()[0];
+  const written = (n: number) => (q.data ? (q.data.more ? `${n}+` : n) : "—");
   return (
     <Figures columns={3} className="mb-5">
       <Figure icon={Scale} label={t("disputes.figures.open")} loading={q.isPending} value={written(open.length)} sub={app && <AppName app={app} />} />
