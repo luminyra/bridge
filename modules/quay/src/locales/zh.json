@@ -259,7 +259,7 @@
     "streamTimeout": "流超时",
     "streamTimeoutNote": "gRPC 调用、WebSocket 和服务器推送事件。",
     "rateLimits": "限流",
-    "rateLimitsNote": "每秒请求数，另加突发量；留空表示不限。共享限流在 TOML 中设置。",
+    "rateLimitsNote": "每个周期内的请求数，另加突发量。周期留空为 1 秒，速率留空表示不限。共享限流在 TOML 中设置。",
     "global": "整个路由",
     "perIP": "每个客户端 IP",
     "perSubject": "每个调用方",

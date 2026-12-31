@@ -259,7 +259,7 @@
     "streamTimeout": "Stream timeout",
     "streamTimeoutNote": "gRPC calls, WebSocket and server-sent events.",
     "rateLimits": "Rate limits",
-    "rateLimitsNote": "Requests a second with a burst on top; empty means no limit. Shared limits are in the TOML.",
+    "rateLimitsNote": "Requests in each period, with a burst on top. An empty period is one second; an empty rate means no limit. Shared limits are in the TOML.",
     "global": "Whole route",
     "perIP": "Per client IP",
     "perSubject": "Per caller",

@@ -309,6 +309,8 @@ function ResourceEditor<V extends FieldValues>({ kind, def }: { kind: Kind; def:
           ) : tab === "form" ? (
             <form
               noValidate
+              // The answer fills the form anew: what was typed meanwhile would be lost.
+              inert={save.isPending}
               onSubmit={(e) => {
                 e.preventDefault();
                 submit();
@@ -317,7 +319,7 @@ function ResourceEditor<V extends FieldValues>({ kind, def }: { kind: Kind; def:
               <def.Fields form={form} control={form.control} others={others.data ?? []} creating={creating} spec={base} />
             </form>
           ) : (
-            <Card className="gap-3 px-4 py-4">
+            <Card inert={save.isPending} className="gap-3 px-4 py-4">
               <p className="text-xs text-muted-foreground">{t(`${key}.tomlNote`)}</p>
               <Textarea
                 aria-label={t("resources.advanced")}

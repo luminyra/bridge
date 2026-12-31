@@ -10,10 +10,11 @@ import { Trans, useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { ChoiceField, SwitchField, TextField } from "@/components/fields";
-import { compact, get, mergeRows, objs, type Obj, splitList, str, strs } from "@/lib/spec";
+import { keysPatch, keyValues } from "@/lib/managed";
+import { get, objs, type Obj, splitList, str, strs } from "@/lib/spec";
 
 import type { FormDef, FormProps } from "./form-def";
-import { duration, nameField, reference } from "./validators";
+import { complete, nameField, reference, signedDuration } from "./validators";
 
 export const providerKinds = ["jwt", "ward", "api_key", "hmac", "mtls"] as const;
 export type ProviderKind = (typeof providerKinds)[number];
@@ -37,9 +38,11 @@ const schema = (t: TFunction) =>
     bearer: z.boolean(),
     storeURL: z.string().trim(),
     storeToken: reference(t),
-    cacheTTL: duration(t),
-    hmacKeys: z.array(z.object({ id: z.string().trim(), secret: reference(t), subject: z.string().trim() })),
+    cacheTTL: signedDuration(t),
+    hmacKeys: z.array(z.object({ index: z.number(), id: z.string().trim(), secret: reference(t), subject: z.string().trim() })),
     allow: z.string(),
+  }).superRefine((v, ctx) => {
+    if (v.kind === "hmac") complete(t, ctx, "hmacKeys", "id", v.hmacKeys);
   });
 
 export type ProviderValues = z.output<ReturnType<typeof schema>>;
@@ -60,7 +63,7 @@ function values(s: Obj): ProviderValues {
     storeURL: str(s, "api_key.store.url"),
     storeToken: str(s, "api_key.store.token"),
     cacheTTL: str(s, "api_key.cache_ttl"),
-    hmacKeys: objs(s, "hmac.keys").map((k) => ({ id: String(k.id ?? ""), secret: String(k.secret ?? ""), subject: String(k.subject ?? "") })),
+    hmacKeys: objs(s, "hmac.keys").map(keyValues),
     allow: strs(s, "mtls.allow").join(", "),
   };
 }
@@ -92,7 +95,7 @@ function patch(v: ProviderValues, s: Obj): Record<string, unknown> {
       });
       break;
     case "hmac":
-      out["hmac.keys"] = mergeRows(objs(s, "hmac.keys"), v.hmacKeys.filter((k) => k.id).map((k) => compact({ id: k.id, secret: k.secret, subject: k.subject })), "id");
+      out["hmac.keys"] = keysPatch(v.hmacKeys, objs(s, "hmac.keys"));
       // A key without the reference in the form keeps its secret_file.
       break;
     case "mtls":
@@ -180,7 +183,7 @@ function ProviderFields({ control, creating, spec }: FormProps<ProviderValues>) 
                   </Button>
                 </div>
               ))}
-              <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => hmacKeys.append({ id: "", secret: "", subject: "" })}>
+              <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => hmacKeys.append(keyValues())}>
                 <Plus data-icon="inline-start" />
                 {t("providers.addKey")}
               </Button>

@@ -1,4 +1,4 @@
-import { applyPatch, isObj, num, objs, type Obj, str } from "./spec.ts";
+import { applyPatch, filled, isObj, num, objs, type Obj, str } from "./spec.ts";
 
 export function platformValues(name = "", spec: Obj = {}) {
   return { name, original: name, minimum: str(spec, "minimum"), recommended: str(spec, "recommended"), upgrade_url: str(spec, "upgrade_url") };
@@ -28,6 +28,16 @@ export function policyPatch({ platforms, ...settings }: ReturnType<typeof policy
       return [name, applyPatch(isObj(old) ? old : {}, versions)];
     })),
   };
+}
+
+export function keyValues(k: Obj = {}, index = -1) {
+  return { index, id: str(k, "id"), secret: str(k, "secret"), subject: str(k, "subject") };
+}
+
+// keysPatch keeps the settings of a signing key that the form does not show,
+// such as its tenant and scopes, with that key when its ID changes.
+export function keysPatch(rows: ReturnType<typeof keyValues>[], before: Obj[]) {
+  return rows.filter(filled).map(({ index, ...key }) => applyPatch(before[index] ?? {}, key));
 }
 
 export function siteValues(s: Obj = {}, index = -1) {

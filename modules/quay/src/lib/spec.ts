@@ -80,6 +80,12 @@ export function compact(o: Obj): Obj {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => !isEmpty(v)));
 }
 
+// filled says whether something is typed in a row of a form. A blank row is
+// left out of what is saved; one that is not must be complete.
+export function filled(row: Obj): boolean {
+  return Object.values(row).some((v) => typeof v === "string" && v.trim() !== "");
+}
+
 // mergeRows turns a form's rows back into a list of tables, each keeping
 // the keys the form does not show from the table it was opened with: the
 // one with the same value of key.
@@ -116,6 +122,9 @@ export function num(text: string): number | undefined {
 
 // A Go duration, as quay's durations are written: 5s, 1m30s, 250ms.
 export const durationPattern = /^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$/;
+
+// Where a negative duration has a meaning of its own.
+export const signedDurationPattern = new RegExp(durationPattern.source.replace("^", "^-?"));
 
 // A secret written as a reference to the gateway's environment.
 export const referencePattern = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { applyPatch, durationPattern, get, isEmpty, mergeRows, num, referencePattern, splitList, str, strs } from "./spec.ts";
+import { applyPatch, durationPattern, filled, get, isEmpty, mergeRows, num, referencePattern, signedDurationPattern, splitList, str, strs } from "./spec.ts";
 
 const route = { name: "orders", cluster: "orders", match: { prefix: "/v1/orders" }, plugins: { auth: { providers: ["users"] }, cache: { ttl: "30s" } }, retry: { attempts: 2 } };
 
@@ -41,7 +41,14 @@ test("lists, numbers and empties", () => {
 test("durations and secret references", () => {
   for (const d of ["5s", "1m30s", "250ms", "1.5h"]) assert.match(d, durationPattern);
   for (const d of ["5", "s", "5 s", "-1s"]) assert.doesNotMatch(d, durationPattern);
+  for (const d of ["-1s", "1m30s"]) assert.match(d, signedDurationPattern);
+  for (const d of ["-", "1m-30s", "--1s"]) assert.doesNotMatch(d, signedDurationPattern);
   assert.match("${HMAC_SECRET}", referencePattern);
   assert.doesNotMatch("hunter2", referencePattern);
   assert.doesNotMatch("${1BAD}", referencePattern);
+});
+
+test("a row counts as blank only when nothing is typed in it", () => {
+  assert.equal(filled({ index: 2, id: "", secret: " " }), false);
+  assert.equal(filled({ cluster: "", weight: "10" }), true);
 });

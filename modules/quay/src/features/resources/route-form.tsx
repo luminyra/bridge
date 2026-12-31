@@ -9,11 +9,11 @@ import { z } from "zod";
 
 import { ChoiceField, PickField, SelectField, SwitchField, TextField } from "@/components/fields";
 import type { Item } from "@/lib/api";
-import { applyPatch, compact, get, mergeRows, num, objs, type Obj, splitList, str, strs } from "@/lib/spec";
+import { applyPatch, compact, filled, get, mergeRows, num, objs, type Obj, splitList, str, strs } from "@/lib/spec";
 
 import { type FormDef, type FormProps } from "./form-def";
 import { RouteWay, type Step } from "./route-way";
-import { duration, listText, nameField, number } from "./validators";
+import { complete, duration, listText, nameField, number } from "./validators";
 
 const schema = (t: TFunction) =>
   z.object({
@@ -32,8 +32,10 @@ const schema = (t: TFunction) =>
     timeout: duration(t),
     streamTimeout: duration(t),
     globalRate: number(t),
+    globalPer: duration(t),
     globalBurst: number(t),
     ipRate: number(t),
+    ipPer: duration(t),
     ipBurst: number(t),
     subjectRate: number(t),
     subjectPer: duration(t),
@@ -44,6 +46,8 @@ const schema = (t: TFunction) =>
     corsHeaders: listText,
     corsCredentials: z.boolean(),
     corsMaxAge: duration(t),
+  }).superRefine((v, ctx) => {
+    if (v.targetMode === "split") complete(t, ctx, "split", "cluster", v.split);
   });
 
 export type RouteValues = z.output<ReturnType<typeof schema>>;
@@ -65,8 +69,10 @@ function values(s: Obj): RouteValues {
     timeout: str(s, "timeout"),
     streamTimeout: str(s, "stream_timeout"),
     globalRate: str(s, "plugins.rate_limit.global.rate"),
+    globalPer: str(s, "plugins.rate_limit.global.per"),
     globalBurst: str(s, "plugins.rate_limit.global.burst"),
     ipRate: str(s, "plugins.rate_limit.per_ip.rate"),
+    ipPer: str(s, "plugins.rate_limit.per_ip.per"),
     ipBurst: str(s, "plugins.rate_limit.per_ip.burst"),
     subjectRate: str(s, "plugins.rate_limit.per_subject.rate"),
     subjectPer: str(s, "plugins.rate_limit.per_subject.per"),
@@ -88,7 +94,7 @@ function patch(v: RouteValues, s: Obj): Record<string, unknown> {
     "match.hosts": splitList(v.hosts),
     "match.methods": splitList(v.methods).map((m) => m.toUpperCase()),
     cluster: v.targetMode === "cluster" ? v.cluster : undefined,
-    split: v.targetMode === "split" ? mergeRows(objs(s, "split"), v.split.filter((x) => x.cluster).map((x) => compact({ cluster: x.cluster, weight: num(x.weight) })), "cluster") : undefined,
+    split: v.targetMode === "split" ? mergeRows(objs(s, "split"), v.split.filter(filled).map((x) => compact({ cluster: x.cluster, weight: num(x.weight) })), "cluster") : undefined,
     "plugins.client_policy": v.clientPolicy,
     "plugins.auth.public": v.authMode === "public" ? true : undefined,
     "plugins.auth.providers": v.authMode === "providers" ? v.providers : undefined,
@@ -96,8 +102,10 @@ function patch(v: RouteValues, s: Obj): Record<string, unknown> {
     timeout: v.timeout,
     stream_timeout: v.streamTimeout,
     "plugins.rate_limit.global.rate": num(v.globalRate),
+    "plugins.rate_limit.global.per": v.globalPer,
     "plugins.rate_limit.global.burst": num(v.globalBurst),
     "plugins.rate_limit.per_ip.rate": num(v.ipRate),
+    "plugins.rate_limit.per_ip.per": v.ipPer,
     "plugins.rate_limit.per_ip.burst": num(v.ipBurst),
     "plugins.rate_limit.per_subject.rate": num(v.subjectRate),
     "plugins.rate_limit.per_subject.per": v.subjectPer,
@@ -190,8 +198,8 @@ function RouteFields({ control, others, creating }: FormProps<RouteValues>) {
 
       <Row title={t("routes.rateLimits")} description={t("routes.rateLimitsNote")}>
         <div className="flex flex-col gap-5">
-          <LimitRow label={t("routes.global")} control={control} rate="globalRate" burst="globalBurst" />
-          <LimitRow label={t("routes.perIP")} control={control} rate="ipRate" burst="ipBurst" />
+          <LimitRow label={t("routes.global")} control={control} rate="globalRate" burst="globalBurst" per="globalPer" />
+          <LimitRow label={t("routes.perIP")} control={control} rate="ipRate" burst="ipBurst" per="ipPer" />
           <LimitRow label={t("routes.perSubject")} control={control} rate="subjectRate" burst="subjectBurst" per="subjectPer" />
         </div>
       </Row>
@@ -218,7 +226,7 @@ function RouteFields({ control, others, creating }: FormProps<RouteValues>) {
   );
 }
 
-function LimitRow({ label, control, rate, burst, per }: { label: string; control: FormProps<RouteValues>["control"]; rate: keyof RouteValues; burst: keyof RouteValues; per?: keyof RouteValues }) {
+function LimitRow({ label, control, rate, burst, per }: { label: string; control: FormProps<RouteValues>["control"]; rate: keyof RouteValues; burst: keyof RouteValues; per: keyof RouteValues }) {
   const { t } = useTranslation();
   return (
     <fieldset className="grid grid-cols-3 items-start gap-3 sm:grid-cols-[10rem_1fr_1fr_1fr]">
@@ -228,7 +236,7 @@ function LimitRow({ label, control, rate, burst, per }: { label: string; control
       </span>
       <TextField control={control} name={rate} label={t("routes.rate")} mono placeholder="—" />
       <TextField control={control} name={burst} label={t("routes.burst")} mono placeholder="—" />
-      {per ? <TextField control={control} name={per} label={t("routes.per")} mono placeholder="1s" /> : <span />}
+      <TextField control={control} name={per} label={t("routes.per")} mono placeholder="1s" />
     </fieldset>
   );
 }

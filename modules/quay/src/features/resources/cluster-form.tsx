@@ -9,10 +9,10 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { ChoiceField, SelectField, SwitchField, TextField } from "@/components/fields";
-import { compact, get, mergeRows, num, objs, type Obj, str } from "@/lib/spec";
+import { compact, filled, get, mergeRows, num, objs, type Obj, str } from "@/lib/spec";
 
 import type { FormDef, FormProps } from "./form-def";
-import { duration, nameField, number } from "./validators";
+import { complete, duration, nameField, number } from "./validators";
 
 const policies = ["round_robin", "random", "least_request", "peak_ewma", "ring_hash"] as const;
 
@@ -35,6 +35,8 @@ const schema = (t: TFunction) =>
     policy: z.string(),
     hashHeader: z.string().trim(),
     maxRequests: number(t),
+  }).superRefine((v, ctx) => {
+    if (v.source === "endpoints") complete(t, ctx, "endpoints", "address", v.endpoints);
   });
 
 export type ClusterValues = z.output<ReturnType<typeof schema>>;
@@ -68,7 +70,7 @@ function patch(v: ClusterValues, s: Obj): Record<string, unknown> {
     protocol: v.protocol === "http1" && !get(s, "protocol") ? undefined : v.protocol,
     tls: v.protocol === "http1" && v.tls ? true : undefined,
     server_name: v.serverName,
-    endpoints: v.source === "endpoints" ? mergeRows(objs(s, "endpoints"), v.endpoints.filter((e) => e.address).map((e) => compact({ address: e.address, weight: num(e.weight), zone: e.zone })), "address") : undefined,
+    endpoints: v.source === "endpoints" ? mergeRows(objs(s, "endpoints"), v.endpoints.filter(filled).map((e) => compact({ address: e.address, weight: num(e.weight), zone: e.zone })), "address") : undefined,
     "discovery.discoverer": v.source === "discovery" ? v.discoverer : undefined,
     "discovery.service": v.source === "discovery" ? v.service : undefined,
     "load_balancing.policy": v.policy === "round_robin" && !get(s, "load_balancing.policy") ? undefined : v.policy,

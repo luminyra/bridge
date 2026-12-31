@@ -225,6 +225,44 @@ describe("what people come to do", () => {
     await close();
   });
 
+  test("a row that lacks its cluster is pointed out, and nothing is typed while a save is on its way", async () => {
+    const { page, close } = await open("routes/weir-models");
+    try {
+      await page.getByRole("button", { name: "Add a share" }).click();
+      const weight = page.getByRole("textbox", { name: "Weight" });
+      await weight.last().fill("5");
+      const puts: { spec: { split: object[]; plugins: { rate_limit?: object } } }[] = [];
+      let release = () => {};
+      await page.route("**/v1/resources/route/weir-models", async (route) => {
+        if (route.request().method() !== "PUT") return route.continue();
+        puts.push(route.request().postDataJSON());
+        await new Promise<void>((resolve) => (release = resolve));
+        return route.continue();
+      });
+      const save = page.getByRole("button", { name: "Save to draft" });
+      await save.click();
+      await page.getByText("Required.").waitFor();
+      assert.equal(puts.length, 0);
+      await page.getByRole("button", { name: "Remove", exact: true }).last().click();
+      const perIP = page.getByRole("group", { name: "Per client IP" });
+      await perIP.getByLabel("Rate").fill("100");
+      const per = perIP.getByLabel("Per", { exact: true });
+      await per.fill("1m");
+      await save.click();
+      await page.waitForFunction(() => document.querySelector("form")?.inert);
+      await per.evaluate((e) => e.focus());
+      await page.keyboard.type("9");
+      release();
+      await page.waitForFunction(() => !document.querySelector("form")?.inert);
+      assert.equal(puts[0].spec.split.length, 2);
+      assert.deepEqual((puts[0].spec.plugins.rate_limit as { per_ip: object }).per_ip, { rate: 100, per: "1m" });
+      assert.equal(await per.inputValue(), "1m");
+    } finally {
+      await page.request.get(`${base}/look/reset`);
+      await close();
+    }
+  });
+
   // This one changes the draft, and puts it back.
   test("a cluster is deleted from its row, once confirmed, and can be restored there", async () => {
     const { page, problems, close } = await open("clusters");

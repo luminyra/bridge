@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { platformValues, policyPatch, policyValues, setPatch, setValues, siteValues } from "./managed.ts";
+import { keysPatch, keyValues, platformValues, policyPatch, policyValues, setPatch, setValues, siteValues } from "./managed.ts";
 import { applyPatch } from "./spec.ts";
 import { specToTOML, tomlToSpec } from "./toml.ts";
 
@@ -32,4 +32,16 @@ test("switching from a redirect to the gateway never uses the redirect URL as th
   assert.deepEqual(setPatch(values, spec).sites, spec.sites);
   values.sites[0].action = "gateway";
   assert.deepEqual(setPatch(values, spec).sites, [{ action: "gateway" }]);
+});
+
+test("a signing key keeps its tenant, scopes and secret file when its ID changes", () => {
+  const before = [
+    { id: "a", secret_file: "/run/a", subject: "one", tenant: "t1", scopes: ["read"] },
+    { id: "b", secret: "${B}", subject: "two", tenant: "t2" },
+  ];
+  const rows = before.map(keyValues);
+  [rows[0].id, rows[1].id] = ["b", "a"];
+  rows.push(keyValues());
+  assert.deepEqual(keysPatch(rows, before), [{ ...before[0], id: "b" }, { ...before[1], id: "a" }]);
+  assert.deepEqual(keysPatch(rows.slice(1), before), [{ ...before[1], id: "a" }]);
 });
