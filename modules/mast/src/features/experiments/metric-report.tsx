@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { useTranslation } from "react-i18next";
 
 import type { MetricResult, VariantStats } from "@/lib/api";
-import { count, percent, pValue, signed } from "@/lib/format";
+import { count, difference, liftText, percent, pValue, signed } from "@/lib/format";
 
 // Where the table is narrow, the two counts go under the rate they make.
 const narrow = "@max-[38rem]/table:hidden";
@@ -19,7 +19,7 @@ export function MetricReport({ title, result, control, guardrail }: { title: str
   const { metric, variants } = result;
   const rate = metric.kind === "METRIC_KIND_CONVERSION";
   const write = rate ? (v: number) => percent(v) : count;
-  const diff = rate ? (v: number) => `${(v * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${t("experiments.points")}` : count;
+  const diff = difference(rate, t("experiments.points"));
   const treated = variants.filter((v) => v.variant !== control);
   const measured = treated.filter((v) => v.ciLow !== 0 || v.ciHigh !== 0);
   const edge = Math.max(...measured.flatMap((v) => [Math.abs(v.ciLow), Math.abs(v.ciHigh)]), 0) * 1.15;
@@ -60,7 +60,7 @@ export function MetricReport({ title, result, control, guardrail }: { title: str
                   {count(Number(v.conversions))} / {count(Number(v.exposures))}
                 </span>
               </TableCell>
-              <TableCell>{v.variant === control || Number(v.exposures) === 0 ? "—" : <Lift v={v} />}</TableCell>
+              <TableCell>{v.variant === control || Number(v.exposures) === 0 ? "—" : <Lift v={v} diff={diff} />}</TableCell>
               <TableCell>{v.variant === control || Number(v.exposures) === 0 ? "—" : pValue(v.pValue)}</TableCell>
             </TableRow>
           ))}
@@ -84,8 +84,8 @@ export function MetricReport({ title, result, control, guardrail }: { title: str
   );
 }
 
-function Lift({ v }: { v: VariantStats }) {
-  return <span className={cn(v.significant && "font-medium")}>{signed(v.relativeLift, (x) => percent(x, 1))}</span>;
+function Lift({ v, diff }: { v: VariantStats; diff: (v: number) => string }) {
+  return <span className={cn(v.significant && "font-medium")}>{liftText(v, diff)}</span>;
 }
 
 // Interval draws how far a variant is from the control with its 95% interval,

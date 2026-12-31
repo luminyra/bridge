@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { changes, type Doc, docText, flagText, keepKilled, killedFlags, parseDoc, rebase, referrers, sameFlag, validKey, variantsOf } from "./doc.ts";
+import { changes, type Doc, docText, flagText, keepKilled, killedFlags, parseDoc, readDoc, rebase, referrers, sameFlag, validKey, variantsOf, weightsOf } from "./doc.ts";
 
 const doc = (flags: Doc["flags"]): Doc => ({ flags });
 
@@ -67,4 +67,17 @@ test("keys and referrers", () => {
   assert.ok(validKey("checkout.new-flow:v2"));
   assert.ok(!validKey("a b") && !validKey(""));
   assert.deepEqual(referrers(doc({ a: { default: "off" }, b: { default: "off", requires: [{ flag: "a" }] } }), "a"), ["b"]);
+});
+
+test("only an object of flags alone is read as a document", () => {
+  assert.deepEqual(readDoc('{"flags":{"a":{"default":"on"}}}'), { flags: { a: { default: "on" } } });
+  assert.deepEqual(readDoc('{"flags":{}}'), { flags: {} });
+  for (const text of ['{"flag":{"a":{"default":"on"}}}', "{}", "[]", "null", "3", '{"flags":null}', '{"flags":[]}', '{"flags":{},"more":1}']) assert.equal(readDoc(text), undefined, text);
+});
+
+test("an experiment expects each variant once, without those that weigh nothing", () => {
+  const split = [{ variant: "a", weight: 1 }, { variant: "b", weight: 1 }, { variant: "c", weight: 0 }, { variant: "a", weight: 2 }];
+  assert.deepEqual(weightsOf({ default: "a", rules: [{ id: "s", split }] }), [{ variant: "a", weight: 3 }, { variant: "b", weight: 1 }]);
+  assert.deepEqual(weightsOf({ default: "off" }), [{ variant: "off", weight: 1 }, { variant: "on", weight: 1 }]);
+  assert.deepEqual(weightsOf(undefined), []);
 });

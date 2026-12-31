@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { bucketLabel, count, formatIn, goDuration, percent, pValue, relative, shortSHA, signed, when } from "./format.ts";
+import { bucketLabel, count, difference, formatIn, goDuration, liftText, percent, pValue, relative, shortSHA, signed, when } from "./format.ts";
 
 test("relative says how long ago", () => {
   const now = Date.parse("2026-03-01T12:00:00Z");
@@ -52,4 +52,12 @@ test("dates follow the console's language and keep the browser's region", () => 
   assert.match(when("2026-03-01T09:30:00", now), /1 Mar/);
   formatIn("en", "en-US");
   assert.match(when("2026-03-01T09:30:00", now), /Mar 1/);
+});
+
+test("a lift over nothing is written as the difference itself", () => {
+  const diff = difference(true, "pp");
+  assert.equal(liftText({ lift: 0.05, relativeLift: 0 }, diff), "+5 pp");
+  assert.equal(liftText({ lift: -3, relativeLift: 0 }, difference(false, "pp")), "−3");
+  assert.equal(liftText({ lift: 0.012, relativeLift: 0.145 }, diff), "+14.5%");
+  assert.equal(liftText({ lift: 0, relativeLift: 0 }, diff), "0%");
 });

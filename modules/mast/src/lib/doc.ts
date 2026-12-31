@@ -46,11 +46,31 @@ export function parseDoc(json: string | undefined): Doc {
   return { flags: doc.flags ?? {} };
 }
 
+// readDoc reads a document that somebody wrote, or answers undefined when it is
+// not one: an object of flags and nothing else. Read by parseDoc, a slip in the
+// name "flags" would take every flag out.
+export function readDoc(json: string): Doc | undefined {
+  const isObject = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
+  const doc = JSON.parse(json) as Doc;
+  return isObject(doc) && Object.keys(doc).join() === "flags" && isObject(doc.flags) ? doc : undefined;
+}
+
 // variantsOf names a flag's variants; a boolean flag without any has off
 // and on.
 export function variantsOf(flag: Flag): Record<string, unknown> {
   if (flag.variants && Object.keys(flag.variants).length > 0) return flag.variants;
   return (flag.type ?? "bool") === "bool" ? { off: false, on: true } : {};
+}
+
+// weightsOf are the shares a flag deals its variants: those of its first rule
+// with a split, each variant once and without what weighs nothing, or the same
+// for each.
+export function weightsOf(flag: Flag | undefined): Weight[] {
+  const split = flag?.rules?.find((r) => r.split?.length)?.split;
+  if (!split) return Object.keys(flag ? variantsOf(flag) : {}).map((variant) => ({ variant, weight: 1 }));
+  const sums = new Map<string, number>();
+  for (const w of split) if (w.weight > 0) sums.set(w.variant, (sums.get(w.variant) ?? 0) + w.weight);
+  return [...sums].map(([variant, weight]) => ({ variant, weight }));
 }
 
 // The order a flag is written in, the one of vane's documentation. The

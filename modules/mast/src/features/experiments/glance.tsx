@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { Interval } from "@/features/experiments/metric-report";
 import type { Experiment, Results } from "@/lib/api";
-import { percent, signed } from "@/lib/format";
+import { difference, liftText, percent } from "@/lib/format";
 import { resultsQuery } from "@/lib/queries";
 import { useScope } from "@/lib/scope";
 
@@ -23,10 +23,11 @@ export function Glance({ e }: { e: Experiment }) {
   const treated = r.data.primary?.variants.filter((v) => v.variant !== e.controlVariant && (v.ciLow !== 0 || v.ciHigh !== 0)) ?? [];
   if (treated.length === 0) return <span className="text-xs text-muted-foreground">{t("glance.noData")}</span>;
   const edge = Math.max(...treated.flatMap((v) => [Math.abs(v.ciLow), Math.abs(v.ciHigh)])) * 1.15;
+  const diff = difference(r.data.primary?.metric.kind === "METRIC_KIND_CONVERSION", t("experiments.points"));
   return (
     <div className="flex w-full min-w-40 flex-col gap-1.5">
       {treated.map((v) => {
-        const lift = signed(v.relativeLift, (x) => percent(x, 1));
+        const lift = liftText(v, diff);
         const sure = t(v.significant ? "experiments.significant" : "experiments.notSignificant");
         return (
           <div key={v.variant} className="flex flex-col gap-1">

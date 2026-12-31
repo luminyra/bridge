@@ -16,19 +16,11 @@ import { z } from "zod";
 import { ChoiceField, SelectField, TextField } from "@/components/fields";
 import { Note } from "@/components/note";
 import { api, envPath, type Experiment } from "@/lib/api";
-import { type Flag, variantsOf } from "@/lib/doc";
+import { type Flag, weightsOf } from "@/lib/doc";
 import { eventsQuery, schemasQuery, workspaceQuery } from "@/lib/queries";
 import { useScope } from "@/lib/scope";
 
 const blankMetric = { name: "", eventName: "", kind: "METRIC_KIND_CONVERSION" as const, hours: "" };
-
-// weightsOf are the shares a flag deals its variants: those of its first
-// rule with a split, or the same for each.
-function weightsOf(flag: Flag | undefined): { variant: string; weight: string }[] {
-  const split = flag?.rules?.find((r) => r.split?.length)?.split;
-  if (split) return split.map((w) => ({ variant: w.variant, weight: String(w.weight) }));
-  return Object.keys(flag ? variantsOf(flag) : {}).map((v) => ({ variant: v, weight: "1" }));
-}
 
 // NewExperiment sets an experiment up as a draft; it counts nobody until
 // a publisher starts it.
@@ -60,10 +52,11 @@ export function NewExperiment({ flag: asked }: { flag?: string }) {
   const guardrails = useFieldArray({ control, name: "guardrails" });
   const picked = flags[flagKey] as Flag | undefined;
   const pick = (key: string) => {
-    const of = weightsOf(flags[key]);
+    const of = weightsOf(flags[key]).map((w) => ({ variant: w.variant, weight: String(w.weight) }));
+    const fallback = flags[key]?.default ?? "";
     form.setValue("flagKey", key, { shouldValidate: true });
     form.setValue("weights", of);
-    form.setValue("controlVariant", flags[key]?.default ?? of[0]?.variant ?? "");
+    form.setValue("controlVariant", of.some((w) => w.variant === fallback) ? fallback : "");
   };
   const names = useEventNames();
   const metric = (m: Values["primary"], guardrail: boolean) => ({ name: m.name, eventName: m.eventName, kind: m.kind, guardrail, windowSeconds: String(Math.round(Number(m.hours || 0) * 3600)) });
@@ -111,6 +104,7 @@ export function NewExperiment({ flag: asked }: { flag?: string }) {
         <SelectField control={control} name="controlVariant" label={t("experiments.control")} description={t("experiments.controlNote")} icon={<GitBranch />} placeholder={t("flags.pickVariant")} items={weights.map((x) => ({ value: x.variant, label: x.variant }))} />
       </div>
       {picked && !picked.rules?.some((r) => r.split?.length) && <Note tone="warning">{t("experiments.noSplit")}</Note>}
+      {picked && weights.length < 2 && <Note tone="warning">{t("experiments.twoVariants")}</Note>}
       {weights.length > 0 && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">{t("experiments.weights")}</legend>

@@ -22,6 +22,14 @@ export const percent = (v: number, digits = 2) => `${(v * 100).toLocaleString(un
 // signed writes a difference with its sign, a minus as −.
 export const signed = (v: number, write: (v: number) => string) => (v > 0 ? "+" : v < 0 ? "−" : "") + write(Math.abs(v));
 
+// difference writes how far two results of a metric are apart: rates in
+// percentage points, named by points, and means as numbers.
+export const difference = (rate: boolean, points: string) => (rate ? (v: number) => `${(v * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${points}` : count);
+
+// liftText writes a variant's change relative to the control. mast has none
+// where the control is zero, and says 0 then: the difference itself is written.
+export const liftText = (v: { lift: number; relativeLift: number }, diff: (v: number) => string) => (v.relativeLift === 0 && v.lift !== 0 ? signed(v.lift, diff) : signed(v.relativeLift, (x) => percent(x, 1)));
+
 // pValue writes a p-value to three places, and one too small for them as
 // such.
 export const pValue = (p: number) => (p < 0.001 ? "< 0.001" : p.toFixed(3));
