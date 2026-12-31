@@ -21,6 +21,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Labelled, ModelMark, ProviderMark } from "@/components/brand";
+import { CostNote, useCostNote } from "@/components/cost-note";
 import { color } from "@luminyra/console/lib/chart-colors";
 import { chartHeight } from "@/components/charts/height";
 import { type Row, type Series, TimeChart } from "@luminyra/console/charts/time-chart";
@@ -62,7 +63,7 @@ export interface UsageFilter {
 // Views are the tabs beside the breakdown, for who may see them.
 export interface Views {
   trends: (p: { from: string; to: string; scope: Record<string, string> }) => ReactNode;
-  requests: (p: { scope: Record<string, string> }) => ReactNode;
+  requests: (p: { scope: { from: string; to: string } & Record<string, string> }) => ReactNode;
 }
 
 // The groupings whose rows open that one's usage.
@@ -79,8 +80,7 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
   const from = filter.from ?? utcDay(29);
   const to = filter.to ?? utcDay(0);
   const [measure, setMeasure] = useState<Measure>("requests");
-  // The usage log filters by member and application, not by project.
-  const sampleScope = Object.fromEntries((["member", "application"] as const).filter((d) => filter[d]).map((d) => [d, filter[d] as string]));
+  const costNote = useCostNote();
   const scope = Object.fromEntries(drillable.filter((d) => filter[d]).map((d) => [d, filter[d] as string]));
   // Narrowed to one, grouping by it again would show one row: group by model.
   const by0 = groups.find((g) => g === filter.by) ?? groups[0];
@@ -170,7 +170,10 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
           <span className="hidden h-1 w-12 overflow-hidden rounded-full bg-muted sm:inline-block @max-3xl/table:hidden" aria-hidden="true">
             <span className="block h-full w-(--share) rounded-full bg-(--chart-solo)" style={{ "--share": `${totalCost ? (Number(r.cost) / totalCost) * 100 : 0}%` } as React.CSSProperties} />
           </span>
-          {money(r.cost)}
+          <span>
+            {money(r.cost)}
+            {costNote([r]) && <span className="block text-xs text-muted-foreground">{costNote([r])}</span>}
+          </span>
         </span>
       ),
       meta: { align: "right" },
@@ -180,8 +183,8 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
     download(
       `weir-usage-${by}-${from}-${to}.csv`,
       csv(
-        [by, "requests", "errors", "input_tokens", "cache_read_tokens", "cache_write_tokens", "output_tokens", "image_tokens", "output_images", "duration_p50_ms", "cost_usd"],
-        rows.map((r) => [r.name || r.group, r.requests, r.errors, r.input_tokens, r.cache_read_tokens, r.cache_write_tokens, r.output_tokens, r.image_tokens ?? 0, r.output_images ?? 0, r.duration_p50_ms, r.cost]),
+        [by, "requests", "errors", "input_tokens", "cache_read_tokens", "cache_write_tokens", "output_tokens", "image_tokens", "output_images", "duration_p50_ms", "cost_usd", "estimated_cost_usd", "unknown_cost_requests"],
+        rows.map((r) => [r.name || r.group, r.requests, r.errors, r.input_tokens, r.cache_read_tokens, r.cache_write_tokens, r.output_tokens, r.image_tokens ?? 0, r.output_images ?? 0, r.duration_p50_ms, r.cost, r.estimated_cost ?? "", r.unknown_requests ?? ""]),
       ),
     );
   const groupItems: Option[] = groups.filter((g) => !scope[g]).map((g) => ({ value: g, icon: g === "day" ? <CalendarDays /> : g === "session" ? <MessagesSquare /> : <EntityIcon kind={g === "key" ? "credential" : g} className="size-5" />, label: t(`usage.by.${g}`) }));
@@ -280,6 +283,7 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
           {...(requests ? { change: { now: errors / requests, before: then.data?.total_requests ? then.data.rows.reduce((n, r) => n + r.errors, 0) / then.data.total_requests : undefined, good: "down", days: past.days, points: true }, trend: trend((r) => r.errors, (v) => t("usage.failedCount", { value: count(v) })) } : {})}
         />
       </Figures>
+      <CostNote rows={rows} />
       {views ? (
         <Tabs value={view} onValueChange={(v) => onFilter({ ...filter, view: v === "breakdown" ? undefined : (v as UsageFilter["view"]) })}>
           <TabsList>
@@ -289,7 +293,7 @@ export function UsageView({ path, groups, filter, onFilter, drill, names, views 
           </TabsList>
           <TabsContent value="breakdown" className="mt-3 flex flex-col gap-5">{breakdown}</TabsContent>
           <TabsContent value="trends" className="mt-3 flex flex-col gap-5">{views.trends({ from, to, scope })}</TabsContent>
-          <TabsContent value="requests" className="mt-3 flex flex-col gap-5">{views.requests({ scope: sampleScope })}</TabsContent>
+          <TabsContent value="requests" className="mt-3 flex flex-col gap-5">{views.requests({ scope: range })}</TabsContent>
         </Tabs>
       ) : (
         breakdown

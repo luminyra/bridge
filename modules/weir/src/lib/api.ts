@@ -384,6 +384,7 @@ export interface Provider {
   credentials?: Credential[];
   headers?: Record<string, string>;
   options?: Record<string, string>;
+  // proxy is its own proxy URL, the password masked.
   proxy?: string;
   proxy_id?: string;
   // proxy_down is set while the pool proxy is down: the provider takes
@@ -498,6 +499,10 @@ export interface UsageRow {
   image_tokens?: number;
   output_images?: number;
   cost: string;
+  // estimated_cost is the part of cost weir estimated, and unknown_requests
+  // the requests whose cost it does not know; an older weir has neither.
+  estimated_cost?: string;
+  unknown_requests?: number;
   ttft_p50_ms: number;
   duration_p50_ms: number;
   duration_p95_ms: number;
@@ -536,6 +541,7 @@ export interface UsageRecord {
   created_at: string;
   member_id?: string;
   key_id?: string;
+  project_id?: string;
   route?: string;
   provider?: string;
   credential?: string;
@@ -548,6 +554,8 @@ export interface UsageRecord {
   routing_events?: RoutingEvent[];
   input_tokens: number;
   cache_read_tokens: number;
+  cache_write_5m_tokens?: number;
+  cache_write_1h_tokens?: number;
   output_tokens: number;
   image_input_tokens?: number;
   image_output_tokens?: number;

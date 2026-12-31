@@ -16,6 +16,7 @@ import { chartHeight } from "@/components/charts/height";
 import { type Row, TimeChart } from "@luminyra/console/charts/time-chart";
 import { PolicyName } from "@/components/policy-select";
 import { api, enc } from "@/lib/api";
+import { useCostNote } from "@/components/cost-note";
 import { useAppMark } from "@/lib/app-mark";
 import { count, dayAfter, days, money, percent, utcDay } from "@/lib/format";
 import { appsQuery, keysQuery, membersQuery, providersQuery, usageQuery } from "@/lib/queries";
@@ -32,6 +33,7 @@ const span = 30;
 export function AppDetail() {
   const { t } = useTranslation();
   const { id } = page.useParams();
+  const costNote = useCostNote();
   const navigate = useNavigate();
   const apps = useQuery(appsQuery);
   const providers = useQuery(providersQuery);
@@ -105,7 +107,7 @@ export function AppDetail() {
       />
       <Figures columns={3} className="mb-5">
         <Figure icon={Activity} loading={daily.isPending} label={t("common.requests")} value={count(total)} sub={t("range.last", { count: span })} />
-        <Figure icon={CircleDollarSign} loading={daily.isPending} label={t("common.cost")} value={money(daily.data?.total_cost ?? "0")} />
+        <Figure icon={CircleDollarSign} loading={daily.isPending} label={t("common.cost")} value={money(daily.data?.total_cost ?? "0")} sub={costNote(daily.data?.rows ?? [])} />
         <Figure icon={TriangleAlert} loading={daily.isPending} label={t("traffic.failed")} value={percent(errors, total)} tone={total > 0 && errors / total >= 0.05 ? "alert" : undefined} />
       </Figures>
       <div className="grid gap-5 lg:grid-cols-12">

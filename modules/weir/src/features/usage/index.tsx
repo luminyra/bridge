@@ -19,7 +19,8 @@ import { Trends } from "@/features/usage/trends";
 import { groupings, UsageView } from "@/features/usage/usage-view";
 import { api, type Page, type UsageRecord } from "@/lib/api";
 import { count, millis, money } from "@/lib/format";
-import { appsQuery, membersQuery, projectsQuery } from "@/lib/queries";
+import { inputTokens, strays } from "@/lib/insights";
+import { appsQuery, membersQuery, projectsQuery, usageSampleQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
 import { useReason } from "@/lib/reasons";
 
@@ -47,12 +48,13 @@ export function Usage() {
           trends: (p) => <Trends {...p} />,
           requests: ({ scope }) => (
             <>
+              <Unfiltered scope={scope} />
               <div className="paired grid gap-5 lg:grid-cols-2">
                 <Latency path={recent} scope={scope} />
                 <Failures path={recent} scope={scope} />
               </div>
               <Activity path={recent} scope={scope} />
-              <RecentRequests member={scope.member} application={scope.application} />
+              <RecentRequests scope={scope} />
             </>
           ),
         }}
@@ -61,6 +63,15 @@ export function Usage() {
       />
     </>
   );
+}
+
+// Unfiltered says that the weir is too old to narrow its latest requests to
+// the project and the days picked.
+function Unfiltered({ scope }: { scope: Record<string, string> }) {
+  const { t } = useTranslation();
+  const sample = useQuery(usageSampleQuery(recent, scope));
+  if (!strays(sample.data ?? [], scope)) return null;
+  return <p className="text-sm text-warning">{t("usage.unfiltered")}</p>;
 }
 
 // Cost is what a request cost, and how far to trust it when weir had to
@@ -79,13 +90,13 @@ function Cost({ of: r }: { of: UsageRecord }) {
 }
 
 // RecentRequests pages through the usage log, newest first.
-function RecentRequests({ member, application }: { member?: string; application?: string }) {
+function RecentRequests({ scope }: { scope: Record<string, string> }) {
   const { t } = useTranslation();
   const reason = useReason();
   const [session, setSession] = useState("");
   const log = useInfiniteQuery({
-    queryKey: qk.usageRecent(session, member ?? "", application ?? ""),
-    queryFn: ({ pageParam }) => api.get<Page & { requests?: UsageRecord[] }>(recent, { session, member, application, limit: 50, after: pageParam }),
+    queryKey: qk.usageRecent(session, JSON.stringify(scope)),
+    queryFn: ({ pageParam }) => api.get<Page & { requests?: UsageRecord[] }>(recent, { ...scope, session, limit: 50, after: pageParam }),
     initialPageParam: "",
     getNextPageParam: (page) => page.next || undefined,
   });
@@ -117,7 +128,7 @@ function RecentRequests({ member, application }: { member?: string; application?
       header: t("usage.tokensInOut"),
       cell: ({ row: { original: r } }) => (
         <span className="whitespace-nowrap">
-          {count(r.input_tokens + r.cache_read_tokens + (r.image_input_tokens ?? 0))} / {count(r.output_tokens + (r.image_output_tokens ?? 0))}
+          {count(inputTokens(r))} / {count(r.output_tokens + (r.image_output_tokens ?? 0))}
           {!!r.output_images && <span className="block text-xs text-muted-foreground">{t("usage.imageCount", { count: r.output_images })}</span>}
         </span>
       ),

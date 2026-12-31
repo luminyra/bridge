@@ -54,10 +54,10 @@ export function CostShare({ range }: { range: Range }) {
 // how much the cache saves.
 export function CacheTrend({ days, loading }: { days: { x: string; row?: UsageRow }[]; loading?: boolean }) {
   const { t } = useTranslation();
-  const data: Row[] = days.map(({ x, row }) => ({ x, share: Math.round((cacheShare(row?.input_tokens ?? 0, row?.cache_read_tokens ?? 0) ?? 0) * 1000) / 10 }));
-  const all = days.reduce((a, d) => [a[0] + (d.row?.input_tokens ?? 0), a[1] + (d.row?.cache_read_tokens ?? 0)], [0, 0]);
+  const data: Row[] = days.map(({ x, row }) => ({ x, share: Math.round((cacheShare(row?.input_tokens ?? 0, row?.cache_read_tokens ?? 0, row?.cache_write_tokens ?? 0) ?? 0) * 1000) / 10 }));
+  const all = days.reduce((a, d) => [a[0] + (d.row?.input_tokens ?? 0), a[1] + (d.row?.cache_read_tokens ?? 0), a[2] + (d.row?.cache_write_tokens ?? 0)], [0, 0, 0]);
   return (
-    <Section title={t("insights.cacheHits")} description={t("insights.cacheHitsNote", { share: percent(all[1], all[0] + all[1]) })}>
+    <Section title={t("insights.cacheHits")} description={t("insights.cacheHitsNote", { share: percent(all[1], all[0] + all[1] + all[2]) })}>
       <TimeChart data={data} loading={loading} kind="area" series={[{ key: "share", label: t("insights.cacheShare"), color: color(1) }]} format={(v) => `${v}%`} height={chartHeight} empty={t("overview.noRequests")} />
     </Section>
   );

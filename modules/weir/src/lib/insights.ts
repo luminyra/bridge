@@ -1,4 +1,5 @@
 // Pure summaries of the usage log for the console's insight charts.
+import type { UsageRecord, UsageRow } from "./api.ts";
 
 // A Rec is what the summaries read of a usage record.
 export interface Rec {
@@ -54,9 +55,10 @@ export function failures(recs: Rec[]): { kind: string; count: number }[] {
 }
 
 // cacheShare is the share of input read from the prompt cache, 0..1, or
-// undefined when there was no input.
-export function cacheShare(input: number, cacheRead: number): number | undefined {
-  const all = input + cacheRead;
+// undefined when there was no input. What was written to the cache is input
+// too, counted apart from the rest.
+export function cacheShare(input: number, cacheRead: number, cacheWrite: number): number | undefined {
+  const all = input + cacheRead + cacheWrite;
   return all > 0 ? cacheRead / all : undefined;
 }
 
@@ -67,4 +69,22 @@ export function top<T extends { value: number }>(items: T[], n: number, other: (
   if (sorted.length <= n) return sorted;
   const rest = sorted.slice(n - 1).reduce((s, i) => s + i.value, 0);
   return [...sorted.slice(0, n - 1), other(rest)];
+}
+
+// inputTokens is all that a request sent, the kinds of it being counted apart.
+export function inputTokens(r: Pick<UsageRecord, "input_tokens" | "cache_read_tokens" | "cache_write_5m_tokens" | "cache_write_1h_tokens" | "image_input_tokens">): number {
+  return r.input_tokens + r.cache_read_tokens + (r.cache_write_5m_tokens ?? 0) + (r.cache_write_1h_tokens ?? 0) + (r.image_input_tokens ?? 0);
+}
+
+// unsure is how much of a cost weir estimated, and for how many requests it
+// does not know one. An older weir tells neither.
+export function unsure(rows: Pick<UsageRow, "estimated_cost" | "unknown_requests">[]): { estimated: number; unknown: number } {
+  return { estimated: rows.reduce((n, r) => n + Number(r.estimated_cost ?? 0), 0), unknown: rows.reduce((n, r) => n + (r.unknown_requests ?? 0), 0) };
+}
+
+// strays reports whether the usage log answered with requests outside what it
+// was asked for, as a weir does that is too old to filter them.
+export function strays(recs: Pick<UsageRecord, "created_at" | "project_id">[], scope: { from?: string; to?: string; project?: string }): boolean {
+  const { from = "", to = "", project } = scope;
+  return recs.some((r) => (!!project && r.project_id !== project) || Date.parse(r.created_at) < Date.parse(from) || Date.parse(r.created_at) >= Date.parse(to));
 }

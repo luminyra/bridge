@@ -23,6 +23,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ModelMark } from "@/components/brand";
+import { CostNote } from "@/components/cost-note";
 import { RangeSelect } from "@/components/range-select";
 import { RouteMark } from "@/components/route-mark";
 import { useAppMark } from "@/lib/app-mark";
@@ -107,23 +108,26 @@ function Headline({ span: { from, to } }: { span: Span }) {
   const share = (errors: number, requests: number) => (requests ? errors / requests : 0);
   const change = (now: number, before: number | undefined, good: "up" | "down" | "none", points?: boolean) => (a.requests ? { now, before, good, days: past.days, points } : undefined);
   return (
-    <Figures className="mb-5">
-      <Metric icon={Activity} label={t("common.requests")} loading={loading} value={count(a.requests)} change={change(a.requests, b?.requests, "none")} trend={trend((x) => at.get(x)?.requests ?? 0, count)} />
-      <Metric icon={CircleDollarSign} label={t("common.cost")} loading={loading} value={money(a.cost)} change={change(a.cost, b?.cost, "none")} trend={trend((x) => Number(at.get(x)?.cost ?? 0), money)} />
-      <Metric
-        icon={TriangleAlert}
-        label={t("overview.failedFigure")}
-        loading={loading}
-        tone={share(a.errors, a.requests) >= 0.05 ? "alert" : undefined}
-        value={percent(a.errors, a.requests)}
-        change={change(share(a.errors, a.requests), b && share(b.errors, b.requests), "down", true)}
-        trend={trend(
-          (x) => share(at.get(x)?.errors ?? 0, at.get(x)?.requests ?? 0),
-          (_, x) => percent(at.get(x)?.errors ?? 0, at.get(x)?.requests ?? 0),
-        )}
-      />
-      <Metric icon={Timer} label={t("overview.medianDuration")} loading={loading} value={a.median ? millis(Math.round(a.median)) : "—"} change={a.median ? change(a.median, b?.median, "down") : undefined} trend={trend((x) => at.get(x)?.duration_p50_ms ?? 0, millis)} />
-    </Figures>
+    <div className="mb-5 flex flex-col gap-2">
+      <Figures>
+        <Metric icon={Activity} label={t("common.requests")} loading={loading} value={count(a.requests)} change={change(a.requests, b?.requests, "none")} trend={trend((x) => at.get(x)?.requests ?? 0, count)} />
+        <Metric icon={CircleDollarSign} label={t("common.cost")} loading={loading} value={money(a.cost)} change={change(a.cost, b?.cost, "none")} trend={trend((x) => Number(at.get(x)?.cost ?? 0), money)} />
+        <Metric
+          icon={TriangleAlert}
+          label={t("overview.failedFigure")}
+          loading={loading}
+          tone={share(a.errors, a.requests) >= 0.05 ? "alert" : undefined}
+          value={percent(a.errors, a.requests)}
+          change={change(share(a.errors, a.requests), b && share(b.errors, b.requests), "down", true)}
+          trend={trend(
+            (x) => share(at.get(x)?.errors ?? 0, at.get(x)?.requests ?? 0),
+            (_, x) => percent(at.get(x)?.errors ?? 0, at.get(x)?.requests ?? 0),
+          )}
+        />
+        <Metric icon={Timer} label={t("overview.medianDuration")} loading={loading} value={a.median ? millis(Math.round(a.median)) : "—"} change={a.median ? change(a.median, b?.median, "down") : undefined} trend={trend((x) => at.get(x)?.duration_p50_ms ?? 0, millis)} />
+      </Figures>
+      <CostNote rows={now.data?.rows ?? []} />
+    </div>
   );
 }
 

@@ -114,7 +114,7 @@ export const sampleSize = 1000;
 // usageSampleQuery reads the latest requests of a usage log path, two
 // pages of 500, for the charts that need each request rather than sums:
 // the hours of the week, durations, failures. scope narrows it, as the
-// usage page's member or application.
+// usage page's days, member, application or project.
 export const usageSampleQuery = (path: string, scope: Record<string, string> = {}) =>
   queryOptions({
     queryKey: qk.usageSample(path, JSON.stringify(scope)),
