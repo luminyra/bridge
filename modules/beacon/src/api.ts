@@ -4,6 +4,13 @@ import { QueryClient } from "@tanstack/react-query";
 import { sdkFetch } from "../../../src/lib/sdk.ts";
 
 export type Operator = { id: string; apps: string[]; destinations: string[]; events: string[]; attribution: "first" | "last"; env: string };
+// Rules are what operators change of an app. Until they save some, those of the
+// deployment hold.
+export type Rules = { destinations: string[]; attribution: "first" | "last"; window_days: number; events: string[]; conversions: string[] };
+export type Settings = Rules & { revision: string; saved: boolean; editable: boolean; updated_by?: string; updated_at?: string };
+export type SettingsChange = { revision: number; actor: string; changed_at: string; before: Rules; after: Rules };
+// UsingCampaign is an active campaign that keeps a destination from being removed.
+export type UsingCampaign = { id: string; name: string; destination: string };
 export type Scope = { app_id: string; env: string };
 // An item of a Beacon that knows no revisions has none.
 export type Source = { id: string; name: string; revision?: string };
@@ -60,8 +67,12 @@ export class Beacon {
       body: JSON.stringify(body),
     });
     if (!response.ok) {
-      const error = (await response.json().catch(() => null))?.error;
-      throw Object.assign(new Error(typeof error === "string" ? error.slice(0, 300) : "HTTP " + response.status), { status: response.status });
+      const body = await response.json().catch(() => null),
+        error = body?.error;
+      throw Object.assign(new Error(typeof error === "string" ? error.slice(0, 300) : "HTTP " + response.status), {
+        status: response.status,
+        ...(Array.isArray(body?.campaigns) && { campaigns: body.campaigns as UsingCampaign[] }),
+      });
     }
     return response.json();
   }
@@ -124,6 +135,23 @@ export class Beacon {
     }
     await refresh();
   }
+  settings(scope: Scope, signal?: AbortSignal) {
+    return this.request<Settings>("settings", scope, signal);
+  }
+  settingsChanges(scope: Scope, cursor: string, signal?: AbortSignal) {
+    return this.request<{ items: SettingsChange[]; next_cursor?: string }>("settings/changes", { ...scope, ...(cursor && { cursor }) }, signal);
+  }
+  // Saving replaces all the rules, and only those of the revision that was read.
+  async saveSettings(scope: Scope, rules: Rules, revision: string) {
+    const refresh = () => Promise.all([this.client.invalidateQueries({ queryKey: ["beacon", scope, "settings"] }), this.client.invalidateQueries({ queryKey: ["operator"] })]);
+    try {
+      await this.request("settings", scope, undefined, { ...rules, revision });
+    } catch (error) {
+      void refresh();
+      throw error;
+    }
+    await refresh();
+  }
   funnel(scope: Scope, params: Funnel, signal?: AbortSignal) {
     return this.request<Report>("funnel", scope, signal, params);
   }
@@ -162,4 +190,21 @@ export function canExport(link: Link, campaigns: Campaign[], now = Date.now()) {
     !!campaign &&
     liveness(campaign.status, campaign.starts_at, campaign.ends_at, now) === "active"
   );
+}
+// destinationProblem is why Beacon would refuse a landing page, or undefined.
+export function destinationProblem(value: string): "https" | "parts" | "long" | undefined {
+  if (!/^https:\/\/[^/]/i.test(value) || !URL.canParse(value)) return "https";
+  const url = new URL(value);
+  if (/[?#\\\s]/.test(value) || url.username || url.password) return "parts";
+  if (new TextEncoder().encode(value).length > 2000) return "long";
+}
+// eventProblem is why Beacon would refuse the two lists of names, or undefined.
+export function eventProblem(events: string[], conversions: string[]): { kind: "name" | "reserved" | "both"; name: string } | { kind: "many" } | undefined {
+  if (events.length > 50 || conversions.length > 50) return { kind: "many" };
+  for (const name of [...events, ...conversions]) {
+    if (name === "redirect" || name === "login") return { kind: "reserved", name };
+    if (!/^[a-z][a-z0-9_-]{0,63}$/.test(name)) return { kind: "name", name };
+  }
+  const name = events.find((item) => conversions.includes(item));
+  return name === undefined ? undefined : { kind: "both", name };
 }

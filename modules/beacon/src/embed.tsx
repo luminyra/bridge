@@ -7,13 +7,14 @@ import { Section } from "@luminyra/console/section";
 import { NavGroups } from "@luminyra/console/sidebar";
 import { Button } from "@luminyra/console/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { ChartNoAxesCombined, MapPin, Megaphone, QrCode, RefreshCw, Ticket } from "lucide-react";
+import { ChartNoAxesCombined, MapPin, Megaphone, QrCode, RefreshCw, Settings2, Ticket } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Beacon, type Operator } from "./api";
 import { Catalog } from "./catalog";
 import { Invitations } from "./invitations";
 import { Analysis } from "./funnel";
+import { SettingsPage } from "./settings";
 import { Workspace, useCatalogError, useText } from "./shared";
 
 let api: Beacon;
@@ -87,6 +88,7 @@ function View() {
     { slug: "links", label: t("链接与二维码", "Links & QR codes"), icon: QrCode },
     { slug: "invitations", label: t("注册邀请码", "Invitation codes"), icon: Ticket },
     { slug: "funnel", label: t("转化分析", "Conversions"), icon: ChartNoAxesCombined },
+    { slug: "settings", label: t("推广设置", "Settings"), icon: Settings2 },
   ].map((page) => ({ ...page, to: host.base + (page.slug ? "/" + page.slug : "") }));
   const current = pages.find((page) => page.to === path.replace(/\/$/, "")) ?? pages[0];
   const title = current.label;
@@ -130,6 +132,8 @@ function View() {
               <Invitations />
             ) : current.slug === "funnel" ? (
               <Analysis />
+            ) : current.slug === "settings" ? (
+              <SettingsPage />
             ) : (
               <Catalog kind="campaigns" />
             )}

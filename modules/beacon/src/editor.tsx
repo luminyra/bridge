@@ -99,6 +99,11 @@ export function Editor({ edit, close }: { edit: Edit; close: () => void }) {
                 name="destination"
                 value={edit.item?.destination}
               />
+              {edit.item?.destination && !destinations.includes(edit.item.destination) && (
+                <p role="alert" className="text-destructive">
+                  {t("当前落地页已不在允许列表中，请重新选择。", "The current destination is no longer allowed. Choose another one.")}
+                </p>
+              )}
               {current && (
                 <p className="text-muted-foreground">
                   {t("更换落地页会影响此活动的全部短链接和二维码。", "A new destination applies to all links and QR codes for this campaign.")}

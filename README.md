@@ -79,7 +79,8 @@ For a static deployment, enable Growth at `#/beacon` by adding `"beacon": {"serv
 1. Choose an app, then create a campaign with an approved landing page. Set its optional schedule in local time.
 2. Browse or search each resource list by name or ID, including short codes for links. List pages and relationship pickers use the catalog endpoint under the selected app and environment. Add channels and placements at `#/beacon/sources`. Create one short link per placement at `#/beacon/links`. Enable personal referrals where appropriate. Link ownership stays fixed for reporting. Changing the campaign destination keeps its QR codes usable. Pause to stop temporarily or revoke permanently.
 3. Copy a short URL or generate SVG and PNG locally. The ZIP contains SVGs for enabled, unexpired links and campaigns matching the filters, including scheduled campaigns. Test the printed code after activation.
-4. Filter `#/beacon/funnel` by campaign, channel, placement, link or distribution (direct vs. personal referral). Enter up to twelve event names in order for a window of at most 93 days. The default report follows redirects through landing to Ward registration. Redirects can include previews or bots. Anonymous touches are distinct until linked to a known user. The first or last touch setting affects Ward registration only. Other outcomes use the application's configured policy.
+4. Set where an app’s links may lead, the attribution model and window, and its events and conversions on its Settings page, which also lists who changed what. Only an operator with `beacon_settings` can save. A destination that an active campaign uses cannot be removed.
+5. Filter `#/beacon/funnel` by campaign, channel, placement, link or distribution (direct vs. personal referral). Enter up to twelve event names in order for a window of at most 93 days. The default report follows redirects through landing to Ward registration. Redirects can include previews or bots. Anonymous touches are distinct until linked to a known user. The first or last touch setting affects Ward registration only. Other outcomes use the application's configured policy.
 
 In `pnpm look`, preview links use reserved example domains and all edits stay in memory.
 
@@ -264,7 +265,7 @@ All services take the operators of one ward app, deck's. It needs:
 | bell, till | `<service>.viewer`, `<service>.admin` |
 | crate, murmur, lark | `<service>.viewer`, `<service>.admin`, and `<service>.settings` for whoever sets up apps, their rules and keys. An admin does not have it by itself, nor the other way round |
 | parley | `parley_admin` in the operator app |
-| beacon | `beacon_admin` by default, configurable per app |
+| beacon | `beacon_admin` by default, and `beacon_settings` to change an app’s settings; both configurable per app |
 | mast | `mast.viewer`, `mast.editor`, `mast.publisher` |
 | quay | `quay.viewer`, `quay.editor`, `quay.publisher` |
 | pier | Human user in Pier’s operator app with `pier.viewer` or, on the control process, `pier.operator` (configurable) |

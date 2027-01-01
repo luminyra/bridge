@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
-import { Beacon, type Link, liveness, localTime, canExport, type Campaign, submitted, timestamp } from "./api.ts";
+import { Beacon, type Link, liveness, localTime, canExport, destinationProblem, eventProblem, type Campaign, submitted, timestamp } from "./api.ts";
 import { archive, svg } from "./qr.ts";
 
 test("Beacon uses the Ward session and selected app and environment, never cookies or a redirect", async (t) => {
@@ -187,4 +187,50 @@ test("a change that failed reads the lists again, and another try goes under the
   await assert.rejects(api.save(scope, "channels", { id: "a", name: "Print" }));
   assert.deepEqual(keys, ["key-1", "key-2", null]);
   api.client.clear();
+});
+
+test("saving settings sends the whole rules with the revision that was read, and tells which campaigns are in the way", async (t) => {
+  const api = new Beacon({ server: "https://deck.example/", bearer: async () => "token", expired: () => {} });
+  const scope = { app_id: "shop", env: "dev" };
+  const campaigns = [{ id: "c1", name: "Spring", destination: "https://shop.example/" }];
+  const bodies: unknown[] = [];
+  let status = 200;
+  t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
+    assert.equal(url.pathname, "/v1/admin/settings");
+    assert.equal(url.searchParams.get("app_id"), "shop");
+    bodies.push(JSON.parse(String(options.body)));
+    return status === 200 ? Response.json({}) : Response.json({ error: "destination in use", campaigns }, { status });
+  });
+  const keys = [
+    ["beacon", scope, "settings"],
+    ["operator", undefined, "shop"],
+    ["beacon", { ...scope, app_id: "notes" }, "settings"],
+  ];
+  for (const key of keys) api.client.setQueryData(key, {});
+  const rules = { destinations: ["https://shop.example/new"], attribution: "last" as const, window_days: 30, events: [], conversions: [] };
+  await api.saveSettings(scope, rules, "4");
+  assert.deepEqual(bodies, [{ ...rules, revision: "4" }]);
+  assert.deepEqual(
+    keys.map((key) => api.client.getQueryState(key)?.isInvalidated),
+    [true, true, false],
+  );
+  status = 409;
+  await assert.rejects(api.saveSettings(scope, rules, "4"), (error: Error & { status?: number; campaigns?: unknown }) => {
+    assert.equal(error.status, 409);
+    assert.deepEqual(error.campaigns, campaigns);
+    return true;
+  });
+  api.client.clear();
+});
+
+test("the console refuses the landing pages and events that Beacon would", () => {
+  assert.equal(destinationProblem("https://shop.example/start"), undefined);
+  for (const page of ["http://shop.example/", "//shop.example/", "shop.example", "https://", "javascript:alert(1)"]) assert.equal(destinationProblem(page), "https", page);
+  for (const page of ["https://shop.example/?next=x", "https://shop.example/#a", "https://user@shop.example/", "https://shop.example\\evil", "https://shop.example/a b"]) assert.equal(destinationProblem(page), "parts", page);
+  assert.equal(destinationProblem("https://shop.example/" + "x".repeat(2000)), "long");
+  assert.equal(eventProblem(["landing"], ["paid"]), undefined);
+  assert.deepEqual(eventProblem(["login"], []), { kind: "reserved", name: "login" });
+  assert.deepEqual(eventProblem(["paid"], ["paid"]), { kind: "both", name: "paid" });
+  assert.deepEqual(eventProblem(["Paid"], []), { kind: "name", name: "Paid" });
+  assert.deepEqual(eventProblem(Array.from({ length: 51 }, (_, i) => "e" + i), []), { kind: "many" });
 });

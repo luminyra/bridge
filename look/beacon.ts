@@ -1,6 +1,6 @@
 import { enrollmentFixture } from "./enrollments.ts";
 import type { Connect } from "vite";
-import type { Kind, State } from "../modules/beacon/src/api.ts";
+import type { Kind, Rules, SettingsChange, State } from "../modules/beacon/src/api.ts";
 
 // Look mirrors the list contract so search, page boundaries and filtered exports
 // can be tried locally. The first sample is the original bookstore campaign.
@@ -81,6 +81,9 @@ export function beacon(): Connect.NextHandleFunction {
   }
   const enrollment = enrollmentFixture("beacon", apps);
   const states = new Map<string, State>([[apps[0], initial]]);
+  const usual: Rules = { destinations, attribution: "last", window_days: 30, events: ["landing", "download"], conversions: ["custom_outcome"] };
+  // What was saved for each app, newest first.
+  const saves = new Map<string, SettingsChange[]>();
   return async (req, res) => {
     const json = (value: unknown, status = 200) => {
       res.writeHead(status, { "Content-Type": "application/json" });
@@ -111,7 +114,12 @@ export function beacon(): Connect.NextHandleFunction {
     const key = url.pathname.startsWith("/look-empty/") ? "empty-" + app : app;
     if (!states.has(key)) states.set(key, { campaigns: [], channels: [], placements: [], links: [] });
     const state = states.get(key)!;
+    const saved = saves.get(key) ?? [];
+    const settings = () => ({ ...(saved[0]?.after ?? usual), revision: String(saved[0]?.revision ?? 0), saved: saved.length > 0, editable: writer,
+      ...(saved[0] && { updated_by: saved[0].actor, updated_at: saved[0].changed_at }) });
     if (req.method === "GET") {
+      if (action === "settings") return json(settings());
+      if (action === "changes") return json({ items: saved });
       if (action === "state") return json(state);
       if (action === "summary") return json({ campaigns: state.campaigns.length, channels: state.channels.length, placements: state.placements.length,
         links: state.links.length, eligible_campaigns: state.campaigns.filter((c) => c.status !== "revoked").length });
@@ -121,6 +129,17 @@ export function beacon(): Connect.NextHandleFunction {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const body = JSON.parse(raw);
+    if (action === "settings") {
+      const { revision, ...after }: Rules & { revision: string } = body;
+      if (!writer) return json({}, 403);
+      if (revision !== settings().revision) return json({}, 409);
+      const before = saved[0]?.after ?? usual;
+      const gone = before.destinations.filter((d) => !after.destinations.includes(d));
+      const campaigns = state.campaigns.filter((c) => c.status === "active" && gone.includes(c.destination));
+      if (campaigns.length) return json({ error: "destination in use by an active campaign", campaigns: campaigns.slice(0, 20) }, 409);
+      saves.set(key, [{ revision: Number(revision) + 1, actor: "look", changed_at: new Date().toISOString(), before, after }, ...saved]);
+      return json({ ...after, revision: String(Number(revision) + 1), saved: true, editable: true });
+    }
     if (action === "funnel") {
       return json({
         steps: body.steps.map((name: string, index: number) => ({
