@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-01
+
+Released as `v0.13.0`.
+
+### Added
+
+- ward: Reports of users. An app's page "Reports" lists the users whom others reported, with what was said of them and what came of earlier reports, and they are dismissed or upheld there. Upholding can disable the account with it. It needs ward v0.37.0 and its role `ward.admin`.
+- ward: Disabling a user takes a reason and a time after which ward enables them again, and both show on the page of the user. An older ward takes neither, and disables until somebody enables them.
+- murmur: Appeals. An app's page "Appeals" lists what authors object to having been taken down, with a copy of it, and an administrator grants or denies each once, with a reply for its author. It needs murmur v0.6.0.
+- ward, murmur: The new events of reports and appeals can be picked for a webhook.
+
 ## [0.12.0] - 2027-01-01
 
 Released as `v0.12.0`.
