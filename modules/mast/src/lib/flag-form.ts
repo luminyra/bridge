@@ -50,7 +50,7 @@ export function readValue(type: FlagType, text: string): unknown {
   const v: unknown = JSON.parse(text);
   if (type === "bool" && typeof v !== "boolean") throw new Error("not a boolean");
   if (type === "int" && !Number.isSafeInteger(v)) throw new Error("not an integer");
-  if (type === "float" && typeof v !== "number") throw new Error("not a number");
+  if (type === "float" && !Number.isFinite(v)) throw new Error("not a number");
   return v;
 }
 

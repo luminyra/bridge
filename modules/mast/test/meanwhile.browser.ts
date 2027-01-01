@@ -141,6 +141,45 @@ describe("while somebody else changes the same", { concurrency: 3 }, () => {
     assert.deepEqual([flags["search.semantic"].description, flags["payments.apple-pay"].description], ["Mine", "Theirs"]);
   });
 
+  test("parameters are saved together, over nothing that the page has not shown", async (t) => {
+    const page = await open(t, `${shop}/parameters`);
+    const all = writes(page);
+    const items = page.getByRole("textbox", { name: /购物车最多放多少本书/ });
+    const save = page.getByRole("button", { name: "Save to draft" });
+    await items.fill("");
+    await page.getByRole("switch", { name: "显示赠书入口" }).click();
+    await page.getByRole("searchbox").fill("gifts");
+    await items.waitFor({ state: "detached" });
+    await save.click();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-invalid") === "true");
+    assert.deepEqual(all, [], "an empty number is not saved");
+    await items.fill("120");
+    // Somebody else changes one of the two, and a flag beside them.
+    await changeDoc(page, draft, (flags) => {
+      flags.shop_limit_cart_items.variants = { value: 300 };
+      flags.shop_limit_list_name.variants = { value: 50 };
+    }, { revision: "8" });
+    await page.keyboard.press("Enter");
+    await page.getByText("Somebody else just changed these in the draft: shop_limit_cart_items").waitFor();
+    assert.deepEqual(all, []);
+    await page.getByRole("button", { name: "Reload" }).click();
+    await page.getByText("Somebody else changed this to 300").waitFor();
+    assert.equal(await items.inputValue(), "120");
+    const body = await sent(page, "PUT", /\/draft$/, () => save.click());
+    assert.equal(body.expectedRevision, "8");
+    const { flags } = JSON.parse(body.documentJson) as { flags: Flags };
+    assert.deepEqual(flags.shop_limit_cart_items, { description: "购物车最多放多少本书（1–500）", type: "int", variants: { value: 120 }, default: "value", server_only: true });
+    assert.deepEqual([flags.shop_client_gifts.default, flags.shop_limit_list_name.variants], ["on", { value: 50 }]);
+    await save.waitFor({ state: "detached" });
+    // One that is killed while it is edited can no longer be saved here.
+    await page.getByRole("textbox", { name: "delivery-delay-days" }).fill("5");
+    await changeDoc(page, live, (flags) => (flags["delivery-delay-days"].killed = true));
+    await poll(page, /\/releases\/0$/);
+    await page.getByText("can no longer be changed here").waitFor();
+    await page.getByText("delivery-delay-days: 5").waitFor();
+    assert.ok(await save.isDisabled());
+  });
+
   test("undoing the changes of a flag takes what is live now", async (t) => {
     const page = await open(t, `${shop}/flags/search.semantic`);
     await page.getByRole("tab", { name: "Changes" }).click();

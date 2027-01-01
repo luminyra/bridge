@@ -31,6 +31,20 @@ const live: Doc = {
     "shipping.free-threshold": { description: "包邮门槛（元）", type: "int", variants: { standard: 99, member: 49 }, default: "standard", rules: [{ id: "members", attributes: { plan: ["plus", "family"] }, serve: "member" }] },
     "gift-cards": { description: "礼品卡购买入口", default: "on", killed: true, rules: [{ id: "cn", attributes: { region: ["cn"] }, serve: "on" }] },
     "catalog.cache-ttl": { description: "书目缓存时间（秒）", type: "int", variants: { short: 30, long: 600 }, default: "long", server_only: true },
+    // Flags with one value each, which the page of parameters edits.
+    "shop_client_reviews": { description: "显示书评", default: "on", server_only: true },
+    "shop_client_gifts": { description: "显示赠书入口", default: "off", server_only: true },
+    "shop_limit_cart_items": { description: "购物车最多放多少本书（1–500）", type: "int", variants: { value: 100 }, default: "value", server_only: true },
+    "shop_limit_list_books": { description: "每个书单最多多少本书（1–2000）", type: "int", variants: { value: 500 }, default: "value", server_only: true },
+    "shop_limit_list_name": { description: "书单名称最多多少字（1–100）", type: "int", variants: { value: 40 }, default: "value", server_only: true },
+    "shop_limit_order_note": { description: "订单备注最多多少字（1–500）", type: "int", variants: { value: 200 }, default: "value", server_only: true },
+    "shop_limit_review_length": { description: "书评最多多少字（1–10000）", type: "int", variants: { value: 2000 }, default: "value", server_only: true },
+    "shop_limit_review_photos": { description: "每篇书评最多几张照片（1–20）", type: "int", variants: { value: 9 }, default: "value", server_only: true },
+    "search.page-size": { description: "搜索结果每页多少条", type: "int", variants: { value: 20 }, default: "value", server_only: true },
+    "search.min-score": { description: "低于这个相关度的结果不显示", type: "float", variants: { value: 0.35 }, default: "value", server_only: true },
+    "search.hint": { description: "搜索框里的提示文字", type: "string", variants: { value: "搜书名、作者或 ISBN" }, default: "value", server_only: true },
+    "delivery-delay-days": { type: "int", variants: { value: 3 }, default: "value" },
+    "holiday-notice": { description: "节假日配送公告", type: "string", variants: { value: "春节期间照常接单。\n2 月 20 日起陆续发货，偏远地区可能再晚两天。" }, default: "value", server_only: true },
   },
 };
 const draft: Doc = structuredClone(live);

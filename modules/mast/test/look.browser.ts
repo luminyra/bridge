@@ -24,7 +24,7 @@ const notes = "01a2a202-8d51-76f5-a2d8-edf9261bb394/prod"; // turned off, with s
 const broken = "01a2a202-8d43-7a49-bd6d-8588e016ad4d/staging"; // whose latest release cannot be read
 const kept = "01a2a202-8d43-7a49-bd6d-8588e016ad4d/dev"; // with a kill that is in no release, and a draft that cannot be read
 const desk = "01a2a202-8d5f-7be0-8d1c-5f0e9a7b3c21/prod"; // whose events alone are taken
-const pages = [shop, `${shop}/flags`, `${shop}/flags/checkout.one-page`, `${shop}/draft`, `${shop}/releases`, `${shop}/evaluate`, `${shop}/experiments`, `${shop}/events`, `${shop}/schemas`, `${shop}/rejected`, `${shop}/instances`, `${shop}/audit`, `${shop}/apps`, `${shop}/settings`, `${notes}/settings`, `${notes}/flags`, `${notes}/draft`, `${desk}/settings`, `${broken}/flags`, `${broken}/draft`, `${broken}/releases`, `${broken}/releases/41`, `${kept}/flags`, `${kept}/flags/checkout.one-page`, `${kept}/draft`, `${desk}/flags`, `${shop}/apps/01a2a202-0000-7000-8000-000000000001`, `${shop}/flags/search.semantic`, `${shop}/flags/gift-cards`, `${shop}/flags/reviews.photos`, `${shop}/flags/~new`, `${shop}/flags/nothing`, `${shop}/releases/41`, `${shop}/releases/37`, `${shop}/evaluate?flag=search.semantic`, `${shop}/experiments/exp_checkout`, `${shop}/experiments/exp_recommend`, `${shop}/experiments/exp_search`, `${shop}/experiments/exp_night`, `${shop}/events?name=order.paid`, `${shop}/nowhere`];
+const pages = [shop, `${shop}/flags`, `${shop}/flags/checkout.one-page`, `${shop}/parameters`, `${shop}/draft`, `${shop}/releases`, `${shop}/evaluate`, `${shop}/experiments`, `${shop}/events`, `${shop}/schemas`, `${shop}/rejected`, `${shop}/instances`, `${shop}/audit`, `${shop}/apps`, `${shop}/settings`, `${notes}/settings`, `${notes}/flags`, `${notes}/draft`, `${desk}/settings`, `${broken}/flags`, `${broken}/draft`, `${broken}/releases`, `${broken}/releases/41`, `${kept}/flags`, `${kept}/flags/checkout.one-page`, `${kept}/draft`, `${desk}/flags`, `${shop}/apps/01a2a202-0000-7000-8000-000000000001`, `${shop}/flags/search.semantic`, `${shop}/flags/gift-cards`, `${shop}/flags/reviews.photos`, `${shop}/flags/~new`, `${shop}/flags/nothing`, `${shop}/releases/41`, `${shop}/releases/37`, `${shop}/evaluate?flag=search.semantic`, `${shop}/experiments/exp_checkout`, `${shop}/experiments/exp_recommend`, `${shop}/experiments/exp_search`, `${shop}/experiments/exp_night`, `${shop}/events?name=order.paid`, `${shop}/nowhere`];
 const looks = [
   { locale: "en-US", colorScheme: "light", viewport: { width: 1440, height: 900 } },
   { locale: "zh-CN", colorScheme: "light", viewport: { width: 1024, height: 768 } },
@@ -108,7 +108,7 @@ for (const look of looks) {
     }
     for (const state of ["empty", "error", "slow", "fresh", "none", "viewer", "denied"]) {
       test(`when the look is ${state}`, async () => {
-        const some = ["", "/flags", "/draft", "/experiments", "/instances", "/apps", "/settings"];
+        const some = ["", "/flags", "/parameters", "/draft", "/experiments", "/instances", "/apps", "/settings"];
         const of = { none: [""], denied: [shop], viewer: [...some, "/flags/search.semantic"].map((p) => shop + p), fresh: [...some, "/releases", "/events", "/schemas", "/rejected", "/audit"].map((p) => shop + p) }[state] ?? [...some, "/releases", "/events", "/audit"].map((p) => shop + p);
         for (const address of of) {
           const opened = await open(address, look, state);

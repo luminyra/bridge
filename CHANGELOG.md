@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- mast: Parameters. Flags that have one value and no rules, such as limits, texts and main switches, are listed on one page and changed there, several at a time. They are saved to the draft and published as before.
+
+### Fixed
+
+- mast: A number too large to be one, such as `1e999`, is not taken as the value of a flag.
+
 ## [0.15.0] - 2027-01-01
 
 Released as `v0.15.0`.

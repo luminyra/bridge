@@ -87,6 +87,7 @@ const routeTree = rootRoute.addChildren([
   scopeRoute.addChildren([
     page("/", lazyRouteComponent(() => import("@/features/overview"), "Overview")),
     flagsRoute.addChildren([createRoute({ getParentRoute: () => flagsRoute, path: "$key", ...record(lazyRouteComponent(() => import("@/features/flags/flag-page"), "FlagPage")) })]),
+    page("/parameters", lazyRouteComponent(() => import("@/features/parameters"), "Parameters")),
     page("/draft", lazyRouteComponent(() => import("@/features/draft"), "DraftPage")),
     releasesRoute.addChildren([createRoute({ getParentRoute: () => releasesRoute, path: "$version", ...record(lazyRouteComponent(() => import("@/features/releases/release-detail"), "ReleaseDetail")) })]),
     evaluateRoute,

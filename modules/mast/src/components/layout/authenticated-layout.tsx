@@ -37,7 +37,7 @@ export function AuthenticatedLayout() {
   // read. Such a draft can be discarded, on its page.
   const w = useQuery(workspaceQuery({ app, env })).data;
   const top = page.split("/")[0];
-  const unreadable = (!!w?.unreadable && ["flags", "draft"].includes(top)) || (!!w?.badDraft && top === "flags");
+  const unreadable = (!!w?.unreadable && ["flags", "parameters", "draft"].includes(top)) || (!!w?.badDraft && ["flags", "parameters"].includes(top));
   const here = useMemo(
     () => ({ ...session, can: (role: Role) => session.can(role) && (role === "viewer" || !mast?.eventsOnly) && (role !== "editor" || !unreadable) }),
     [session, mast?.eventsOnly, unreadable],
