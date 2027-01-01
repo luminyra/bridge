@@ -25,8 +25,8 @@ import { z } from "zod";
 import { DisableUser } from "./disable-user";
 import { useSession } from "@/context/session";
 import { api, appPath, enc, nameOf, type User } from "@/lib/api";
-import { usePages, usersQuery } from "@/lib/queries";
-import { password, picture } from "@/lib/schemas";
+import { useApp, usePages, usersQuery } from "@/lib/queries";
+import { password, passwordLength, picture } from "@/lib/schemas";
 import { i18n } from "@/lib/text";
 
 const page = getRouteApi("/apps/$app/users");
@@ -139,8 +139,8 @@ export function Known({ value, verified }: { value: string; verified: boolean })
   );
 }
 
-const schema = z
-  .object({ displayName: z.string().trim(), picture, email: z.union([z.literal(""), z.email()]), username: z.string().trim(), phone: z.string().trim(), password: z.union([z.literal(""), password]), verified: z.boolean() })
+const schema = (min: number) => z
+  .object({ displayName: z.string().trim(), picture, email: z.union([z.literal(""), z.email()]), username: z.string().trim(), phone: z.string().trim(), password: z.union([z.literal(""), password(min)]), verified: z.boolean() })
   .refine((v) => v.email || v.username || v.phone, { path: ["email"], error: () => i18n.t("users.oneOf") })
   .refine((v) => v.password || v.email || v.phone, { path: ["password"], error: () => i18n.t("users.needsPassword") });
 
@@ -150,7 +150,8 @@ function CreateUser({ app }: { app: string }) {
   const { t } = useTranslation();
   const navigate = page.useNavigate();
   const [open, setOpen] = useState(false);
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: blank });
+  const min = passwordLength(useApp(app));
+  const form = useForm({ resolver: zodResolver(schema(min)), defaultValues: blank });
   return (
     <FormDialog
       form={form}
@@ -186,7 +187,7 @@ function CreateUser({ app }: { app: string }) {
           {(field) => <Input {...field} type="tel" autoComplete="off" placeholder="+8613800138000" />}
         </FormField>
       </div>
-      <FormField control={form.control} name="password" label={t("users.password")} description={t("users.passwordHint")}>
+      <FormField control={form.control} name="password" label={t("users.password")} description={t("users.passwordHint", { min })}>
         {(field) => <Input {...field} type="password" autoComplete="new-password" />}
       </FormField>
       <FormField control={form.control} name="verified">

@@ -178,6 +178,16 @@ export interface App {
   resetPasswordUrl: string;
   changeEmailUrl: string;
   loginPolicy?: LoginPolicy;
+  // A ward that cannot set one of these leaves it out. Times are durations such
+  // as "3600s", and without customized the values are those of ward's own
+  // configuration.
+  usernamePolicy?: { changeInterval: string; hold: string; reserved: string[] };
+  passwordPolicy?: { minLength: number; breachCheck?: boolean; breachCheckAvailable?: boolean };
+  sessionPolicy?: { idle: string; lifetime: string; customized: boolean };
+  codePolicy?: { lifetime: string; maxAttempts: number };
+  deviceLoginLifetime?: string;
+  accountRates?: AccountRates;
+  textRate?: { perApp: Rate; customized: boolean };
   poolId: string;
   signUp: string[];
   admission?: "open" | "invite_only" | "closed";
@@ -200,6 +210,21 @@ export interface AppEvent {
   userId: string;
   // keyHint is how the secret key ends that it is about, if it is about one.
   keyHint?: string;
+}
+
+// Rate is how many calls ward lets through in a window.
+export interface Rate {
+  max: number;
+  window: string;
+}
+
+export interface AccountRates {
+  loginPerSource: Rate;
+  loginPerAccount: Rate;
+  mailPerSource: Rate;
+  mailPerAccount: Rate;
+  loginCustomized: boolean;
+  mailCustomized: boolean;
 }
 
 export interface LoginPolicy {

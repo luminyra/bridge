@@ -31,9 +31,9 @@ import { useSession } from "@/context/session";
 import { Known, UserState } from "@/features/users";
 import { api, appPath, enc, type Identity, nameOf, type User } from "@/lib/api";
 import { joinList, splitList } from "@/lib/lines";
-import { accessQuery, appsQuery, usePages, userEventsQuery, userQuery } from "@/lib/queries";
+import { accessQuery, appsQuery, useApp, usePages, userEventsQuery, userQuery } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
-import { password } from "@/lib/schemas";
+import { password, passwordLength } from "@/lib/schemas";
 
 const page = getRouteApi("/apps/$app/users/$user");
 
@@ -178,8 +178,9 @@ function Identities({ app, user }: { app: string; user: string }) {
 function SetPassword({ app, user, open, onOpenChange }: { app: string; user: User; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useTranslation();
   const { me } = useSession();
+  const min = passwordLength(useApp(app));
   const form = useForm({
-    resolver: zodResolver(z.object({ password, confirm: z.string() }).refine((v) => v.password === v.confirm, { path: ["confirm"], error: () => t("users.mismatch") })),
+    resolver: zodResolver(z.object({ password: password(min), confirm: z.string() }).refine((v) => v.password === v.confirm, { path: ["confirm"], error: () => t("users.mismatch") })),
     defaultValues: { password: "", confirm: "" },
   });
   return (
@@ -194,7 +195,7 @@ function SetPassword({ app, user, open, onOpenChange }: { app: string; user: Use
       description={t(user.userId === me.userId ? "users.setOwnPasswordHint" : "users.setPasswordHint", { name: nameOf(user) })}
       onSubmit={(v) => api.post(appPath(app, `/users/${enc(user.userId)}:setPassword`), { password: v.password })}
     >
-      <FormField control={form.control} name="password" label={t("users.newPassword")} description={t("forms.password")}>
+      <FormField control={form.control} name="password" label={t("users.newPassword")} description={t("forms.password", { min })}>
         {(field) => <Input {...field} type="password" autoComplete="new-password" />}
       </FormField>
       <FormField control={form.control} name="confirm" label={t("users.confirmPassword")}>

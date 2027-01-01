@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { password, required, url, whole } from "./schemas.ts";
+import { password, passwordLength, required, url, whole } from "./schemas.ts";
 
 test("whole numbers are optional and bounded", () => {
   assert.equal(whole().parse(""), undefined);
@@ -16,5 +16,7 @@ test("required text, URLs and passwords", () => {
   assert.equal(url.parse(""), "");
   assert.equal(url.safeParse("example.com").success, false);
   assert.equal(url.safeParse("https://example.com/hooks").success, true);
-  assert.equal(password.safeParse("short").success, false);
+  assert.equal(password(10).safeParse("x".repeat(9)).success, false);
+  assert.equal(password(10).safeParse("x".repeat(10)).success, true);
+  assert.equal(passwordLength(), 12);
 });

@@ -27,6 +27,8 @@ import { lines } from "@/lib/lines";
 import { appsQuery, useApp } from "@/lib/queries";
 import { whole } from "@/lib/schemas";
 
+import { Security } from "./security";
+
 const page = getRouteApi("/apps/$app/sign-in");
 
 // SignIn is how users get in to an app: with what, from which pages, and
@@ -46,6 +48,7 @@ export function SignIn() {
         <Passkeys app={app} />
         <AnotherDevice app={app} />
         <Policy app={app} />
+        <Security app={app} />
       </Settings>
     </div>
   );

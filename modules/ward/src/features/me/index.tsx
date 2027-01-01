@@ -27,9 +27,9 @@ import { z } from "zod";
 import { DetailHeader } from "@/components/detail-header";
 import { useSession } from "@/context/session";
 import { account, nameOf, type OpenSession } from "@/lib/api";
-import { appsQuery } from "@/lib/queries";
+import { appsQuery, useApp } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
-import { password, required } from "@/lib/schemas";
+import { password, passwordLength, required } from "@/lib/schemas";
 
 // Me is the operator's own account: their password, second factor and
 // open sessions, and how the console looks.
@@ -62,9 +62,11 @@ export function Me() {
 
 function ChangePassword() {
   const { t } = useTranslation();
+  const { config } = useSession();
+  const min = passwordLength(useApp(config.client_id));
   const [open, setOpen] = useState(false);
   const form = useForm({
-    resolver: zodResolver(z.object({ currentPassword: required, newPassword: password, confirm: z.string() }).refine((v) => v.newPassword === v.confirm, { path: ["confirm"], error: () => t("users.mismatch") })),
+    resolver: zodResolver(z.object({ currentPassword: required, newPassword: password(min), confirm: z.string() }).refine((v) => v.newPassword === v.confirm, { path: ["confirm"], error: () => t("users.mismatch") })),
     defaultValues: { currentPassword: "", newPassword: "", confirm: "" },
   });
   return (
@@ -83,7 +85,7 @@ function ChangePassword() {
       <FormField control={form.control} name="currentPassword" label={t("me.currentPassword")}>
         {(field) => <Input {...field} type="password" autoComplete="current-password" />}
       </FormField>
-      <FormField control={form.control} name="newPassword" label={t("users.newPassword")} description={t("forms.password")}>
+      <FormField control={form.control} name="newPassword" label={t("users.newPassword")} description={t("forms.password", { min })}>
         {(field) => <Input {...field} type="password" autoComplete="new-password" />}
       </FormField>
       <FormField control={form.control} name="confirm" label={t("users.confirmPassword")}>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import type { App } from "./api.ts";
 import { validPicture, validPictureTemplate } from "./profile.ts";
 import { i18n } from "./text.ts";
 
@@ -28,9 +29,13 @@ export const url = z
   .trim()
   .refine((v) => !v || URL.canParse(v), { error: () => i18n.t("forms.url") });
 
-// password is a new one, by ward's own rule of length; ward also refuses
+// passwordLength is the least that ward takes for a new password in the app.
+// A ward that does not tell it asks for 12.
+export const passwordLength = (app?: App) => app?.passwordPolicy?.minLength ?? 12;
+
+// password is a new one of at least min characters; ward also refuses
 // passwords known from breaches when it is set to.
-export const password = z.string().min(12, { error: () => i18n.t("forms.password") });
+export const password = (min: number) => z.string().min(min, { error: () => i18n.t("forms.password", { min }) });
 
 export const picture = z.string().trim().refine(validPicture, { error: () => i18n.t("forms.picture") });
 export const pictureTemplate = z.string().trim().refine(validPictureTemplate, { error: () => i18n.t("forms.pictureTemplate") });
