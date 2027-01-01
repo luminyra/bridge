@@ -239,6 +239,8 @@ export interface Overview {
   days: DayCount[];
   openCaseCount: string;
   openReportCount: string;
+  // Before v0.6.0, murmur has no appeals and says nothing of them.
+  openAppealCount?: string;
   takedowns: Takedown[];
 }
 
@@ -331,6 +333,31 @@ export interface Settlement {
   actor: Actor;
   actorId: string;
   reason: string;
+}
+
+// Appeal is what an author says against a takedown of something of theirs. Its
+// ID is that of the post or the comment.
+export interface Appeal {
+  id: string;
+  subject: Subject;
+  postId: string;
+  commentId: string;
+  author: string;
+  content: PostContent;
+  withheld: Withheld;
+  textCut: boolean;
+  subjectCreateTime: string;
+  takedown: Settlement;
+  text: string;
+  createTime: string;
+  answer: AppealAnswer | null;
+}
+
+export interface AppealAnswer {
+  granted: boolean;
+  reply: string;
+  time: string;
+  actorId: string;
 }
 
 export interface Report {

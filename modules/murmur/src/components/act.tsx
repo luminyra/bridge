@@ -4,7 +4,7 @@ import { FormField } from "@luminyra/console/form-field";
 import { Button } from "@luminyra/console/ui/button";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { cn } from "cn";
-import { BellRing, EyeOff, Flag, History, type LucideIcon, MessagesSquare, Trash2 } from "lucide-react";
+import { Ban, BellRing, EyeOff, Flag, History, type LucideIcon, MessagesSquare, PenLine, Trash2, UserRound } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,7 @@ import { z } from "zod";
 
 import { subjectOf } from "@/components/excerpt";
 import { useChanges } from "@/hooks/use-changes";
-import type { Case, Comment, Post } from "@/lib/api";
+import type { Appeal, Case, Comment, Post } from "@/lib/api";
 import { int } from "@/lib/format";
 import { note, reason } from "@/lib/schemas";
 
@@ -25,7 +25,7 @@ interface Effect {
 
 // ActDialog does one thing for a reason: it says what will happen before it
 // does, and its button is named after it.
-function ActDialog({ trigger, title, effects, confirm, done, destructive, optional, example, onSubmit }: { trigger: ReactElement; title: string; effects: Effect[]; confirm: string; done: string; destructive?: boolean; optional?: boolean; example: string; onSubmit: (reason: string) => Promise<unknown> }) {
+function ActDialog({ trigger, title, effects, confirm, done, destructive, optional, label, hint, example, onSubmit }: { trigger: ReactElement; title: string; effects: Effect[]; confirm: string; done: string; destructive?: boolean; optional?: boolean; label?: string; hint?: string; example: string; onSubmit: (reason: string) => Promise<unknown> }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const form = useForm({ resolver: zodResolver(z.object({ reason: optional ? note : reason })), defaultValues: { reason: "" } });
@@ -52,7 +52,7 @@ function ActDialog({ trigger, title, effects, confirm, done, destructive, option
           </li>
         ))}
       </ul>
-      <FormField control={form.control} name="reason" label={t(optional ? "act.reasonOptional" : "common.reason")} description={t("act.reasonHint")}>
+      <FormField control={form.control} name="reason" label={label ?? t(optional ? "act.reasonOptional" : "common.reason")} description={hint ?? t("act.reasonHint")}>
         {(field) => <Textarea {...field} rows={3} maxLength={500} placeholder={example} />}
       </FormField>
     </FormDialog>
@@ -135,6 +135,39 @@ export function Settle({ app, of: c }: { app: string; of: Case }) {
         destructive={live}
         example={t("act.example")}
         onSubmit={(reason) => settle(c, "RESOLUTION_TAKEN_DOWN", reason)}
+      />
+    </>
+  );
+}
+
+// Answer settles an appeal either way, with a reply for its author, once the
+// whole of it is there to judge.
+export function Answer({ app, of: a }: { app: string; of: Appeal }) {
+  const { t } = useTranslation();
+  const { answer } = useChanges(app);
+  const told = [{ icon: UserRound, text: t("appeals.authorReads") }, { icon: BellRing, text: t("act.appHears") }];
+  const asks = { label: t("appeals.reply"), hint: t("appeals.replyHint") };
+  return (
+    <>
+      <ActDialog
+        {...asks}
+        trigger={<Button variant="outline" disabled={a.textCut}>{t("appeals.deny")}</Button>}
+        title={t("appeals.denyTitle")}
+        effects={[{ icon: EyeOff, text: t("appeals.staysDown") }, { icon: Ban, text: t("appeals.onlyOnce") }, ...told]}
+        confirm={t("appeals.deny")}
+        done={t("appeals.deniedDone")}
+        example={t("appeals.denyExample")}
+        onSubmit={(reply) => answer(a, false, reply)}
+      />
+      <ActDialog
+        {...asks}
+        trigger={<Button disabled={a.textCut}>{t("appeals.grant")}</Button>}
+        title={t("appeals.grantTitle")}
+        effects={[{ icon: EyeOff, text: t("appeals.notBack") }, { icon: PenLine, text: t("appeals.mayPost") }, ...told]}
+        confirm={t("appeals.grant")}
+        done={t("appeals.grantedDone")}
+        example={t("appeals.grantExample")}
+        onSubmit={(reply) => answer(a, true, reply)}
       />
     </>
   );

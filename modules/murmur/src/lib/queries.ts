@@ -2,7 +2,7 @@ import type { Cursor } from "@luminyra/console/data-table/data-table";
 import { readPart } from "@luminyra/console/lib/pages";
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery } from "@tanstack/react-query";
 
-import { api, type AppKey, type AppSettings, type AuditEvent, type Case, type Comment, type Overview, pathOf, type Post, type Query, type Report, type UserActivity, type Visibility, type WebhookSettings, type WordList } from "@/lib/api";
+import { api, type Appeal, type AppKey, type AppSettings, type AuditEvent, type Case, type Comment, type Overview, pathOf, type Post, type Query, type Report, type UserActivity, type Visibility, type WebhookSettings, type WordList } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
 import { queue, queueSize } from "@/lib/queue";
 
@@ -54,21 +54,23 @@ export const queueQuery = (app: string) =>
 
 export const casesQuery = (app: string, filter: Record<string, string | undefined>) => pages<Case>(qk.cases(app, filter), pathOf(app, ["cases"]), "cases", filter);
 export const caseReportsQuery = (app: string, id: string, recorded: boolean) => pages<Report>(qk.caseReports(app, id), pathOf(app, ["cases", id, "reports"]), "reports", {}, recorded);
+export const appealsQuery = (app: string, filter: Record<string, string | undefined>) => pages<Appeal>(qk.appeals(app, filter), pathOf(app, ["appeals"]), "appeals", filter);
 export const postsQuery = (app: string, filter: Record<string, string | undefined>) => pages<Post>(qk.posts(app, filter), pathOf(app, ["posts"]), "posts", filter);
 export const postCommentsQuery = (app: string, id: string, recorded: boolean) => pages<Comment>(qk.postComments(app, id), pathOf(app, ["posts", id, "comments"]), "comments", {}, recorded);
 export const commentsQuery = (app: string, filter: Record<string, string | undefined>) => pages<Comment>(qk.comments(app, filter), pathOf(app, ["comments"]), "comments", filter);
 
 // audienceOf is who sees a post, or what a comment or a case is about.
-export const audienceOf = (x: Post | Comment | Case): { visibility: Visibility; audiences: string[] } => ("content" in x ? x.content : x);
-export const forEveryone = (x: Post | Comment | Case) => audienceOf(x).visibility === "VISIBILITY_EVERYONE";
+export const audienceOf = (x: Post | Comment | Case | Appeal): { visibility: Visibility; audiences: string[] } => ("content" in x ? x.content : x);
+export const forEveryone = (x: Post | Comment | Case | Appeal) => audienceOf(x).visibility === "VISIBILITY_EVERYONE";
 
 // One thing as a whole. Opening it is recorded unless it is for everyone.
-function opened<T extends Post | Comment | Case>(queryKey: readonly unknown[], path: string) {
+function opened<T extends Post | Comment | Case | Appeal>(queryKey: readonly unknown[], path: string) {
   return queryOptions({ queryKey, queryFn: () => api.get<T>(path), staleTime: ({ state: { data } }) => once(!!data && !forEveryone(data) && data.withheld !== "WITHHELD_NEEDS_ADMIN") });
 }
 export const postQuery = (app: string, id: string) => opened<Post>(qk.post(app, id), pathOf(app, ["posts", id]));
 export const commentQuery = (app: string, id: string) => opened<Comment>(qk.comment(app, id), pathOf(app, ["comments", id]));
 export const caseQuery = (app: string, id: string) => opened<Case>(qk.case(app, id), pathOf(app, ["cases", id]));
+export const appealQuery = (app: string, id: string) => opened<Appeal>(qk.appeal(app, id), pathOf(app, ["appeals", id]));
 
 export const activityQuery = (app: string, user: string) => queryOptions({ queryKey: qk.activity(app, user), queryFn: () => api.get<UserActivity>(pathOf(app, ["users", user, "activity"])) });
 // Their reports with every note, which is recorded when one is about something

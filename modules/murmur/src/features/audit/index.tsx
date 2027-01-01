@@ -85,6 +85,7 @@ function Resource({ event: { appId: app, resourceType: type, resourceId: id, att
   if (type === "post") return <Link to="/apps/$app/posts/$post" params={{ app, post: id }} title={id} className={link}>{short(id)}</Link>;
   if (type === "comment") return <Link to="/apps/$app/comments/$comment" params={{ app, comment: id }} title={id} className={link}>{short(id)}</Link>;
   if (type === "case") return <Link to="/apps/$app/reports/$case" params={{ app, case: id }} title={id} className={link}>{short(id)}</Link>;
+  if (type === "appeal") return <Link to="/apps/$app/appeals/$appeal" params={{ app, appeal: id }} title={id} className={link}>{short(id)}</Link>;
   if (type === "user") return <Link to="/apps/$app/users/$user" params={{ app, user: id }} title={id} className={link}>{short(id)}</Link>;
   // A key has a name of its own. The rest is of the app, which the page names.
   return type === "key" ? <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{name || id}</span> : null;
@@ -97,6 +98,7 @@ function About({ event: { appId, attributes: a } }: { event: AuditEvent }) {
   const words = useWords();
   const said = [
     a.resolution && t(a.resolution === "taken_down" ? "resolutions.RESOLUTION_TAKEN_DOWN" : "resolutions.RESOLUTION_DISMISSED"),
+    a.granted && t(a.granted === "true" ? "appeals.granted" : "appeals.denied"),
     a.reports && t("cases.reportedBy", { count: int(a.reports) }),
     a.notes && t("audit.notes", { count: int(a.notes) }),
     a.shown === "false" && t("audit.nothingShown"),

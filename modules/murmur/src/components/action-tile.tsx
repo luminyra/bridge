@@ -1,7 +1,7 @@
 import { EntityIcon } from "@luminyra/console/entity-icon";
-import { AppWindow, Eye, FilePenLine, Gavel, History, KeyRound, MessageSquareQuote, MessagesSquare, Trash2, Webhook } from "lucide-react";
+import { AppWindow, Eye, FilePenLine, Gavel, History, KeyRound, MessageSquareQuote, MessagesSquare, Scale, Trash2, Webhook } from "lucide-react";
 
-const icons = { "post.delete": Trash2, "comment.delete": Trash2, "case.settle": Gavel, "post.read": Eye, "post.read_comments": MessagesSquare, "comment.read": Eye, "case.read": Eye, "case.read_reports": MessageSquareQuote, "user.read_reports": MessageSquareQuote, "app.create": AppWindow, "app.update": AppWindow, "app.ward_key": KeyRound, "app.delete": Trash2, "key.create": KeyRound, "key.revoke": KeyRound, "webhook.save": Webhook, "webhook.delete": Webhook, "filter.save": FilePenLine };
+const icons = { "post.delete": Trash2, "comment.delete": Trash2, "case.settle": Gavel, "post.read": Eye, "post.read_comments": MessagesSquare, "comment.read": Eye, "case.read": Eye, "case.read_reports": MessageSquareQuote, "user.read_reports": MessageSquareQuote, "appeal.settle": Scale, "appeal.read": Eye, "app.create": AppWindow, "app.update": AppWindow, "app.ward_key": KeyRound, "app.delete": Trash2, "key.create": KeyRound, "key.revoke": KeyRound, "webhook.save": Webhook, "webhook.delete": Webhook, "filter.save": FilePenLine };
 export type Action = keyof typeof icons;
 export const actions = Object.keys(icons) as Action[];
 

@@ -1,12 +1,11 @@
 import { DetailHeader } from "@luminyra/console/detail-header";
 import { ErrorAlert } from "@luminyra/console/error-alert";
-import { Facts } from "@luminyra/console/facts";
 import { moreLink } from "@luminyra/console/overview";
 import { List, ListItem, Section } from "@luminyra/console/section";
 import { Button } from "@luminyra/console/ui/button";
 import { Spinner } from "@luminyra/console/ui/spinner";
 import { When } from "@luminyra/console/when";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,12 +19,13 @@ import { Audience, Kinds, ResolutionPill, StatePill, subjectIcon } from "@/compo
 import { Notice } from "@/components/notices";
 import { Operator } from "@/components/operator";
 import { Person } from "@/components/person";
+import { Record } from "@/components/record";
 import { useMayChange } from "@/context/session";
 import { type Opened, useOpenedCase } from "@/hooks/use-opened";
 import { useWords } from "@/hooks/use-words";
 import type { Case } from "@/lib/api";
-import { count, int, upTo } from "@/lib/format";
-import { activityQuery, caseReportsQuery, forEveryone, usePages } from "@/lib/queries";
+import { int } from "@/lib/format";
+import { caseReportsQuery, forEveryone, usePages } from "@/lib/queries";
 import { qk } from "@/lib/query-keys";
 
 const route = getRouteApi("/apps/$app/reports/$case");
@@ -132,35 +132,6 @@ function Reports({ app, of: c, opened }: { app: string; of: Case; opened: Opened
             )}
           </List>
         )
-      )}
-    </Section>
-  );
-}
-
-// Record is what else is known of the author of what was reported, in numbers.
-function Record({ app, user }: { app: string; user: string }) {
-  const { t } = useTranslation();
-  const q = useQuery(activityQuery(app, user));
-  const a = q.data;
-  const number = (v: string | undefined, bad?: boolean) => <span className={`font-medium tabular-nums ${bad && int(v) ? "text-destructive" : ""}`}>{upTo(v)}</span>;
-  const gone = int(a?.takenDownPostCount) + int(a?.takenDownCommentCount);
-  return (
-    <Section flush={!a} title={t("cases.author")} action={<Link to="/apps/$app/users/$user" params={{ app, user }} className={moreLink}>{t("cases.wholeRecord")}</Link>}>
-      {q.error && !a ? (
-        <ErrorAlert error={q.error} className="m-4 w-auto sm:m-5" />
-      ) : !a ? (
-        <List loading />
-      ) : (
-        <Facts
-          align="end"
-          items={[
-            [t("users.posts"), number(a.postCount)],
-            [t("users.comments"), number(a.commentCount)],
-            [t("users.down"), <span key="down" className={`font-medium tabular-nums ${gone ? "text-destructive" : ""}`}>{count(gone)}</span>],
-            [t("users.openCases"), number(a.openCaseCount)],
-            [t("users.settledCases"), number(a.settledCaseCount)],
-          ]}
-        />
       )}
     </Section>
   );

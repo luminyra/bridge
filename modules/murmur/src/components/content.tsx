@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Unsaid } from "@/components/excerpt";
 import type { Opened } from "@/hooks/use-opened";
 import { useWords } from "@/hooks/use-words";
-import type { Case, Post } from "@/lib/api";
+import type { Appeal, Case, Post } from "@/lib/api";
 
 const files = { image: Image, video: Film, audio: Music, text: FileText, application: FileText } satisfies Record<string, typeof File>;
 
@@ -24,7 +24,7 @@ const iconOf = (contentType: string) => {
 
 // Content is what a post says, or a comment, which has a text alone. A file is
 // known by its key and type: murmur never has the file itself.
-export function Content({ of: { content: c, withheld, textCut: cut } }: { of: Post | Case }) {
+export function Content({ of: { content: c, withheld, textCut: cut } }: { of: Post | Case | Appeal }) {
   const { t } = useTranslation();
   const words = useWords();
   const attributes = Object.entries(c.attributes);

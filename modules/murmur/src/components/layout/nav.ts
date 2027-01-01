@@ -1,8 +1,8 @@
-import { Flag, LayoutDashboard, type LucideIcon, MessagesSquare, Newspaper, ScrollText, Settings2 } from "lucide-react";
+import { Flag, LayoutDashboard, type LucideIcon, MessagesSquare, Newspaper, Scale, ScrollText, Settings2 } from "lucide-react";
 
 export interface NavItem {
   path: string;
-  label: "overview" | "reports" | "posts" | "comments" | "settings" | "audit";
+  label: "overview" | "reports" | "appeals" | "posts" | "comments" | "settings" | "audit";
   icon: LucideIcon;
 }
 
@@ -25,6 +25,7 @@ export function nav(app?: string): NavGroup[] {
             items: [
               { path: at, label: "overview" as const, icon: LayoutDashboard },
               { path: `${at}/reports`, label: "reports" as const, icon: Flag },
+              { path: `${at}/appeals`, label: "appeals" as const, icon: Scale },
               { path: `${at}/posts`, label: "posts" as const, icon: Newspaper },
               { path: `${at}/comments`, label: "comments" as const, icon: MessagesSquare },
               { path: `${at}/settings`, label: "settings" as const, icon: Settings2 },
@@ -38,7 +39,7 @@ export function nav(app?: string): NavGroup[] {
 
 // listOf is the list that an app's page is of, as the end of an address: empty
 // for its overview and for a user.
-export const listOf = (pathname: string) => /^\/apps\/[^/]+(\/(?:reports|posts|comments|settings\/words|settings))/.exec(pathname)?.[1] ?? "";
+export const listOf = (pathname: string) => /^\/apps\/[^/]+(\/(?:reports|appeals|posts|comments|settings\/words|settings))/.exec(pathname)?.[1] ?? "";
 
 // within says whether the open page is an item's own or one below it. The
 // overview has all pages of its app below it.

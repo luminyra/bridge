@@ -24,7 +24,7 @@ const buyer = "01a2a202-8db2-72e1-b280-002527dc3780";
 const app = `apps/${shop}`;
 // The IDs that look/mock.ts gives to some of its things.
 const id = (prefix: string, name: string) => `${prefix}_${name.padEnd(26, "2")}`;
-const pages = ["", app, `${app}/reports`, `${app}/reports?state=settled`, `${app}/reports/${id("cas", "advert")}`, `${app}/posts`, `${app}/posts?state=down`, `${app}/posts/${id("pst", "window")}`, `${app}/comments`, `${app}/comments/${id("cmt", "rude")}`, `${app}/users/${buyer}`, `${app}/users/nobody-1`, `${app}/settings`, `${app}/settings/words`, "audit", `apps/${notes}/reports`, `apps/${notes}/settings`, "nowhere"];
+const pages = ["", app, `${app}/reports`, `${app}/reports?state=settled`, `${app}/reports/${id("cas", "advert")}`, `${app}/appeals`, `${app}/appeals?state=settled`, `${app}/appeals/${id("pst", "swap")}`, `${app}/appeals/${id("pst", "parking")}`, `${app}/appeals/${id("pst", "shelf")}`, `${app}/posts`, `${app}/posts?state=down`, `${app}/posts/${id("pst", "window")}`, `${app}/comments`, `${app}/comments/${id("cmt", "rude")}`, `${app}/users/${buyer}`, `${app}/users/nobody-1`, `${app}/settings`, `${app}/settings/words`, "audit", `apps/${notes}/reports`, `apps/${notes}/settings`, "nowhere"];
 const looks = [
   { locale: "en-US", colorScheme: "light", viewport: { width: 1440, height: 900 } },
   { locale: "zh-CN", colorScheme: "light", viewport: { width: 1024, height: 768 } },
@@ -84,7 +84,7 @@ async function audit(page: Page): Promise<string[]> {
 
 async function sound({ page, problems }: { page: Page; problems: string[] }) {
   // An address of a record opens it over its list.
-  if (/#\/(?:apps\/[^/]+\/)?(users|reports|posts|comments|settings)\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
+  if (/#\/(?:apps\/[^/]+\/)?(users|reports|appeals|posts|comments|settings)\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side");
   assert.equal(await page.locator("h1").count(), 1, "one h1");
   assert.deepEqual(await audit(page), []);
@@ -318,6 +318,26 @@ describe("what an administrator does", () => {
     await page.getByText("【内部渠道】").waitFor();
     await page.getByRole("link", { name: "Go to the post" }).click();
     await page.getByText("Deleted: nothing is kept of the text").waitFor();
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  test("an appeal is answered once, with a reply for its author", async () => {
+    const { page, problems, close } = await open(`${app}/appeals/${id("pst", "swap")}`);
+    await page.getByRole("button", { name: "Open it" }).click();
+    await page.getByText("这是我自己看完的书").waitFor();
+    await page.getByRole("button", { name: "Grant" }).click();
+    const dialog = page.getByRole("dialog").filter({ has: page.getByLabel("Reply") });
+    await dialog.getByLabel("Reply").waitFor();
+    assert.deepEqual(await audit(page), []);
+    await dialog.getByRole("button", { name: "Grant" }).click();
+    await dialog.locator("[data-slot=field-error]").waitFor();
+    await dialog.getByLabel("Reply").fill("Used books may be passed on. Post it again.");
+    const [{ body }] = await Promise.all([sent(page, "POST"), dialog.getByRole("button", { name: "Grant" }).click()]);
+    assert.deepEqual(body, { granted: true, reply: "Used books may be passed on. Post it again." });
+    await dialog.waitFor({ state: "hidden" });
+    await page.getByRole("complementary", { name: "Answer" }).getByText("Used books may be passed on.").waitFor();
+    for (const name of ["Grant", "Keep it down"]) assert.equal(await page.getByRole("button", { name }).count(), 0, name);
     assert.deepEqual(problems, []);
     await close();
   });

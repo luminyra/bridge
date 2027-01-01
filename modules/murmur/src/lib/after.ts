@@ -1,4 +1,4 @@
-import type { Case, Comment, Post, PostContent, Settlement } from "./api";
+import type { Appeal, Case, Comment, Post, PostContent, Settlement } from "./api";
 
 // What an operator opened is kept, not read again, since each reading is
 // recorded. These say what a change made of it.
@@ -14,9 +14,12 @@ export function down<T extends Post | Comment>(was: T, s: Settlement): T {
   return "content" in gone ? { ...gone, content: bare(gone.content) } : { ...gone, text: "" };
 }
 
-// settled is the case as murmur answers its settling, with the content that was
+// settled is the case or the appeal as murmur answers its settling, with the content that was
 // opened before, which that answer leaves out.
-export const settled = (now: Case, was: Case | undefined): Case => (was?.withheld === "WITHHELD_UNSPECIFIED" ? { ...now, content: was.content, withheld: was.withheld, textCut: was.textCut } : now);
+export const settled = <T extends Case | Appeal>(now: T, was: T | undefined): T => (was?.withheld === "WITHHELD_UNSPECIFIED" ? { ...now, content: was.content, withheld: was.withheld, textCut: was.textCut } : now);
+
+// answered is the appeal as murmur answers its settling, likewise.
+export const answered = (now: Appeal, was: Appeal | undefined): Appeal => (was?.withheld === "WITHHELD_UNSPECIFIED" ? { ...settled(now, was), text: was.text } : now);
 
 // closed is a case whose post or comment was taken down on a page of its own.
 export const closed = (was: Case, s: Settlement): Case => ({ ...was, subjectState: "STATE_TAKEN_DOWN", settlement: s });

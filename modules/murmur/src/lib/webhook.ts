@@ -4,7 +4,7 @@ import type { WebhookSettings } from "./api.ts";
 // and a draft what murmur takes. Its secrets are written and never read: the
 // address, as it may hold one, and those that sign.
 
-export const eventTypes = ["post.created", "post.deleted", "comment.created", "comment.deleted", "reaction.added", "report.created", "report.settled"] as const;
+export const eventTypes = ["post.created", "post.deleted", "comment.created", "comment.deleted", "reaction.added", "report.created", "report.settled", "appeal.created", "appeal.settled"] as const;
 export type EventType = (typeof eventTypes)[number];
 
 export const secretNames = ["url", "secret", "previous_secret"] as const;

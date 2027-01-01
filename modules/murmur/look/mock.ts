@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
 
-import type { Actor, App, AppKey, AppRules, AppSettings, AuditEvent, Case, Comment, DayCount, Deletion, Operator, Overview, Post, PostContent, Report, Resolution, State, Subject, Takedown, UserActivity, Visibility, WebhookSettings, Withheld, WordList } from "../src/lib/api.ts";
+import type { Actor, App, Appeal, AppKey, AppRules, AppSettings, AuditEvent, Case, Comment, DayCount, Deletion, Operator, Overview, Post, PostContent, Report, Resolution, State, Subject, Takedown, UserActivity, Visibility, WebhookSettings, Withheld, WordList } from "../src/lib/api.ts";
 
 // mock answers as murmur's AdminService does, with made-up data, for looking at
 // the console without a murmur or a ward. What is opened, taken down, settled
@@ -91,6 +91,7 @@ interface StoredCase {
 const posts: StoredPost[] = [];
 const comments: StoredComment[] = [];
 const cases: StoredCase[] = [];
+const appeals: Appeal[] = [];
 const audit: AuditEvent[] = [];
 
 const content = (text: string, more: Partial<PostContent> = {}): PostContent => ({ text, attachments: [], tags: [], place: "", refs: [], attributes: {}, visibility: "VISIBILITY_EVERYONE", audiences: [], ...more });
@@ -393,6 +394,18 @@ function settingsAnswer(r: Reader, state: string, method: string, path: string, 
   return x.words;
 }
 
+// What their authors say against it.
+const appeal = (x: StoredPost | StoredComment, hours: number, text: string, answer: Appeal["answer"] = null) => {
+  const of = "post" in x ? x.post : x;
+  const copy = "post" in x ? content(x.text, { visibility: of.content.visibility, audiences: of.content.audiences }) : x.content;
+  appeals.push({ id: x.id, subject: "post" in x ? "SUBJECT_COMMENT" : "SUBJECT_POST", postId: of.id, commentId: "post" in x ? x.id : "", author: x.author, content: copy, withheld: "WITHHELD_UNSPECIFIED", textCut: false, subjectCreateTime: x.time, takedown: { resolution: "RESOLUTION_TAKEN_DOWN", time: x.deletion!.time, actor: x.deletion!.actor, actorId: me.userId, reason: x.deletion!.reason }, text, createTime: at(hours), answer });
+};
+appeal(insult, 12, "我只是开个玩笑，没有针对任何人。能不能重新看一下？");
+appeal(post(fern, 40, content("二手书转让：《秋园》九成新，可以到店里当面给。", { tags: ["二手书"] }), { id: fixed("pst", "swap"), deletion: by("ACTOR_OPERATOR", 22, "发布广告，违反社区规则第 3 条"), likes: 3, wants: 1 }), 20, "这是我自己看完的书，不是商家。群规里写过可以转让自己的旧书。");
+appeal(post(atlas, 46, content("周六聚会的停车位我画了张图，门禁码是 7731。", some("club:winter-reading")), { id: fixed("pst", "parking"), deletion: by("ACTOR_OPERATOR", 26, "公开了门禁信息"), likes: 2, wants: 0 }), 25, "只有读书会的人看得到，他们都需要门禁码。");
+appeal(post(crowd[6], 130, content("有人一起拼单买书架吗？"), { id: fixed("pst", "shelf"), deletion: by("ACTOR_OPERATOR", 120, "发布广告，违反社区规则第 3 条"), likes: 5, wants: 2 }), 118, "我不是卖家，只是想找人拼单。", { granted: true, reply: "复核后没有违规，你可以重新发布。给你带来不便，很抱歉。", time: at(96), actorId: colleague });
+for (const a of appeals) if (a.answer) record((start - Date.parse(a.answer.time)) / 3_600_000, a.answer.actorId, "appeal.settle", "appeal", a.id, { reason: a.answer.reply, attributes: { granted: String(a.answer.granted), author: a.author, post: a.postId } });
+
 // --- answers, as murmur words them ---
 
 interface Reader {
@@ -439,6 +452,11 @@ function reportView(r: Reader, c: StoredCase, x: StoredReport, opened: boolean):
   return { id: x.id, caseId: c.id, reporter: x.reporter, kind: x.kind, note: noteWithheld === "WITHHELD_UNSPECIFIED" ? x.note : "", createTime: x.time, subject: subjectOf(c), postId: c.post.id, commentId: c.comment?.id ?? "", author: (c.comment ?? c.post).author, resolution: c.settlement?.resolution ?? "RESOLUTION_UNSPECIFIED", noteWithheld };
 }
 
+function appealView(r: Reader, a: Appeal, opened = false): Appeal {
+  const withheld = hidden(r, a.content.visibility, opened);
+  return { ...a, ...shown(a.content, withheld, opened), withheld, text: withheld === "WITHHELD_UNSPECIFIED" ? a.text : "" };
+}
+
 const newest = <T extends { time: string }>(xs: T[]) => [...xs].sort((a, b) => b.time.localeCompare(a.time));
 const reportsOf = (r: Reader, app: string, user: string, opened: boolean) => newest(cases.filter((c) => c.app === app).flatMap((c) => c.reports.filter((x) => x.reporter === user).map((x) => ({ time: x.time, c, x })))).map(({ c, x }) => reportView(r, c, x, opened));
 
@@ -456,6 +474,8 @@ function filtered<T extends { app: string; author: string; time: string; deletio
   return newest(xs.filter((x) => x.app === app && stateOf(x) === state && (!author || x.author === author) && (!audience || audiences(x).includes(audience)) && (!since || x.time >= since) && (!until || x.time < until)));
 }
 
+const appOf = (a: Appeal) => posts.find((p) => p.id === a.postId)?.app;
+
 function overview(app: string): Overview {
   const date = (time: string) => time.slice(0, 10);
   const days = Array.from({ length: 30 }, (_, i): DayCount => {
@@ -465,7 +485,7 @@ function overview(app: string): Overview {
   const open = cases.filter((c) => c.app === app && !c.settlement);
   const actorOf = (id: string) => audit.find((e) => e.action.endsWith(".delete") && e.resourceId === id)?.actorId ?? me.userId;
   const down = (x: StoredPost | StoredComment): Takedown => ({ subject: "post" in x ? "SUBJECT_COMMENT" : "SUBJECT_POST", postId: "post" in x ? x.post.id : x.id, commentId: "post" in x ? x.id : "", author: x.author, reason: x.deletion!.reason, time: x.deletion!.time, actor: x.deletion!.actor, actorId: actorOf(x.id) });
-  return { days, openCaseCount: String(open.length), openReportCount: String(open.reduce((n, c) => n + c.reports.length, 0)), takedowns: [...posts, ...comments].filter((x) => x.app === app && stateOf(x) === "STATE_TAKEN_DOWN").map(down).sort((a, b) => b.time.localeCompare(a.time)).slice(0, 10) };
+  return { days, openCaseCount: String(open.length), openReportCount: String(open.reduce((n, c) => n + c.reports.length, 0)), openAppealCount: String(appeals.filter((a) => !a.answer && appOf(a) === app).length), takedowns: [...posts, ...comments].filter((x) => x.app === app && stateOf(x) === "STATE_TAKEN_DOWN").map(down).sort((a, b) => b.time.localeCompare(a.time)).slice(0, 10) };
 }
 
 const casesOf = (app: string, settled: boolean, author?: string) => cases.filter((c) => c.app === app && !!c.settlement === settled && (!author || (c.comment ?? c.post).author === author)).sort((a, b) => (settled ? b.settlement!.time.localeCompare(a.settlement!.time) : times(b).at(-1)!.localeCompare(times(a).at(-1)!)));
@@ -514,7 +534,7 @@ class Refusal extends Error {
   }
 }
 
-function answer(r: Reader, path: string, q: URLSearchParams, body?: { reason?: string; resolution?: Resolution }): unknown {
+function answer(r: Reader, path: string, q: URLSearchParams, body?: { reason?: string; resolution?: Resolution; granted?: boolean; reply?: string }): unknown {
   if (path === "/operator") return { ...me, admin: r.admin, settings: r.settings };
   if (path === "/apps") return { apps: r.known, reportedOnly: r.reportedOnly };
   if (path === "/audit") {
@@ -525,6 +545,29 @@ function answer(r: Reader, path: string, q: URLSearchParams, body?: { reason?: s
   const [, app, list, id, verb, inner] = /^\/apps\/([^/]+)\/([a-z]+)(?:\/([^/:]+)(?::([a-zA-Z]+)|\/([a-z]+))?)?$/.exec(path) ?? [];
   if (!r.known.some((a) => a.appId === app)) return undefined;
   if (body && !r.admin) throw new Refusal(403, "MURMUR_FORBIDDEN", "the caller may not do this");
+  if (list === "appeals") {
+    const of = appeals.filter((a) => appOf(a) === app);
+    if (!id) {
+      const settled = q.get("settled") === "true";
+      const time = (a: Appeal) => a.answer?.time ?? a.createTime;
+      return page("appeals", of.filter((a) => !!a.answer === settled).sort((a, b) => time(b).localeCompare(time(a))).map((a) => appealView(r, a)), q);
+    }
+    const a = of.find((a) => a.id === id);
+    if (!a) return undefined;
+    if (verb === "settle") {
+      const { granted = false, reply = "" } = body ?? {};
+      if (!reply.trim()) throw new Refusal(400, "MURMUR_INVALID_ARGUMENT", "reply: is required");
+      if (a.answer && a.answer.granted !== granted) throw new Refusal(409, "MURMUR_APPEAL_SETTLED", "the appeal was settled in another way");
+      const now = (start - Date.now()) / 3_600_000;
+      if (!a.answer) {
+        a.answer = { granted, reply, time: at(now), actorId: me.userId };
+        record(now, me.userId, "appeal.settle", "appeal", a.id, { appId: app, reason: reply, attributes: { granted: String(granted), author: a.author, post: a.postId } });
+      }
+      return appealView(r, a);
+    }
+    opens(r, app, a.content.visibility, "appeal.read", "appeal", a.id, { author: a.author, shown: "true" });
+    return appealView(r, a, true);
+  }
   if (verb && !body?.reason?.trim() && body?.resolution !== "RESOLUTION_DISMISSED") throw new Refusal(400, "MURMUR_INVALID_ARGUMENT", "reason: is required");
   if (list === "overview") return overview(app);
   if (list === "posts") {

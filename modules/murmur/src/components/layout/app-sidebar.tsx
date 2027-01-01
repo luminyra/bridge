@@ -42,6 +42,7 @@ export function AppSidebar() {
   const pathname = useLocation({ select: (l) => l.pathname });
   const { data } = useQuery({ ...overviewQuery(app?.appId ?? ""), enabled: me.apps.some((a) => a.appId === app?.appId) });
   const waiting = int(data?.openCaseCount);
+  const appeals = int(data?.openAppealCount);
   const groups = nav(app?.appId).map((group) => ({
     title: t(`nav.groups.${group.title}`),
     head: group.title === "app" && app && !hosted && <AppSwitcher current={app} onAdd={() => setAdding(true)} />,
@@ -52,6 +53,7 @@ export function AppSidebar() {
       icon: item.icon,
       active: within(pathname, item),
       ...(item.label === "reports" && waiting > 0 && { count: waiting, countLabel: t("cases.waiting", { count: waiting }) }),
+      ...(item.label === "appeals" && appeals > 0 && { count: appeals, countLabel: t("appeals.waiting", { count: appeals }) }),
     })),
   }));
   return (

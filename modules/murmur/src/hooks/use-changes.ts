@@ -1,15 +1,15 @@
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 
 import { useSession } from "@/context/session";
-import { closed, down, settled } from "@/lib/after";
-import { api, type Case, type Comment, pathOf, type Post, type Resolution, type Settlement } from "@/lib/api";
+import { answered, closed, down, settled } from "@/lib/after";
+import { api, type Appeal, type Case, type Comment, pathOf, type Post, type Resolution, type Settlement } from "@/lib/api";
 import { int } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
 
 type Comments = InfiniteData<{ items: Comment[]; next?: string }>;
 
 // useChanges is what an admin does: take a post or a comment down, and settle a
-// case. The lists are read again after it (lib/query of @luminyra/console);
+// case or an appeal. The lists are read again after it (lib/query of @luminyra/console);
 // what was opened is not, and is brought up to date here.
 export function useChanges(app: string) {
   const client = useQueryClient();
@@ -49,5 +49,10 @@ export function useChanges(app: string) {
     inComments(c.postId, c.commentId, change);
     if (s.resolution === "RESOLUTION_TAKEN_DOWN" && c.subjectState === "STATE_LIVE") oneLess(c.postId);
   };
-  return { takeDown, settle };
+  // answer settles an appeal, which brings nothing back.
+  const answer = async (a: Appeal, granted: boolean, reply: string) => {
+    const now = await api.post<Appeal>(pathOf(app, ["appeals", a.id], "settle"), { granted, reply });
+    client.setQueryData<Appeal>(qk.appeal(app, a.id), (was) => answered(now, was ?? a));
+  };
+  return { takeDown, settle, answer };
 }

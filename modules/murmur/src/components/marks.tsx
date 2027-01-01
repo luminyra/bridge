@@ -6,7 +6,7 @@ import { Globe, Lock, MessageSquare, Newspaper, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useWords } from "@/hooks/use-words";
-import type { Case, Resolution, State, Subject, Visibility } from "@/lib/api";
+import type { Appeal, Case, Resolution, State, Subject, Visibility } from "@/lib/api";
 import { count, int } from "@/lib/format";
 
 // A post and a comment have one icon and one color each, also in the charts.
@@ -52,6 +52,12 @@ export function StatePill({ state }: { state: State }) {
 export function ResolutionPill({ resolution }: { resolution: Resolution }) {
   const { t } = useTranslation();
   return <StatusPill tone={resolution === "RESOLUTION_UNSPECIFIED" ? "warn" : resolution === "RESOLUTION_TAKEN_DOWN" ? "bad" : "off"}>{t(`resolutions.${resolution}`)}</StatusPill>;
+}
+
+// AnswerPill is what became of an appeal.
+export function AnswerPill({ answer }: { answer: Appeal["answer"] }) {
+  const { t } = useTranslation();
+  return <StatusPill tone={!answer ? "warn" : answer.granted ? "ok" : "off"}>{t(!answer ? "appeals.waits" : answer.granted ? "appeals.granted" : "appeals.denied")}</StatusPill>;
 }
 
 // Kinds is what something was reported for, the most frequent first, and how

@@ -23,6 +23,6 @@ export function PageCrumbs() {
   if (!page) return null;
   const here = { label: t(`nav.pages.${page.label}`), to: page.path };
   if (pathname === page.path) return <Crumbs items={[...outer, here]} />;
-  const below = { reports: "cases.one", posts: "subjects.post", settings: "wordList.title" } as const;
+  const below = { reports: "cases.one", appeals: "appeals.one", posts: "subjects.post", settings: "wordList.title" } as const;
   return <Crumbs items={[...outer, here, { label: t(page.label in below ? below[page.label as keyof typeof below] : "subjects.comment") }]} back={here} />;
 }

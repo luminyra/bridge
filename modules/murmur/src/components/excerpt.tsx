@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { SubjectTile } from "@/components/marks";
 import { useWords } from "@/hooks/use-words";
-import type { Case, Comment, Post, Subject, Withheld } from "@/lib/api";
+import type { Appeal, Case, Comment, Post, Subject, Withheld } from "@/lib/api";
 
 const icons: Partial<Record<Withheld, typeof Lock>> = { WITHHELD_NOT_REPORTED: EyeOff, WITHHELD_DELETED: Trash2 };
 
@@ -23,7 +23,7 @@ export function Unsaid({ why }: { why: Withheld }) {
 
 // Excerpt is the start of what somebody wrote, why it is left out, or, of a
 // post without a text, what it has in place of one.
-export function Excerpt({ of: x }: { of: Post | Comment | Case }) {
+export function Excerpt({ of: x }: { of: Post | Comment | Case | Appeal }) {
   const { t } = useTranslation();
   if (x.withheld !== "WITHHELD_UNSPECIFIED") return <Unsaid why={x.withheld} />;
   const text = "content" in x ? x.content.text : x.text;
@@ -32,17 +32,17 @@ export function Excerpt({ of: x }: { of: Post | Comment | Case }) {
   return <span className="text-muted-foreground">{files ? t("posts.onlyFiles", { count: files }) : t("posts.noText")}</span>;
 }
 
-export const subjectOf = (x: Post | Comment | Case): Subject => ("subject" in x ? x.subject : "postId" in x ? "SUBJECT_COMMENT" : "SUBJECT_POST");
+export const subjectOf = (x: Post | Comment | Case | Appeal): Subject => ("subject" in x ? x.subject : "postId" in x ? "SUBJECT_COMMENT" : "SUBJECT_POST");
 
-// Written is a post, a comment or a case in a list, leading to its page: its
+// Written is a post, a comment, a case or an appeal in a list, leading to its page: its
 // mark, two lines of its text, and sub under them.
-export function Written({ app, of: x, sub }: { app: string; of: Post | Comment | Case; sub?: ReactNode }) {
-  const to = "subject" in x ? "/apps/$app/reports/$case" : "postId" in x ? "/apps/$app/comments/$comment" : "/apps/$app/posts/$post";
+export function Written({ app, of: x, sub }: { app: string; of: Post | Comment | Case | Appeal; sub?: ReactNode }) {
+  const to = "takedown" in x ? "/apps/$app/appeals/$appeal" : "subject" in x ? "/apps/$app/reports/$case" : "postId" in x ? "/apps/$app/comments/$comment" : "/apps/$app/posts/$post";
   return (
     <span className="flex min-w-0 items-center gap-3 py-0.5 text-left">
       <SubjectTile subject={subjectOf(x)}/>
       <span className="flex min-w-0 flex-col gap-0.5 leading-snug">
-        <Link to={to} params={{ app, case: x.id, comment: x.id, post: x.id } as never} className="line-clamp-2 rounded-sm font-medium outline-ring [overflow-wrap:anywhere] hover:text-brand-ink focus-visible:outline-2">
+        <Link to={to} params={{ app, appeal: x.id, case: x.id, comment: x.id, post: x.id } as never} className="line-clamp-2 rounded-sm font-medium outline-ring [overflow-wrap:anywhere] hover:text-brand-ink focus-visible:outline-2">
           <Excerpt of={x} />
         </Link>
         {sub && <span className="text-xs font-normal text-muted-foreground">{sub}</span>}

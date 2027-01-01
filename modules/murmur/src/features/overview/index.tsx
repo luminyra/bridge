@@ -71,6 +71,7 @@ const sum = (days: Overview["days"], key: "postCount" | "commentCount") => days.
 function Headline({ overview: o }: { overview?: Overview }) {
   const { t } = useTranslation();
   const waiting = int(o?.openCaseCount);
+  const appeals = int(o?.openAppealCount);
   const written = (key: "postCount" | "commentCount") => {
     const days = o?.days ?? [];
     const now = sum(days.slice(-7), key);
@@ -82,7 +83,7 @@ function Headline({ overview: o }: { overview?: Overview }) {
   };
   return (
     <Figures columns={3} className="mb-5">
-      <Figure icon={Flag} label={t("overview.open")} loading={!o} value={upTo(o?.openCaseCount)} tone={waiting ? "alert" : undefined} sub={waiting ? t("overview.openNote", { count: int(o?.openReportCount) }) : t("cases.noneWaiting")} />
+      <Figure icon={Flag} label={t("overview.open")} loading={!o} value={upTo(o?.openCaseCount)} tone={waiting ? "alert" : undefined} sub={[waiting ? t("overview.openNote", { count: int(o?.openReportCount) }) : t("cases.noneWaiting"), appeals > 0 && t("appeals.waiting", { count: appeals })].filter(Boolean).join(" · ")} />
       <Metric icon={Newspaper} label={t("overview.posts")} loading={!o} {...written("postCount")} />
       <Metric icon={MessagesSquare} label={t("overview.comments")} loading={!o} {...written("commentCount")} />
     </Figures>
