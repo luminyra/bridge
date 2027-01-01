@@ -10,6 +10,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Released as `v0.12.0`.
 
+### Added
+
+- `pnpm sdk:local` links the clients of the services checked out beside Deck, to try changes that are not published yet. `pnpm sdk:remote` goes back to the published ones.
+
 ### Changed
 
 - The example of an order service is no longer in the build. `pnpm dev` still has it at `#/order-ops`.

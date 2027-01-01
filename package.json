@@ -14,7 +14,9 @@
     "test": "node --test 'src/**/*.test.ts' 'modules/*/src/**/*.test.ts' 'console/test/*.test.ts'",
     "test:browser": "node --test --test-concurrency=1 'test/*.browser.ts' 'modules/fleet/test/*.browser.mjs'",
     "test:contracts": "sh test/contracts.sh",
-    "test:modules": "node --test --test-concurrency=2 'modules/*/test/*.browser.ts'"
+    "test:modules": "node --test --test-concurrency=2 'modules/*/test/*.browser.ts'",
+    "sdk:local": "node scripts/local-platform-sdks.mjs local",
+    "sdk:remote": "node scripts/local-platform-sdks.mjs remote"
   },
   "dependencies": {
     "@luminyra/atoll": "0.1.1",

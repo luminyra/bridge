@@ -112,6 +112,11 @@ no token. Deck does not download service repositories, read sibling checkouts,
 or maintain SDK generation and release logic. Publishing the current SDK package
 remains the responsibility of each service's release workflow.
 
+To try changes to the clients that are not published yet, run `pnpm sdk:local`.
+It links the package of every `../<service>/sdk/typescript`, whose `dist` has to
+be built first. `pnpm sdk:remote` removes the links and installs the published
+packages again. Neither changes the versions in `package.json`.
+
 ### Platform SDK coverage
 
 Deck calls Atoll (including Isle statistics), Berth, Coffer, Ward and Weir
