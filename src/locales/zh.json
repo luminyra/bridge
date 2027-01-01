@@ -27,7 +27,7 @@
     "open": "打开音视频与会议",
     "register": "已有租户会原样保留。具有开通权限时可在此创建新租户；仅部署端操作时也可使用 parley app-create APP_ID。",
     "authorize": "请部署管理员将 {{app}} 加入 PARLEY_ADMIN_TENANTS，并设置身份服务签发方和运营应用。",
-    "verify": "查看房间需要 parley_admin，维护用户关联另需 parley_link_users，开通应用另需 parley_enroll。首次生成的密钥只交付给应用后端。"
+    "verify": "查看房间需要 parley_admin，维护用户关联另需 parley_link_users，修改会议上限另需 parley_settings，开通应用另需 parley_enroll。首次生成的密钥只交付给应用后端。"
   },
   "berthAccess": {
     "title": "插件管理",

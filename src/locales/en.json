@@ -27,7 +27,7 @@
     "open": "Open audio, video and meetings",
     "register": "Existing tenants are kept. Authorized operators can create a tenant here. The deployment CLI alternative is parley app-create APP_ID.",
     "authorize": "Have a deployment administrator add {{app}} to PARLEY_ADMIN_TENANTS and configure the Ward issuer and operator app.",
-    "verify": "Room access requires parley_admin. Linking users also requires parley_link_users. Enrollment requires parley_enroll in addition to parley_admin. Deliver the one-time key only to the application backend."
+    "verify": "Room access requires parley_admin. Linking users also requires parley_link_users, and changing room limits parley_settings. Enrollment requires parley_enroll in addition to parley_admin. Deliver the one-time key only to the application backend."
   },
   "berthAccess": {
     "title": "Berth plugins",

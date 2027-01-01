@@ -12,6 +12,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - lark: An app's settings have limits per person: how often they send, show that they type, search and report, what they upload a day, and how many people one message mentions. Each follows lark's configuration until it is set. It needs a lark with `AppSettings.default_limits`, and is hidden with an older one.
 - murmur: An app's settings page sets how many characters a post and a comment have, how many files and tags a post has, and how many people a user can follow. It needs a murmur with `AppRules.bounds`; with an older one the section is not shown.
 - beacon: An app's page "Settings" changes where its links may lead, which visit gets the credit and for how long, and its events and conversions, and lists who changed what. It needs a Beacon with `/v1/admin/settings` and the role `beacon_settings`; operators without the role can view it.
+- parley: An app's page sets how many people a room may have and how many invitations it may make, and lists the latest changes. It needs a Parley with `/v1/admin/settings`, and the role `parley_settings` to change them; with an older one the section is not shown.
 
 ## [0.14.0] - 2027-01-01
 

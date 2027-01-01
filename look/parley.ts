@@ -21,6 +21,8 @@ const rooms = Array.from({ length: 24 }, (_, i) => {
 export function parley(): Connect.NextHandleFunction {
   const enrollment = enrollmentFixture("parley", [shop]);
   const links = new Map<string, string>();
+  const settings = { maxParticipants: 100, maxInvitations: 500, revision: 1 };
+  const changes: object[] = [];
   const owner = (room: { id: string }) => "owner-" + room.id.slice(-4);
   return async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -43,6 +45,37 @@ export function parley(): Connect.NextHandleFunction {
     if (!apps.has(url.searchParams.get("app_id") ?? "")) return json(403, {});
     const now = new Date().toISOString();
     const data = empty ? [] : rooms;
+    if (path === "/v1/admin/settings") {
+      if (req.method === "GET")
+        return json(200, {
+          settings,
+          ranges: { maxParticipants: { min: 2, max: 100 }, maxInvitations: { min: 1, max: 500 } },
+          changes,
+          canChange: writer,
+        });
+      if (req.method !== "POST") return json(405, {});
+      if (!writer) return json(403, {});
+      let raw = "";
+      for await (const chunk of req) raw += chunk;
+      let next;
+      try {
+        next = JSON.parse(raw);
+      } catch {
+        return json(400, {});
+      }
+      if (next?.revision !== settings.revision) return json(409, {});
+      changes.unshift({
+        revision: settings.revision + 1,
+        changedAt: now,
+        actor: buyer,
+        oldMaxParticipants: settings.maxParticipants,
+        newMaxParticipants: next.maxParticipants,
+        oldMaxInvitations: settings.maxInvitations,
+        newMaxInvitations: next.maxInvitations,
+      });
+      Object.assign(settings, next, { revision: settings.revision + 1 });
+      return json(200, settings);
+    }
     const endpoint = path.match(/^\/v1\/admin\/sessions\/([^/]+)\/(people|user-links)$/);
     if (endpoint) {
       const room = data.find((r) => r.id === endpoint[1]);

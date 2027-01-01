@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { serviceClient, type Api } from "@/lib/service-client";
 
 import { Rooms } from "./rooms";
+import { RoomLimits } from "./settings";
 
 type Operator = { apps: string[] };
 type Overview = {
@@ -142,6 +143,7 @@ function View() {
             cache={cache}
             api={api}
           />
+          <RoomLimits key={JSON.stringify(["limits", scope, host.app])} app={host.app} scope={scope} cache={cache} api={api} />
         </div>
       )}
     </>
