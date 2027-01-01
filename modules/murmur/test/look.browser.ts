@@ -427,7 +427,7 @@ describe("the settings of an app", { concurrency: 3 }, () => {
     await saved(page);
     assert.equal(path, "app");
     const limits = { posts: { max: 30, windowSeconds: "3600" }, comments: { max: 60, windowSeconds: "600" }, reactions: { max: 0, windowSeconds: "600" }, subscriptions: { max: 200, windowSeconds: "3600" }, reports: { max: 20, windowSeconds: "3600" } };
-    assert.deepEqual(body, { revision: "4", enabled: true, rules: { machines: false, userSubscriptions: true, attachmentPrefix: "{author}/", reactions: [{ name: "want", private: false }, { name: "laugh", private: false }, { name: "save", private: false }], reportsEnabled: true, reportKinds: ["spam", "abuse", "spoiler", "privacy", "other"], limits } });
+    assert.deepEqual(body, { revision: "4", enabled: true, rules: { machines: false, userSubscriptions: true, attachmentPrefix: "{author}/", reactions: [{ name: "want", private: false }, { name: "laugh", private: false }, { name: "save", private: false }], reportsEnabled: true, reportKinds: ["spam", "abuse", "spoiler", "privacy", "other"], limits, bounds: { postText: 10_000, commentText: 2_000, attachments: 20, tags: 10 } } });
     await group.getByRole("button", { name: "Save", exact: true }).waitFor({ state: "detached" });
     assert.deepEqual(problems, []);
     await close();
@@ -468,6 +468,13 @@ describe("the settings of an app", { concurrency: 3 }, () => {
     await limits.getByText("At most 12 within 1 day").waitFor();
     body = await save("Limits");
     assert.deepEqual([body.rules.limits.posts, body.rules.limits.comments, body.rules.limits.reports], [{ max: 12, windowSeconds: "86400" }, { max: 0, windowSeconds: "600" }, { max: 20, windowSeconds: "3600" }]);
+    const sizes = part(page, "Size of posts and comments");
+    await sizes.getByLabel("Characters of a post").fill("10001");
+    await sizes.getByText("Give a whole number from 1 to 10,000.").waitFor();
+    await sizes.getByLabel("Characters of a post").fill("500");
+    await sizes.getByLabel("Files of a post").fill("0");
+    body = await save("Size of posts and comments");
+    assert.deepEqual(body.rules.bounds, { postText: 500, commentText: 2_000, attachments: 0, tags: 10 });
     // Without a reason nobody can report.
     const kinds = reporting.getByRole("button", { name: /^×/ });
     for (let n = await kinds.count(); n > 0; n--) await kinds.first().click();

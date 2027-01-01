@@ -168,6 +168,9 @@ export interface AppSettings {
   wardKeyProblem: string;
   createTime: string | null;
   updateTime: string | null;
+  // highest is how high each of the bounds may be. A murmur that has none, before
+  // 0.7, does not send it.
+  highest?: Record<BoundName, number>;
 }
 
 export interface AppRules {
@@ -178,7 +181,14 @@ export interface AppRules {
   reportsEnabled: boolean;
   reportKinds: string[];
   limits: Limits;
+  bounds?: Bounds;
 }
+
+export type BoundName = "postText" | "commentText" | "attachments" | "tags" | "subscriptions";
+
+// Bounds are the most that an app takes of what is new. Without subscriptions it
+// goes by murmur's configuration.
+export type Bounds = Partial<Record<BoundName, number>>;
 
 export interface ReactionKind {
   name: string;

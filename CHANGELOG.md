@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - ward: An app's page "Sign-in" sets what new passwords must be and whether leaked ones are refused, how usernames may be chosen, how long sessions, one-time codes and approvals on another device last, and how often accounts are signed in to, mailed and texted. Forms that set a password follow the app's length. Each part shows once ward can set it, which takes one with `SetSessionPolicy`; with an older one passwords ask for 12 characters as before.
 - lark: An app's settings have limits per person: how often they send, show that they type, search and report, what they upload a day, and how many people one message mentions. Each follows lark's configuration until it is set. It needs a lark with `AppSettings.default_limits`, and is hidden with an older one.
+- murmur: An app's settings page sets how many characters a post and a comment have, how many files and tags a post has, and how many people a user can follow. It needs a murmur with `AppRules.bounds`; with an older one the section is not shown.
 
 ## [0.14.0] - 2027-01-01
 

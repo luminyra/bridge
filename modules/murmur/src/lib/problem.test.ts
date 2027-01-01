@@ -17,6 +17,7 @@ test("what murmur says of something entered is known by its field", () => {
   assert.deepEqual(told("key: is not one that ward takes as a secret key of the app"), { field: "key", key: "wardKeyOther" });
   assert.deepEqual(told("url: is an address in an internal network, which murmur does not call unless webhooks.allow_networks in its configuration lists it"), { field: "url", key: "internalAddress" });
   assert.deepEqual(told("limits.posts: max must not be negative"), { field: "limits.posts", key: "limits" });
+  assert.deepEqual(told("bounds.post_text: must be 1 to 10000"), { field: "bounds.post_text", key: "bounds" });
   assert.deepEqual(told("secret: The stored secrets cannot be opened any more. Enter them again."), { field: "secret", key: "secretAgain" });
   assert.deepEqual(told("secret: There is no stored secret of that name. Enter it."), { field: "secret", key: "secretAgain" });
   assert.deepEqual(told("reason: is required"), { field: "reason", key: undefined });

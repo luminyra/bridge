@@ -31,7 +31,7 @@ const known = {
 const lines = [["invalid UTF-8", "lineText"], ["section header without ]", "lineHeading"], ["more than two columns", "lineColumns"], ["allowed word with a category", "lineAllowed"]] as const;
 
 type Key<T> = T extends readonly (readonly [string, infer K])[] ? K : never;
-export type InvalidKey = Key<(typeof known)[keyof typeof known]> | Key<typeof lines> | "line" | "limits" | "secretAgain";
+export type InvalidKey = Key<(typeof known)[keyof typeof known]> | Key<typeof lines> | "line" | "limits" | "bounds" | "secretAgain";
 
 export interface Told {
   field: string;
@@ -47,6 +47,7 @@ export interface Told {
 export function told(detail: string): Told {
   const [, field = "", rest = ""] = /^([a-z_.]+): (.*)$/s.exec(detail) ?? [];
   if (field.startsWith("limits.")) return { field, key: "limits" };
+  if (field.startsWith("bounds.")) return { field, key: "bounds" };
   if (/stored secrets? (cannot be opened|of that name)/.test(rest)) return { field, key: "secretAgain" };
   const [, line, why] = field === "words" ? (/^syntax error: line (\d+): (.*)$/s.exec(rest) ?? []) : [];
   if (line) return { field, key: lines.find(([end]) => why.startsWith(end))?.[1] ?? "line", line: Number(line) };

@@ -1,4 +1,4 @@
-import type { AppRules, Limits, Rate, ReactionKind } from "./api.ts";
+import type { AppRules, BoundName, Bounds, Limits, Rate, ReactionKind } from "./api.ts";
 import { inUnits, type Unit, units } from "./format.ts";
 
 // What an operator enters of an app's rules, and what murmur takes. murmur
@@ -93,6 +93,29 @@ export function limitsOf(draft: LimitsDraft, before: Limits): Limits {
   };
   return Object.fromEntries(limitNames.map((n) => [n, one(n)])) as Limits;
 }
+
+export const boundNames: BoundName[] = ["postText", "commentText", "attachments", "tags", "subscriptions"];
+
+// BoundsDraft are bounds as they are typed. That of subscriptions is empty when
+// it is left to murmur's configuration.
+export type BoundsDraft = Record<BoundName, string>;
+
+export const boundsDraft = (bounds: Bounds = {}): BoundsDraft => Object.fromEntries(boundNames.map((n) => [n, String(bounds[n] ?? "")])) as BoundsDraft;
+
+// A post may be without attachments and tags, and then the app takes none.
+export const leastOf = (name: BoundName) => (name === "attachments" || name === "tags" ? 0 : 1);
+
+// badBound says whether what is typed cannot be. One that is not changed can,
+// though the configuration was lowered since.
+export function badBound(name: BoundName, text: string, before: string, highest: number): boolean {
+  const typed = text.trim();
+  if (typed === before) return false;
+  if (typed === "") return name !== "subscriptions";
+  return !/^\d+$/.test(typed) || Number(typed) < leastOf(name) || Number(typed) > highest;
+}
+
+// boundsOf is what murmur takes: those that are typed, and no others.
+export const boundsOf = (draft: BoundsDraft): Bounds => Object.fromEntries(boundNames.filter((n) => draft[n].trim()).map((n) => [n, Number(draft[n])])) as Bounds;
 
 // rulesFor is the rules that a save sends: all of them, those that are shown
 // with what was changed. Of an app that has none in use the limits are left

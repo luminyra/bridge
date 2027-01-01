@@ -12,7 +12,7 @@ export function useWords() {
     kind: (kind: string) => own("kinds", kind),
     reaction: (name: string) => own("reactions", name),
     // setting names a setting of an app, as the audit log has it.
-    setting: (name: string) => own("settings", name.replace("limits.", "limit_")),
+    setting: (name: string) => own("settings", name.replace("limits.", "limit_").replace("bounds.", "bound_")),
     ref: (kind: string) => own("refs", kind),
     actor: (actor: Actor) => t(`actors.${actor}`),
     withheld: (why: Withheld) => t(`withheld.${why as "WITHHELD_DELETED"}`),

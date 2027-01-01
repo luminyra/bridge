@@ -27,6 +27,7 @@ import { useKnownApps } from "@/hooks/use-known-apps";
 import { api, type AppSettings, pathOf } from "@/lib/api";
 import { appSettingsQuery } from "@/lib/queries";
 
+import { Bounds } from "./bounds";
 import { useMayEdit, useSaveApp } from "./group";
 import { Keys } from "./keys";
 import { Limits } from "./limits";
@@ -81,6 +82,7 @@ function Shown({ settings: s }: { settings: AppSettings }) {
           <Reporting of={s} />
           <Taking of={s} />
           <Files of={s} />
+          <Bounds of={s} />
           <Limits of={s} />
         </Settings>
       )}

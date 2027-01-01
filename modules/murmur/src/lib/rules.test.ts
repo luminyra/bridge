@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { AppRules, Limits } from "./api.ts";
-import { badLimit, codeName, goodPath, limitsDraft, limitsOf, moved, rulesFor, turned } from "./rules.ts";
+import { badBound, badLimit, boundsDraft, boundsOf, codeName, goodPath, limitsDraft, limitsOf, moved, rulesFor, turned } from "./rules.ts";
 
 const rate = (max: number, seconds: number) => ({ max, windowSeconds: String(seconds) });
 const limits: Limits = { posts: rate(30, 3600), comments: rate(60, 600), reactions: rate(0, 90), subscriptions: rate(5, 172_800), reports: rate(1, 90) };
@@ -61,4 +61,18 @@ test("names and paths are those that murmur takes", () => {
   for (const bad of ["", "Like", "1st", "_x", "a-b", "a b", "a".repeat(33)]) assert.ok(!codeName.test(bad), bad);
   for (const good of ["", "{author}/", "users/{author}/posts/"]) assert.ok(goodPath(good), good);
   for (const bad of ["{user}/", "a b/", "{author", "x".repeat(257), "字".repeat(86)]) assert.ok(!goodPath(bad), bad);
+});
+
+test("a bound is a whole number up to the highest, and that of subscriptions may be left out", () => {
+  const bounds = { postText: 500, commentText: 2000, attachments: 0, tags: 10 };
+  const draft = boundsDraft(bounds);
+  assert.deepEqual(draft, { postText: "500", commentText: "2000", attachments: "0", tags: "10", subscriptions: "" });
+  assert.deepEqual(boundsOf(draft), bounds);
+  assert.deepEqual(boundsOf({ ...draft, subscriptions: " 50 " }), { ...bounds, subscriptions: 50 });
+  for (const text of ["0", "", "1.5", "10001"]) assert.equal(badBound("postText", text, "500", 10_000), true, text);
+  assert.equal(badBound("postText", "10000", "500", 10_000), false);
+  assert.equal(badBound("attachments", "0", "20", 20), false);
+  assert.equal(badBound("subscriptions", "", "50", 2000), false);
+  // One from before the configuration was lowered is no mistake of this save.
+  assert.equal(badBound("subscriptions", "3000", "3000", 2000), false);
 });

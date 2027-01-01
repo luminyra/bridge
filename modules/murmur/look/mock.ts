@@ -239,11 +239,13 @@ interface Setup {
 
 const rate = (max: number, seconds: number) => ({ max, windowSeconds: String(seconds) });
 const usualLimits = () => ({ posts: rate(30, 3600), comments: rate(60, 600), reactions: rate(300, 600), subscriptions: rate(200, 3600), reports: rate(20, 3600) });
-const noRules = (): AppRules => ({ machines: false, userSubscriptions: false, attachmentPrefix: "", reactions: [], reportsEnabled: false, reportKinds: [], limits: usualLimits() });
+const highest = { postText: 10_000, commentText: 2_000, attachments: 20, tags: 10, subscriptions: 2_000 };
+const noBounds = () => ({ postText: 10_000, commentText: 2_000, attachments: 20, tags: 10 });
+const noRules = (): AppRules => ({ machines: false, userSubscriptions: false, attachmentPrefix: "", reactions: [], reportsEnabled: false, reportKinds: [], limits: usualLimits(), bounds: noBounds() });
 const noWebhook = (): WebhookSettings => ({ enabled: false, revision: "0", settings: {}, secretHints: {}, problem: "", updateTime: null });
 const noWords = (): WordList => ({ mode: "WORD_LIST_MODE_OFF", words: "", revision: "0", problem: "", updateTime: null });
 const stored = (app: App, rules: Partial<AppRules> = {}, more: Partial<Stored> = {}): Stored => ({
-  settings: { app: { ...app }, revision: "4", rules: { ...noRules(), reportsEnabled: app.reportsEnabled, reportKinds: app.reportKinds, ...rules }, wardKeyHint: "", wardKeyProblem: "", createTime: at(330), updateTime: at(200) },
+  settings: { app: { ...app }, revision: "4", rules: { ...noRules(), reportsEnabled: app.reportsEnabled, reportKinds: app.reportKinds, ...rules }, wardKeyHint: "", wardKeyProblem: "", createTime: at(330), updateTime: at(200), highest },
   keys: [], webhook: noWebhook(), words: noWords(), ...more,
 });
 
@@ -342,9 +344,10 @@ function settingsAnswer(r: Reader, state: string, method: string, path: string, 
     if (body.revision !== s.revision) throw changedSince();
     if (!body.rules) throw invalid("rules: must be given, all of them: those that are left out are turned off");
     // What is left out is turned off, or as by default.
-    const rules = { ...noRules(), ...body.rules };
+    const rules = { ...noRules(), ...body.rules, bounds: { ...noBounds(), ...body.rules.bounds } };
+    const bounds = { postText: "post_text", commentText: "comment_text", attachments: "attachments", tags: "tags", subscriptions: "subscriptions" } as const;
     const names = { machines: "machines", userSubscriptions: "user_subscriptions", attachmentPrefix: "attachment_prefix", reactions: "reactions", reportsEnabled: "reports_enabled", reportKinds: "report_kinds" } as const;
-    const fields = [...Object.entries(names).filter(([k]) => JSON.stringify(rules[k as keyof AppRules]) !== JSON.stringify(s.rules[k as keyof AppRules])).map(([, n]) => n), ...Object.entries(rules.limits).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(s.rules.limits[k as "posts"])).map(([k]) => `limits.${k}`), ...(!!body.enabled !== s.app.enabled ? ["enabled"] : [])];
+    const fields = [...Object.entries(names).filter(([k]) => JSON.stringify(rules[k as keyof AppRules]) !== JSON.stringify(s.rules[k as keyof AppRules])).map(([, n]) => n), ...Object.entries(rules.limits).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(s.rules.limits[k as "posts"])).map(([k]) => `limits.${k}`), ...Object.entries(bounds).filter(([k]) => rules.bounds[k as "tags"] !== s.rules.bounds?.[k as "tags"]).map(([, n]) => `bounds.${n}`), ...(!!body.enabled !== s.app.enabled ? ["enabled"] : [])];
     by(app, "app.update", "app", app, { fields: fields.join(", "), enabled: String(!!body.enabled) });
     Object.assign(s.app, { enabled: !!body.enabled, reportsEnabled: rules.reportsEnabled, reportKinds: rules.reportKinds, problem: "", stopped: false });
     return Object.assign(s, { rules, revision: next(), updateTime: now() });
