@@ -435,7 +435,13 @@ describe("the settings of an app", { concurrency: 3 }, () => {
 
   test("each other group is saved for itself, and one leaves what is typed in the next alone", async () => {
     const { page, problems, close } = await open(`${app}/settings`, {}, "groups");
-    const save = async (group: string) => (await Promise.all([sent(page), part(page, group).getByRole("button", { name: "Save", exact: true }).click()]))[0].body;
+    // The next group goes out on the revision that this save gave, once the page shows it.
+    const save = async (group: string) => {
+      const button = part(page, group).getByRole("button", { name: "Save", exact: true });
+      const [{ body }] = await Promise.all([sent(page), button.click()]);
+      await button.waitFor({ state: "hidden" });
+      return body;
+    };
     const files = part(page, "Files of posts");
     await files.getByRole("textbox").fill("{user}/");
     await files.getByText("no braces but those of {author}").waitFor();
