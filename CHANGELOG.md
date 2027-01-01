@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.18.0] - 2027-01-01
+
+Released as `v0.18.0`.
+
+### Added
+
+- till: A plan can have a price of its own in CNY, which customers pay period by period with Alipay or WeChat Pay. Subscriptions say when they are prepaid and which payment they wait for, and invoices show the period they pay. Needs till v0.23.0; an older one refuses such a plan.
+- till: Alipay and WeChat Pay can be simulated with a switch in their settings, without a merchant account. The switch is shown for a till that has it.
+
 ## [0.17.0] - 2027-01-01
 
 Released as `v0.17.0`.
