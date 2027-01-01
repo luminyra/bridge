@@ -12,6 +12,7 @@ import { secondsOf } from "@/lib/span";
 
 import { Labelled, LimitField, NumberField, SpanField, Toggle, useMistake } from "./fields";
 import { Group, type Question } from "./group";
+import { LimitRules } from "./limits";
 
 const additions = ["GROUP_ADDITIONS_MEMBERS", "GROUP_ADDITIONS_ADMINS", "GROUP_ADDITIONS_BACKEND"] as const satisfies GroupAdditions[];
 
@@ -98,6 +99,8 @@ export function Rules({ settings: s, save }: { settings: AppSettings; save: (cha
           </>
         )}
       </Group>
+
+      <LimitRules settings={s} save={save} ask={replaces} invalidates={invalidates} />
 
       <Group
         title={t("settings.reactions.title")}

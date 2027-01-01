@@ -355,6 +355,7 @@
       "span": "请填写不小于 1 的整数，最长十年。",
       "kinds": "请至少填写一种类型，或关闭举报。",
       "kind": "「{{name}}」不能使用：只能用小写字母、数字、连字符和下划线，最多 64 个字符。",
+      "window": "时长请填写 1 秒到 10 分钟之间的整数。",
       "kindsMany": "最多 30 种类型。"
     },
     "refusals": {
@@ -461,6 +462,33 @@
       "shorterTitle": "缩短副本的保留时间？",
       "shorter": "处理完成超过{{time}}的举报，其消息副本和举报人的说明会立即删除，无法恢复。",
       "shorterConfirm": "缩短并删除"
+    },
+    "limits": {
+      "title": "每人用量",
+      "hint": "限制一个人能做多少。没有单独设置的，按聊天服务配置文件中的默认值。",
+      "usual": "默认（{{value}}）",
+      "times": "{{time}}内 {{n}} 次",
+      "per": "次，每",
+      "windowOf": "{{label}}：时长",
+      "send": "发送消息",
+      "sendHint": "发送、编辑、撤回、表情回应和流式回复合在一起计数，超出后需要等一会儿。",
+      "typing": "输入状态",
+      "typingHint": "超出的「正在输入」提示会被忽略，不影响发消息。",
+      "search": "搜索消息",
+      "searchHint": "聊天服务开启搜索后才有用。",
+      "report": "举报消息",
+      "reportHint": "超出后需要等一会儿才能再举报。",
+      "uploads": "每天上传的文件数",
+      "uploadsHint": "按 UTC 日期计算。申请上传就会计数，不论最后有没有发送。",
+      "bytes": "每天上传的总大小",
+      "bytesHint": "按 UTC 日期计算。单个文件的大小上限由聊天服务的配置决定。",
+      "mentions": "一条消息最多 @ 多少人",
+      "mentionsHint": "可设为 1 到 500。@ 全体成员不受此限制。",
+      "sizes": {
+        "byte": "字节",
+        "megabyte": "MB",
+        "gigabyte": "GB"
+      }
     },
     "previews": { "title": "通知预览", "hint": "手机解锁前显示什么。", "hidden": "隐藏姓名和内容", "hiddenHint": "通知只提示有新消息，不显示是谁发的、写了什么。" },
     "words": {
@@ -712,6 +740,13 @@
       "members_can_mention_all": "谁能 @ 全体成员",
       "max_group_members": "群人数上限",
       "group_rates": "每人建群和拉人上限",
+      "send_rate": "发送频率",
+      "typing_rate": "输入状态频率",
+      "search_rate": "搜索频率",
+      "report_rate": "举报频率",
+      "daily_uploads": "每天上传的文件数",
+      "daily_upload_bytes": "每天上传的总大小",
+      "max_mentions": "一条消息最多 @ 多少人",
       "strict_mentions": "能 @ 谁",
       "recall_window_seconds": "撤回时限",
       "edit_window_seconds": "编辑时限",

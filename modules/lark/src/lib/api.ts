@@ -160,6 +160,25 @@ export interface AppSettings {
   wardKeyProblem?: string;
   createTime?: Maybe<string>;
   updateTime?: Maybe<string>;
+  // What an app has where its rules set no limit, as lark's configuration says.
+  // A lark that does not know limits by app leaves it out.
+  defaultLimits?: Maybe<UserLimits>;
+}
+
+// UserLimits is how much one user does. Zero is no limit.
+export interface UserLimits {
+  sendRate?: Maybe<Rate>;
+  typingRate?: Maybe<Rate>;
+  searchRate?: Maybe<Rate>;
+  reportRate?: Maybe<Rate>;
+  dailyUploads?: Maybe<string>;
+  dailyUploadBytes?: Maybe<string>;
+  maxMentions?: Maybe<number>;
+}
+
+export interface Rate {
+  max?: number;
+  windowSeconds?: string;
 }
 
 export type GroupAdditions = "GROUP_ADDITIONS_MEMBERS" | "GROUP_ADDITIONS_ADMINS" | "GROUP_ADDITIONS_BACKEND";
@@ -185,6 +204,8 @@ export interface AppRules {
   hidePreviews?: boolean;
   // What one user does in ten minutes; zero is no limit.
   groupRates?: Maybe<{ created?: number; added?: number }>;
+  // What is left out is as in defaultLimits.
+  limits?: Maybe<UserLimits>;
 }
 
 export interface AppKey {

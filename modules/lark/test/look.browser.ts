@@ -436,6 +436,25 @@ describe("the settings of an app", () => {
     await close();
   });
 
+  test("a limit of its own takes the place of the usual one, and goes again", async () => {
+    const { page, close } = await open(settings);
+    const limits = row(page, "Limits per person");
+    await limits.getByText("Default (20 in 10 seconds)").waitFor();
+    await pick(page, "Sending messages", "At most");
+    await limits.getByLabel("Sending messages", { exact: true }).fill("5");
+    await limits.getByLabel("Sending messages: time").fill("601");
+    await limits.getByRole("button", { name: "Save" }).click();
+    await limits.getByText("Give a time from 1 second to 10 minutes").waitFor();
+    await limits.getByLabel("Sending messages: time").fill("30");
+    const own = await sent(page, () => limits.getByRole("button", { name: "Save" }).click());
+    assert.deepEqual(own.rules.limits, { sendRate: { max: 5, windowSeconds: "30" } });
+    await limits.getByRole("button", { name: "Save" }).waitFor({ state: "detached" });
+    await pick(page, "Sending messages: limit", "Default (20 in 10 seconds)");
+    const usual = await sent(page, () => limits.getByRole("button", { name: "Save" }).click());
+    assert.deepEqual(usual.rules.limits, {});
+    await close();
+  });
+
   test("nothing can be typed while a save is under way, which would be lost with it", async () => {
     const { page, close } = await open(settings);
     // As lark refuses both saves, the settings stay as they are for the other tests.

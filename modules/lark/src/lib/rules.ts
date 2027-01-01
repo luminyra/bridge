@@ -31,10 +31,10 @@ export interface Window extends Span {
 
 // Mistake is what is wrong with a field: a key of the locales' mistakes, and
 // what its text names.
-export type Mistake = [key: "number" | "span" | "kinds" | "kind" | "kindsMany", values?: Record<string, number | string>];
+export type Mistake = [key: "number" | "span" | "kinds" | "kind" | "kindsMany" | "window", values?: Record<string, number | string>];
 export type Mistakes<D> = Partial<Record<keyof D, Mistake>>;
 
-interface Group<D> {
+export interface Group<D> {
   read: (r: AppRules) => D;
   write: (d: D, r: AppRules) => Partial<AppRules>;
   check: (d: D) => Mistakes<D>;

@@ -1,7 +1,7 @@
 import type { ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
 
-import type { App, AppKey, AppRules, AppSettings, AuditEvent, Group, GroupMember, Me, OpenedReport, Overview, Person, PushSettings, Report, ReportedMessage, ReportState, Role, User, WordList } from "../src/lib/api.ts";
+import type { App, AppKey, AppRules, AppSettings, AuditEvent, Group, GroupMember, Me, OpenedReport, Overview, Person, PushSettings, Report, ReportedMessage, ReportState, Role, User, UserLimits, WordList } from "../src/lib/api.ts";
 
 // mock answers as lark's console API does, with made-up data, for looking at
 // the console without a lark or a ward. What is changed, such as settling a
@@ -151,10 +151,14 @@ const usual: AppRules = {
   restrictedDirectAccess: false, directReadReceipts: true, groupReadReceipts: false, groupAdditions: "GROUP_ADDITIONS_MEMBERS", membersCanMentionAll: false, maxGroupMembers: 1000, strictMentions: false, recallWindowSeconds: "120", editWindowSeconds: "86400", moderatorsRecall: true,
   reactions: { enabled: false, maxPerUser: 10, maxEmojis: 50 }, reportsEnabled: false, reportKinds: kinds, reportCopyRetentionSeconds: "7776000", hidePreviews: false, groupRates: { created: 10, added: 200 },
 };
+const defaultLimits: UserLimits = {
+  sendRate: { max: 20, windowSeconds: "10" }, typingRate: { max: 30, windowSeconds: "10" }, searchRate: { max: 30, windowSeconds: "10" }, reportRate: { max: 10, windowSeconds: "60" },
+  dailyUploads: "300", dailyUploadBytes: "1073741824", maxMentions: 50,
+};
 // What a lark says that could not read the rules, with none from before.
 const none: AppRules = { groupAdditions: "GROUP_ADDITIONS_ADMINS", groupRates: { created: 0, added: 0 }, reactions: {}, recallWindowSeconds: "0", editWindowSeconds: "0", reportCopyRetentionSeconds: "0" };
 const kit = (app: App, rules: Partial<AppRules>, more: Partial<Kit> = {}, hint = ""): Kit => ({
-  settings: { app, revision: String(++revision), rules: { ...usual, ...rules }, wardKeyHint: hint, wardKeyProblem: "", createTime: ago(130), updateTime: ago(6) },
+  settings: { app, revision: String(++revision), rules: { ...usual, ...rules }, wardKeyHint: hint, wardKeyProblem: "", createTime: ago(130), updateTime: ago(6), defaultLimits },
   keys: [], push: { enabled: false, revision: "0", settings: {}, secretHints: {}, problem: "", waiting: false, maxWaitSeconds: "0" }, words: { mode: "WORD_LIST_MODE_OFF", words: "", revision: "0", problem: "" }, ...more,
 });
 const key = (name: string, days: number, createdBy: string, hint: string): AppKey => ({ keyId: `01a2c${String(days).padStart(31, "0")}`, name, hint, createTime: ago(days), createdBy });
@@ -165,9 +169,9 @@ const kits = new Map<string, Kit>([
     push: { enabled: true, revision: String(++revision), settings: { "apns.team_id": "ABCDE12345", "apns.key_id": "XYZ9876543", "apns.topic": "com.example.shop", "fcm.channel": "messages", "apns.development": "false" }, secretHints: { "apns.key": "••••", "fcm.credentials": "••••" }, problem: "", updateTime: ago(20), waiting: false, maxWaitSeconds: "0" },
     words: { mode: "WORD_LIST_MODE_MASK", words: wordText, revision: String(++revision), problem: "", updateTime: ago(6) },
   }, "••••8d1c")],
-  [notes, kit(apps[1], { restrictedDirectAccess: true, groupAdditions: "GROUP_ADDITIONS_BACKEND", recallWindowSeconds: "0", reportKinds: ["spam", "off-topic"], groupRates: { created: 0, added: 50 }, hidePreviews: true }, { keys: [key("notes-server", 120, operator.userId, "••••Ab3x")] })],
+  [notes, kit(apps[1], { restrictedDirectAccess: true, groupAdditions: "GROUP_ADDITIONS_BACKEND", recallWindowSeconds: "0", reportKinds: ["spam", "off-topic"], groupRates: { created: 0, added: 50 }, limits: { sendRate: { max: 5, windowSeconds: "60" }, maxMentions: 10 }, hidePreviews: true }, { keys: [key("notes-server", 120, operator.userId, "••••Ab3x")] })],
   [harbor, kit(apps[2], { reportKinds: ["spam", "other"] })],
-  [lab, { ...kit(apps[3], {}), settings: { app: apps[3], revision: String(++revision), rules: none, wardKeyHint: "••••k2Pz", wardKeyProblem: "", createTime: ago(41), updateTime: ago(2) } }],
+  [lab, { ...kit(apps[3], {}), settings: { app: apps[3], revision: String(++revision), rules: none, wardKeyHint: "••••k2Pz", wardKeyProblem: "", createTime: ago(41), updateTime: ago(2), defaultLimits } }],
 ]);
 const added = new Set<string>();
 const raced = new Set<string>();
@@ -212,6 +216,7 @@ function onSettings(method: string, app: string, rest: string, body: Record<stri
     const rules = body.rules as AppRules;
     if (!(Number(rules.maxGroupMembers) >= 2)) throw wrongField("max_group_members", "must be 2 to 100000");
     if (!(Number(rules.reportCopyRetentionSeconds) >= 1)) throw wrongField("report_copy_retention_seconds", "must be whole seconds, 1 or more, up to 10 years");
+    if (rules.limits?.maxMentions !== undefined && !(Number(rules.limits.maxMentions) >= 1)) throw wrongField("limits.max_mentions", "must be 1 to 500");
     Object.assign(real.settings.app, { enabled: !!body.enabled, reports: !!body.enabled && !!rules.reportsEnabled, reportKinds: rules.reportKinds, problem: "", stopped: false });
     Object.assign(real.settings, { rules, revision: bump(), updateTime: now() });
     record(app, "app.update", "app", app, "", { enabled: !!body.enabled });

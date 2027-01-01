@@ -374,6 +374,7 @@
       "span": "Give a whole number from 1 on, and at most ten years.",
       "kinds": "Give at least one kind, or turn reports off.",
       "kind": "\"{{name}}\" does not work: use up to 64 lower-case letters, digits, hyphens and underscores.",
+      "window": "Give a time from 1 second to 10 minutes.",
       "kindsMany": "Give at most 30 kinds."
     },
     "refusals": {
@@ -484,6 +485,33 @@
       "shorterTitle": "Keep copies for a shorter time?",
       "shorter": "Copies from reports that were settled longer than {{time}} ago are deleted now, with the reporters' notes. This cannot be undone.",
       "shorterConfirm": "Shorten and delete"
+    },
+    "limits": {
+      "title": "Limits per person",
+      "hint": "How much one person can do. What you do not set here is as lark's configuration says.",
+      "usual": "Default ({{value}})",
+      "times": "{{n}} in {{time}}",
+      "per": "every",
+      "windowOf": "{{label}}: time",
+      "send": "Sending messages",
+      "sendHint": "Sends, edits, recalls, reactions and streamed replies count together. Whoever is over it has to wait.",
+      "typing": "Typing notices",
+      "typingHint": "Notices beyond it are dropped. Messages are not affected.",
+      "search": "Searching messages",
+      "searchHint": "Matters once search is on in lark's configuration.",
+      "report": "Reporting messages",
+      "reportHint": "Whoever is over it has to wait before they report again.",
+      "uploads": "Files uploaded a day",
+      "uploadsHint": "Days are in UTC. An upload counts when it is asked for, whether or not it is sent.",
+      "bytes": "Total size of uploads a day",
+      "bytesHint": "Days are in UTC. How large one file may be is in lark's configuration.",
+      "mentions": "People one message mentions at most",
+      "mentionsHint": "From 1 to 500. Mentioning everyone does not count.",
+      "sizes": {
+        "byte": "bytes",
+        "megabyte": "MB",
+        "gigabyte": "GB"
+      }
     },
     "previews": {
       "title": "Notification previews",
@@ -752,6 +780,13 @@
       "members_can_mention_all": "who mentions everyone",
       "max_group_members": "members of a group",
       "group_rates": "limits on groups per person",
+      "send_rate": "how often messages are sent",
+      "typing_rate": "how often typing is shown",
+      "search_rate": "how often people search",
+      "report_rate": "how often people report",
+      "daily_uploads": "files uploaded a day",
+      "daily_upload_bytes": "size of uploads a day",
+      "max_mentions": "people a message mentions",
       "strict_mentions": "whom a message mentions",
       "recall_window_seconds": "time to recall",
       "edit_window_seconds": "time to edit",
