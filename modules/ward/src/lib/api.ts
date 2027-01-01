@@ -181,7 +181,7 @@ export interface App {
   // A ward that cannot set one of these leaves it out. Times are durations such
   // as "3600s", and without customized the values are those of ward's own
   // configuration.
-  usernamePolicy?: { changeInterval: string; hold: string; reserved: string[] };
+  usernamePolicy?: { changeInterval: string; hold: string; reserved: string[]; givenPrefix?: string };
   passwordPolicy?: { minLength: number; breachCheck?: boolean; breachCheckAvailable?: boolean };
   sessionPolicy?: { idle: string; lifetime: string; customized: boolean };
   codePolicy?: { lifetime: string; maxAttempts: number };

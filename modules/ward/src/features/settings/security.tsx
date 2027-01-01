@@ -83,15 +83,19 @@ function Passwords({ app, policy }: { app: App; policy: NonNullable<App["passwor
 function Usernames({ app, policy }: { app: App; policy: NonNullable<App["usernamePolicy"]> }) {
   const { t } = useTranslation();
   const form = useForm({
-    resolver: zodResolver(z.object({ changeInterval: time("day", 0, 3650), hold: time("day", 0, 3650), reserved: z.string() })),
-    values: { changeInterval: typed(policy.changeInterval, "day"), hold: typed(policy.hold, "day"), reserved: policy.reserved.join("\n") },
+    resolver: zodResolver(z.object({ changeInterval: time("day", 0, 3650), hold: time("day", 0, 3650), reserved: z.string(), givenPrefix: z.string().trim().regex(/^([A-Za-z][A-Za-z0-9_.-]{0,15})?$/, t("security.givenPrefixInvalid")) })),
+    values: { changeInterval: typed(policy.changeInterval, "day"), hold: typed(policy.hold, "day"), reserved: policy.reserved.join("\n"), givenPrefix: policy.givenPrefix ?? "" },
   });
+  // A ward before v0.40.0 knows no prefix and refuses the field.
+  const gives = policy.givenPrefix !== undefined;
   return (
     <FormSection
       form={form}
       title={t("security.usernames")}
       description={t("security.usernamesHint")}
-      onSubmit={({ reserved, ...times }) => api.post(appPath(app.appId, ":setUsernamePolicy"), { ...times, reserved: splitList(reserved) })}
+      onSubmit={({ reserved, givenPrefix, ...times }) =>
+        api.post(appPath(app.appId, ":setUsernamePolicy"), { ...times, reserved: splitList(reserved), ...(gives && { givenPrefix }) })
+      }
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField control={form.control} name="changeInterval" label={t("security.changeInterval")} description={t("security.changeIntervalHint")}>
@@ -101,6 +105,11 @@ function Usernames({ app, policy }: { app: App; policy: NonNullable<App["usernam
           {(field) => <Input {...field} inputMode="decimal" />}
         </FormField>
       </div>
+      {gives && (
+        <FormField control={form.control} name="givenPrefix" label={t("security.givenPrefix")} description={t("security.givenPrefixHint")}>
+          {(field) => <Input {...field} spellCheck={false} autoCapitalize="none" className="font-mono" />}
+        </FormField>
+      )}
       <FormField control={form.control} name="reserved" label={t("security.reserved")} description={t("security.reservedHint")}>
         {(field) => <Textarea {...field} spellCheck={false} className="min-h-20 font-mono" />}
       </FormField>

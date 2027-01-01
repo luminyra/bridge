@@ -23,7 +23,7 @@ const consoleApp = "77617264-0000-8000-8000-636f6e736f6c";
 
 const app = (appId: string, name: string, days: number, rest: object) => ({
   appId, name, pictureUrl: "", createTime: at(days), allowedOrigins: [], verifyEmailUrl: "", resetPasswordUrl: "", changeEmailUrl: "", poolId: appId, iconUrl: "", signUp: ["email"], signIn: ["password"], deviceLogin: false, passwordPolicy: { minLength: 10, breachCheck: false, breachCheckAvailable: false },
-  usernamePolicy: { changeInterval: "0s", hold: "0s", reserved: [] }, sessionPolicy: { idle: "2592000s", lifetime: "7776000s", customized: false }, codePolicy: { lifetime: "600s", maxAttempts: 5 }, deviceLoginLifetime: "180s",
+  usernamePolicy: { changeInterval: "0s", hold: "0s", reserved: [], givenPrefix: "" }, sessionPolicy: { idle: "2592000s", lifetime: "7776000s", customized: false }, codePolicy: { lifetime: "600s", maxAttempts: 5 }, deviceLoginLifetime: "180s",
   accountRates: { loginPerSource: { max: 10, window: "3600s" }, loginPerAccount: { max: 50, window: "3600s" }, mailPerSource: { max: 3, window: "2160s" }, mailPerAccount: { max: 6, window: "2160s" }, loginCustomized: false, mailCustomized: false },
   textRate: { perApp: { max: 300, window: "1800s" }, customized: false },
   passkeyRpId: "", passkeyOrigins: [], redirectUris: ["https://app.example.com/callback"], postLogoutRedirectUris: [], identityProviders: [], ...rest,
