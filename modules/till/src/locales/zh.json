@@ -305,7 +305,9 @@
     "whole_one": "共 {{count}} 个订阅，点击状态可筛选。",
     "whole_other": "共 {{count}} 个订阅，点击状态可筛选。",
     "newest_one": "最新的 {{count}} 个订阅，点击状态可筛选。",
-    "newest_other": "最新的 {{count}} 个订阅，点击状态可筛选。"
+    "newest_other": "最新的 {{count}} 个订阅，点击状态可筛选。",
+    "prepaid": "按期付款",
+    "openPayment": "待付款"
   },
   "cancel": {
     "open": "取消订阅",
@@ -823,7 +825,8 @@
     "overlapNote_one": "原来的签名密钥还会接受 {{count}} 小时。",
     "overlapNote_other": "原来的签名密钥还会接受 {{count}} 小时。",
     "overlapNone": "原来的签名密钥立即失效，用它签名的回调会被拒绝。",
-    "oldUntil": "上一个签名密钥在 {{time}} 前仍然有效。"
+    "oldUntil": "上一个签名密钥在 {{time}} 前仍然有效。",
+    "simulatedConfirm": "打开后不会真的收款：能在应用里下单的人都可以免费得到商品和余额。不要在对公众开放的环境使用。"
   },
   "overlap": {
     "0": "立即失效",
@@ -848,6 +851,7 @@
       "base_url": "接口地址"
     },
     "alipay": {
+      "simulated": "模拟收款",
       "app_id": "应用标识",
       "seller_id": "商户标识",
       "private_key": "应用私钥",
@@ -861,6 +865,7 @@
       "gateway": "网关地址"
     },
     "wechatpay": {
+      "simulated": "模拟收款",
       "mch_id": "商户号",
       "app_id": "应用标识",
       "merchant_serial": "商户证书序列号",
@@ -894,6 +899,7 @@
       "base_url": "只在使用模拟渠道时填写。"
     },
     "alipay": {
+      "simulated": "不用商户账户和密钥。客户在支付服务自己的页面上付款，不会真的扣钱，之后的入账、订阅和退款都和真实付款一样。",
       "seller_id": "2088 开头。填写后，其他商户的通知和交易会被拒绝。",
       "public_key": "使用公钥模式时填写；使用证书模式时留空，在“更多设置”里填三份证书。",
       "flows": "不选则启用电脑网站和手机网站支付。",
@@ -901,6 +907,7 @@
       "gateway": "只在使用沙箱或模拟渠道时填写。"
     },
     "wechatpay": {
+      "simulated": "不用商户账户和密钥。扫码或点开支付服务自己的页面付款，不会真的扣钱，之后的入账、订阅和退款都和真实付款一样。",
       "merchant_serial": "商户接口证书的序列号，十六进制。",
       "apiv3_key": "32 个字符。保存前无法向微信支付核对，填错会导致收不到付款通知，请仔细检查。",
       "public_key_id": "PUB_KEY_ID_ 开头，和下面的公钥一起填写。",
@@ -1029,7 +1036,7 @@
   },
   "plans": {
     "title": "套餐",
-    "hint": "按期扣款的订阅。改价只影响新订阅。",
+    "hint": "按期收费的订阅。改价只影响新订阅；按期付款的套餐从下一期起按新价格。",
     "plan": "套餐",
     "empty": "还没有套餐。",
     "price": "价格",
@@ -1069,8 +1076,8 @@
     "offerTitle": "恢复销售 {{name}}？",
     "offerConfirm": "客户可以重新订阅这个套餐。",
     "editTitle": "编辑 {{name}}",
-    "editHint": "换成新价格后，已有订阅仍按原价扣款。",
-    "addHint": "价格在 Stripe 里创建，金额和周期从 Stripe 读取。",
+    "editHint": "换成新的 Stripe 价格后，已有订阅仍按原价扣款。按期付款的套餐从下一次付款起按新价格。",
+    "addHint": "Stripe 的价格在 Stripe 里创建，这里填它的标识；按期付款的价格直接在这里填写。",
     "addReview": "将上架套餐 {{id}}，标识之后不能修改。",
     "repriceReview_one": "新订阅将使用新价格。现有的 {{count}} 个订阅继续按各自原来的价格扣款。",
     "repriceReview_other": "新订阅将使用新价格。现有的 {{count}} 个订阅继续按各自原来的价格扣款。",
@@ -1085,7 +1092,24 @@
     "trial": "免费试用天数",
     "trialHint": "只用于新订阅，0 表示没有试用。",
     "selectable": "允许用户自己订阅",
-    "selectableHint": "关闭后只能由应用后端发起。"
+    "selectableHint": "关闭后只能由应用后端发起。",
+    "billed": "收费方式",
+    "stripe": "Stripe 或 App Store",
+    "stripeHint": "到期自动扣款。",
+    "prepaid": "支付宝、微信按期付款",
+    "prepaidHint": "不会自动扣款。客户每期自己付款，到期未付就结束。",
+    "ownPrice": "每期价格（人民币）",
+    "periodLength": "每期长度",
+    "periodUnit": "周期单位",
+    "units": {
+      "day": "天",
+      "week": "周",
+      "month": "月",
+      "year": "年"
+    },
+    "retirePrepaid": "新客户不能再订阅，也不能换到这个套餐。已有订阅的客户仍可继续按期付款。",
+    "repricePrepaid_one": "从下一次付款起使用新价格，包括现有的 {{count}} 个订阅。已付的周期不受影响。",
+    "repricePrepaid_other": "从下一次付款起使用新价格，包括现有的 {{count}} 个订阅。已付的周期不受影响。"
   },
   "packs": {
     "title": "额度包",

@@ -305,7 +305,9 @@
     "whole_one": "{{count}} subscription. Pick a status to filter.",
     "whole_other": "{{count}} subscriptions. Pick a status to filter.",
     "newest_one": "The newest subscription.",
-    "newest_other": "The newest {{count}} subscriptions. Pick a status to filter all."
+    "newest_other": "The newest {{count}} subscriptions. Pick a status to filter all.",
+    "prepaid": "Prepaid",
+    "openPayment": "Waiting payment"
   },
   "cancel": {
     "open": "Cancel subscription",
@@ -823,7 +825,8 @@
     "overlapNote_one": "The current signing secret is taken for another {{count}} hour.",
     "overlapNote_other": "The current signing secret is taken for another {{count}} hours.",
     "overlapNone": "The current signing secret stops at once. Webhooks signed with it are refused.",
-    "oldUntil": "The signing secret before this one is taken until {{time}}."
+    "oldUntil": "The signing secret before this one is taken until {{time}}.",
+    "simulatedConfirm": "No money is taken: whoever can order in the app gets goods and credit for nothing. Do not use it where the public buys."
   },
   "overlap": {
     "0": "Stop at once",
@@ -848,6 +851,7 @@
       "base_url": "API address"
     },
     "alipay": {
+      "simulated": "Simulate payments",
       "app_id": "App ID",
       "seller_id": "Merchant PID",
       "private_key": "Application private key",
@@ -861,6 +865,7 @@
       "gateway": "Gateway address"
     },
     "wechatpay": {
+      "simulated": "Simulate payments",
       "mch_id": "Merchant ID",
       "app_id": "App ID",
       "merchant_serial": "Merchant certificate serial number",
@@ -894,6 +899,7 @@
       "base_url": "Only for a simulated provider."
     },
     "alipay": {
+      "simulated": "Needs no merchant account or keys. Customers pay on a page of till's and no money moves; credit, subscriptions and refunds go as with a real payment.",
       "seller_id": "Starts with 2088. When set, notifications and trades of other merchants are refused.",
       "public_key": "For public-key mode. For certificate mode, leave it empty and enter the three certificates under More settings.",
       "flows": "None picked turns on computer and phone websites.",
@@ -901,6 +907,7 @@
       "gateway": "Only for the sandbox or a simulated provider."
     },
     "wechatpay": {
+      "simulated": "Needs no merchant account or keys. Customers scan or open a page of till's and no money moves; credit, subscriptions and refunds go as with a real payment.",
       "merchant_serial": "The serial number of the merchant's API certificate, in hex.",
       "apiv3_key": "32 characters. It cannot be checked with WeChat Pay beforehand, and with a wrong one payment notifications are lost, so look twice.",
       "public_key_id": "Starts with PUB_KEY_ID_ and goes with the public key below.",
@@ -1029,7 +1036,7 @@
   },
   "plans": {
     "title": "Plans",
-    "hint": "Subscriptions charged each period. A new price is for new subscriptions only.",
+    "hint": "Subscriptions charged each period. A new price is for new subscriptions only; a prepaid plan costs it from the next period on.",
     "plan": "Plan",
     "empty": "No plans yet.",
     "price": "Price",
@@ -1069,8 +1076,8 @@
     "offerTitle": "Put {{name}} on sale?",
     "offerConfirm": "Customers can subscribe to this plan again.",
     "editTitle": "Edit {{name}}",
-    "editHint": "With a new price, open subscriptions keep the one they have.",
-    "addHint": "Create the price in Stripe. Its amount and period are read from there.",
+    "editHint": "With a new Stripe price, open subscriptions keep the one they have. A prepaid plan costs the new price from the next payment on.",
+    "addHint": "Create a price for Stripe there and enter its ID. The price of a prepaid plan is entered here.",
     "addReview": "The plan {{id}} goes on sale. Its ID cannot be changed later.",
     "repriceReview_one": "New subscriptions get the new price. The {{count}} open subscription keeps the price it has.",
     "repriceReview_other": "New subscriptions get the new price. The {{count}} open subscriptions keep the prices they have.",
@@ -1085,7 +1092,24 @@
     "trial": "Free trial, in days",
     "trialHint": "For new subscriptions. 0 is no trial.",
     "selectable": "Users may subscribe themselves",
-    "selectableHint": "When off, only the app's backend can start it."
+    "selectableHint": "When off, only the app's backend can start it.",
+    "billed": "How it is charged",
+    "stripe": "Stripe or App Store",
+    "stripeHint": "Charged again by itself at the end of each period.",
+    "prepaid": "Alipay or WeChat Pay, prepaid",
+    "prepaidHint": "Nothing is charged by itself. The customer pays each period, and the subscription ends when they do not.",
+    "ownPrice": "Price of a period (CNY)",
+    "periodLength": "Length of a period",
+    "periodUnit": "Unit",
+    "units": {
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months",
+      "year": "Years"
+    },
+    "retirePrepaid": "Nobody can subscribe or change to this plan any more. Customers who have it can go on paying for it.",
+    "repricePrepaid_one": "The new price holds from the next payment on, also for the {{count}} open subscription. Periods that are paid do not change.",
+    "repricePrepaid_other": "The new price holds from the next payment on, also for the {{count}} open subscriptions. Periods that are paid do not change."
   },
   "packs": {
     "title": "Credit packs",

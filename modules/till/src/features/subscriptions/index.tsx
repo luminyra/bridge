@@ -49,7 +49,7 @@ export function Subscriptions() {
       cell: ({ row: { original: s } }) => (
         <span className="flex flex-wrap items-center gap-1.5 max-sm:justify-end">
           <State group="subscriptions.statuses" state={s.status} />
-          {s.cancel_at_period_end && s.status !== "canceled" && <Badge variant="warning">{t("subscriptions.ending")}</Badge>}
+          {s.cancel_at_period_end && !s.prepaid && s.status !== "canceled" && <Badge variant="warning">{t("subscriptions.ending")}</Badge>}
         </span>
       ),
     }),

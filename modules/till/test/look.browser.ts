@@ -468,3 +468,38 @@ test("unpaid subscriptions are told apart from the past due, each with its list"
   for (const [text, status] of [["1 past-due subscription", "past_due"], ["2 unpaid subscriptions", "unpaid"]]) assert.equal(await todo.locator("li", { hasText: text }).getByRole("link").getAttribute("href"), `/#/subscriptions?status=${status}`);
   await close();
 });
+
+test("a provider is simulated without an account", async () => {
+  const opened = await open("providers/alipay", { locale: "zh-CN" });
+  const { page } = opened;
+  await page.getByLabel("应用标识").waitFor();
+  await page.getByRole("switch", { name: "模拟收款" }).click();
+  await page.getByLabel("应用标识").waitFor({ state: "detached" });
+  await sound(opened);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/simulated.png` });
+  const sent = page.waitForRequest((r) => r.method() === "PUT");
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("alertdialog").getByText("不会真的收款").waitFor();
+  await page.getByRole("button", { name: "核对并保存" }).click();
+  assert.equal((await sent).postDataJSON().settings.simulated, "true");
+  await opened.close();
+});
+
+test("a plan that is paid period by period has its price here", async () => {
+  const opened = await open(`settings?app=${shop}`, { locale: "zh-CN" });
+  const { page } = opened;
+  await page.getByRole("button", { name: "添加套餐" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("套餐标识").fill("member");
+  await dialog.getByText("支付宝、微信按期付款").click();
+  await dialog.getByLabel("每期价格（人民币）").fill("30");
+  await dialog.getByLabel("每期长度").fill("3");
+  await sound(opened);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/plan.png` });
+  const sent = page.waitForRequest((r) => r.method() === "PUT");
+  await dialog.getByRole("button", { name: "继续" }).click();
+  await page.getByRole("button", { name: "添加套餐" }).last().click();
+  const { amount, currency, interval, interval_count, stripe_price } = (await sent).postDataJSON();
+  assert.deepEqual([amount, currency, interval, interval_count, stripe_price], [3000, "CNY", "month", 3, ""]);
+  await opened.close();
+});

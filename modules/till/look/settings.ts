@@ -5,12 +5,13 @@ import type { AppRow, AppSettings, Provider, ProviderVersion, Rules } from "../s
 
 const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
+const simulated = [{ name: "simulated", secret: false }];
 const absent = (provider: Provider["provider"], callback: string): Provider => ({ provider, set_up: false, enabled: false, revision: 0, version: 0, settings: {}, secrets: {}, callback_url: `https://pay.example.com${callback}`, callback_path: callback, names: [] });
 
 export const providers: Provider[] = [
   { ...absent("stripe", "/stripe/webhook"), set_up: true, enabled: true, revision: 5, version: 3, account: { id: "acct_1QmockShanyu", name: "山隅书店", live: false, simulated: true, used: true }, settings: { base_url: "http://stripe-fake:12111", api_version: "2026-11-17.clover", webhook_secret_old_until: at(-0.5) }, secrets: { secret_key: "••••4f2a", webhook_secret: "••••9kQz", webhook_secret_old: "••••m3Xw" }, update_time: at(0.4), updated_by: "林夏", open: { payments: 14, refunds: 1, subscriptions: 6 } },
-  { ...absent("alipay", "/alipay/notify"), set_up: true, enabled: false, revision: 2, version: 1, account: { id: "2021000000000001", name: "", live: false, simulated: true, used: false }, settings: { app_id: "2021000000000001", gateway: "http://china-fake:12112/alipay/gateway.do", public_key: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A\n-----END PUBLIC KEY-----", flows: "alipay_page, alipay_wap" }, secrets: { private_key: "••••" }, update_time: at(12), updated_by: "import", problem: "unreadable", in_use: 1, open: { payments: 0, refunds: 0, subscriptions: 0 } },
-  { ...absent("wechatpay", "/wechatpay/notify"), set_up: true, enabled: true, revision: 1, version: 1, account: { id: "1900000001", name: "", live: false, simulated: true, used: true }, settings: { mch_id: "1900000001", app_id: "wx0000000000000001", merchant_serial: "5157F09EFDC096DE", public_key_id: "PUB_KEY_ID_0119000000", public_key: "-----BEGIN PUBLIC KEY-----", base_url: "http://china-fake:12112/wechatpay" }, secrets: { private_key: "••••", apiv3_key: "••••CDEF" }, refused: { provider: "wechatpay", since: at(1.2), payments: 3, refunds: 1, subscriptions: 0 }, update_time: at(12), updated_by: "import", open: { payments: 3, refunds: 1, subscriptions: 0 } },
+  { ...absent("alipay", "/alipay/notify"), names: simulated, set_up: true, enabled: false, revision: 2, version: 1, account: { id: "2021000000000001", name: "", live: false, simulated: true, used: false }, settings: { app_id: "2021000000000001", gateway: "http://china-fake:12112/alipay/gateway.do", public_key: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A\n-----END PUBLIC KEY-----", flows: "alipay_page, alipay_wap" }, secrets: { private_key: "••••" }, update_time: at(12), updated_by: "import", problem: "unreadable", in_use: 1, open: { payments: 0, refunds: 0, subscriptions: 0 } },
+  { ...absent("wechatpay", "/wechatpay/notify"), names: simulated, set_up: true, enabled: true, revision: 1, version: 1, account: { id: "1900000001", name: "", live: false, simulated: true, used: true }, settings: { mch_id: "1900000001", app_id: "wx0000000000000001", merchant_serial: "5157F09EFDC096DE", public_key_id: "PUB_KEY_ID_0119000000", public_key: "-----BEGIN PUBLIC KEY-----", base_url: "http://china-fake:12112/wechatpay" }, secrets: { private_key: "••••", apiv3_key: "••••CDEF" }, refused: { provider: "wechatpay", since: at(1.2), payments: 3, refunds: 1, subscriptions: 0 }, update_time: at(12), updated_by: "import", open: { payments: 3, refunds: 1, subscriptions: 0 } },
   absent("appstore", "/appstore/notify"),
 ];
 
@@ -31,6 +32,7 @@ export function appSettings(id: string, on: boolean): AppSettings {
       ? [
           { id: "studio-monthly", name: "Studio", trial_days: 14, user_selectable: true, on_sale: true, revision: 3, prices: [price(2, "price_1QstudioNew", 2499, "USD", 5, 2, ["studio.month"]), price(1, "price_1QstudioOld", 1999, "USD", 90, 3, ["studio.month"])] },
           { id: "team-monthly", name: "团队版", trial_days: 0, user_selectable: false, on_sale: true, revision: 1, prices: [price(1, "price_1Qteam", 9900, "USD", 90, 1)] },
+          { id: "pro-month", name: "会员月付", trial_days: 7, user_selectable: true, on_sale: true, revision: 2, prices: [price(2, "", 3000, "CNY", 5, 4), price(1, "", 2500, "CNY", 60, 0)] },
           { id: "reader", name: "", trial_days: 0, user_selectable: true, on_sale: false, revision: 2, prices: [price(1, "", 0, "", 60, 0, ["reader.month"])] },
         ]
       : [],

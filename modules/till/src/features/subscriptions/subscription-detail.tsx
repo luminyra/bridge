@@ -55,14 +55,15 @@ export function SubscriptionDetailPage() {
             status={
               <>
                 <State group="subscriptions.statuses" state={s.status} />
-                {s.cancel_at_period_end && !over(s) && <Badge variant="warning">{t("subscriptions.ending")}</Badge>}
+                {s.prepaid && <Badge variant="outline">{t("subscriptions.prepaid")}</Badge>}
+                {s.cancel_at_period_end && !s.prepaid && !over(s) && <Badge variant="warning">{t("subscriptions.ending")}</Badge>}
               </>
             }
             actions={
               mayChange &&
               !over(s) && (
                 <>
-                  {s.cancel_at_period_end && <ResumeDialog subscription={s} />}
+                  {s.cancel_at_period_end && !s.prepaid && <ResumeDialog subscription={s} />}
                   <CancelDialog subscription={s} />
                 </>
               )
@@ -88,6 +89,7 @@ export function SubscriptionDetailPage() {
               align="end"
               items={[
                 [t("subscriptions.id"), <Copyable key="id" value={s.id} />],
+                ...(s.open_payment_id ? [[t("subscriptions.openPayment"), <Link key="payment" to="/payments/$payment" params={{ payment: s.open_payment_id }} className="text-link"><Id>{s.open_payment_id}</Id></Link>] as [string, ReactNode]] : []),
                 ...(s.reference ? [[t("payments.reference"), <Copyable key="reference" value={s.reference} />] as [string, ReactNode]] : []),
                 ...(s.stripe_subscription_id ? [[t("subscriptions.stripeSubscription"), <Copyable key="sub" value={s.stripe_subscription_id} />] as [string, ReactNode]] : []),
                 ...(s.stripe_customer_id ? [[t("subscriptions.stripeCustomer"), <Copyable key="cus" value={s.stripe_customer_id} />] as [string, ReactNode]] : []),
@@ -108,10 +110,11 @@ function Invoices({ invoices }: { invoices: Invoice[] }) {
   const { t } = useTranslation();
   const col = columns<Invoice>();
   const cols = col.columns([
-    col.display({ id: "invoice", header: t("subscriptions.invoice"), cell: ({ row }) => <Id>{row.original.stripe_invoice_id}</Id> }),
+    col.display({ id: "invoice", header: t("subscriptions.invoice"), cell: ({ row }) => <Id>{row.original.stripe_invoice_id || row.original.id}</Id> }),
     col.display({ id: "due", header: t("subscriptions.due"), meta: { align: "right" }, cell: ({ row: { original: i } }) => <Money amount={i.amount_due} currency={i.currency} /> }),
     col.display({ id: "paid", header: t("subscriptions.paid"), meta: { align: "right" }, cell: ({ row: { original: i } }) => <Money amount={i.amount_paid} currency={i.currency} /> }),
     col.display({ id: "status", header: t("common.status"), cell: ({ row }) => <State group="subscriptions.invoiceStatuses" state={row.original.status} /> }),
+    col.display({ id: "period", header: t("subscriptions.periodEnd"), cell: ({ row }) => <When value={row.original.period_end} /> }),
     col.display({ id: "attempts", header: t("subscriptions.attempts"), meta: { align: "right" }, cell: ({ row }) => row.original.attempt_count }),
     col.display({ id: "next", header: t("subscriptions.nextAttempt"), cell: ({ row }) => <When value={row.original.next_attempt_time} /> }),
     col.display({

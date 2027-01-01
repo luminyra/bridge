@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { AppSettings, Pack, Plan } from "./api.ts";
-import { choicesOf, packBody, reprices, subscribed } from "./offers.ts";
+import { choicesOf, packBody, planBody, reprices, subscribed } from "./offers.ts";
 
 const app = { id: "shop", enabled: true, revision: 3, providers: [], top_up_currencies: ["USD"], top_up_min: 100, top_up_max: 0, bundle_id: "", apple_id: 0, subscription_group: "", webhook_enabled: false, webhook_url: "", webhook_types: [], ward_key_hint: "••••1234", keys: [], plans: [], packs: [] } as unknown as AppSettings;
 
@@ -27,4 +27,12 @@ test("a plan's subscriptions are those of all its prices, each price once", () =
   const price = (stripe_price: string, subscriptions: number) => ({ stripe_price, subscriptions });
   const plan = { prices: [price("price_3", 2), price("price_2", 0), price("price_1", 3), price("price_3", 2)] } as unknown as Plan;
   assert.equal(subscribed(plan), 5);
+  const own = { prices: [{ version: 2, ...price("", 4) }, { version: 1, ...price("", 0) }] } as unknown as Plan;
+  assert.equal(subscribed(own), 4);
+});
+
+test("a plan is saved with its own price, and never with what Stripe's costs", () => {
+  const plan = (stripe_price: string) => ({ prices: [{ stripe_price, amount: 3000, currency: "CNY", interval: "month", interval_count: 1 }] }) as unknown as Plan;
+  assert.deepEqual([planBody(plan("")).amount, planBody(plan("")).interval], [3000, "month"]);
+  assert.deepEqual([planBody(plan("price_1")).amount, planBody(plan("price_1")).interval], [0, ""]);
 });

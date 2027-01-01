@@ -7,6 +7,7 @@ import { FormField } from "@luminyra/console/form-field";
 import { columns } from "@luminyra/console/lib/table";
 import { RowMenu } from "@luminyra/console/row-menu";
 import { Section } from "@luminyra/console/section";
+import { Segmented } from "@luminyra/console/segmented";
 import { TagInput } from "@luminyra/console/tag-input";
 import { Button } from "@luminyra/console/ui/button";
 import { Input } from "@luminyra/console/ui/input";
@@ -20,14 +21,14 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog";
-import { Money } from "@/components/money";
+import { AmountInput, Money } from "@/components/money";
 import { useMaySetUp } from "@/context/session";
 import { api, appPath, type AppSettings, enc, type Plan, type PriceCheck } from "@/lib/api";
 import { dayName } from "@/lib/format";
-import { money } from "@/lib/money";
-import { dashboard, planBody, reprices, subscribed } from "@/lib/offers";
+import { decimal, money, parseAmount } from "@/lib/money";
+import { dashboard, planBody, prepaid, reprices, subscribed } from "@/lib/offers";
 import { priceChecksQuery, providersQuery } from "@/lib/queries";
-import { offerId } from "@/lib/schemas";
+import { amountIssue, offerId } from "@/lib/schemas";
 
 const path = (app: string, id: string) => appPath(app, `/plans/${enc(id)}`);
 
@@ -61,7 +62,7 @@ export function Plans({ app: a }: { app: AppSettings }) {
         const old = p.prices.slice(1).filter((x) => x.subscriptions > 0 && x.stripe_price !== now.stripe_price);
         return (
           <span className="flex flex-col gap-0.5">
-            {now.stripe_price ? <span><Money amount={now.amount} currency={now.currency} className="font-medium" /> <span className="text-xs text-muted-foreground">{every(now.interval, now.interval_count)}</span></span> : <span className="text-muted-foreground">{t("plans.applePrice")}</span>}
+            {now.stripe_price || now.amount > 0 ? <span><Money amount={now.amount} currency={now.currency} className="font-medium" /> <span className="text-xs text-muted-foreground">{every(now.interval, now.interval_count)}</span></span> : <span className="text-muted-foreground">{t("plans.applePrice")}</span>}
             {old.map((x) => <span key={x.version} className="text-xs text-muted-foreground">{t("plans.oldPrice", { count: x.subscriptions, price: money(x.amount, x.currency), until: dayName(x.create_time.slice(0, 10), true) })}</span>)}
           </span>
         );
@@ -78,6 +79,7 @@ export function Plans({ app: a }: { app: AppSettings }) {
               <Checked check={checks.data?.find((c) => c.plan === p.id)} />
             </span>
           )}
+          {prepaid(p) && <span>{t("plans.prepaid")}</span>}
           {p.prices[0].app_store_products.map((x) => <span key={x} className="break-all"><span className="text-muted-foreground">App Store</span> <code>{x}</code></span>)}
         </span>
       ),
@@ -129,7 +131,7 @@ export function Plans({ app: a }: { app: AppSettings }) {
           tone={stopped.on_sale ? "danger" : "default"}
           onOpenChange={(open) => !open && setStopped(undefined)}
           title={t(stopped.on_sale ? "plans.retireTitle" : "plans.offerTitle", { name: stopped.name || stopped.id })}
-          description={t(stopped.on_sale ? "plans.retireConfirm" : "plans.offerConfirm")}
+          description={t(stopped.on_sale ? (prepaid(stopped) ? "plans.retirePrepaid" : "plans.retireConfirm") : "plans.offerConfirm")}
           confirmLabel={t(stopped.on_sale ? "plans.retire" : "plans.offer")}
           onConfirm={() => api.put(path(a.id, stopped.id), { ...planBody(stopped), on_sale: !stopped.on_sale })}
         />
@@ -142,6 +144,12 @@ export function Plans({ app: a }: { app: AppSettings }) {
 function useEvery() {
   const { t, i18n } = useTranslation();
   return (interval: string, count: number) => (i18n.exists(`plans.every.${interval}`) ? (count === 1 ? t(`plans.every.${interval as "month"}`) : t(`plans.every.${interval as "month"}s`, { n: count })) : interval);
+}
+
+// useUnit names the units that a period is counted in.
+function useUnit() {
+  const { t } = useTranslation();
+  return (interval: (typeof intervals)[number]) => t(`plans.units.${interval}`);
 }
 
 // Checked says how the price at Stripe compares with what till has.
@@ -157,17 +165,37 @@ function Checked({ check: c }: { check?: PriceCheck }) {
   );
 }
 
+// Prepaid plans are paid with Alipay and WeChat Pay, which take CNY alone.
+const own = "CNY";
+const intervals = ["day", "week", "month", "year"] as const;
+
 const schema = z
-  .object({ id: offerId, name: z.string().trim().max(200), stripe_price: z.string().trim(), app_store_products: z.array(z.string()), trial_days: z.coerce.number().int().min(0).max(730), user_selectable: z.boolean() })
-  .refine((v) => v.stripe_price || v.app_store_products.length, { path: ["stripe_price"], error: () => "—" });
+  .object({
+    id: offerId, name: z.string().trim().max(200), billed: z.enum(["stripe", "prepaid"]), stripe_price: z.string().trim(), amount: z.string(), interval: z.enum(intervals), interval_count: z.coerce.number().int().min(1).max(1095),
+    app_store_products: z.array(z.string()), trial_days: z.coerce.number().int().min(0).max(730), user_selectable: z.boolean(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.billed === "stripe" && !v.stripe_price && !v.app_store_products.length) ctx.addIssue({ code: "custom", path: ["stripe_price"], message: "—" });
+    const amount = v.billed === "prepaid" && amountIssue(v.amount, own, 99_999_999);
+    if (amount) ctx.addIssue({ code: "custom", path: ["amount"], message: amount });
+  })
+  // What belongs to the other way of charging is left out.
+  .transform(({ billed, ...v }) =>
+    billed === "prepaid" ? { ...v, stripe_price: "", amount: parseAmount(v.amount, own)!, currency: own } : { ...v, amount: 0, currency: "", interval: "", interval_count: 0 },
+  );
 
 function PlanDialog({ app: a, plan: p, onClose }: { app: AppSettings; plan?: Plan; onClose: () => void }) {
   const { t } = useTranslation();
   const now = p?.prices[0];
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { id: p?.id ?? "", name: p?.name ?? "", stripe_price: now?.stripe_price ?? "", app_store_products: now?.app_store_products ?? [], trial_days: p?.trial_days ?? 0, user_selectable: p?.user_selectable ?? false },
+    defaultValues: {
+      id: p?.id ?? "", name: p?.name ?? "", billed: p && prepaid(p) ? "prepaid" as const : "stripe" as const, stripe_price: now?.stripe_price ?? "", amount: p && prepaid(p) ? decimal(now!.amount, now!.currency) : "", interval: intervals.find((x) => p && prepaid(p) && x === now?.interval) ?? "month" as const, interval_count: p && prepaid(p) ? now!.interval_count : 1,
+      app_store_products: now?.app_store_products ?? [], trial_days: p?.trial_days ?? 0, user_selectable: p?.user_selectable ?? false,
+    },
   });
+  const billed = form.watch("billed");
+  const unit = useUnit();
   return (
     <FormDialog
       form={form}
@@ -177,7 +205,7 @@ function PlanDialog({ app: a, plan: p, onClose }: { app: AppSettings; plan?: Pla
       description={t(p ? "plans.editHint" : "plans.addHint")}
       submitLabel={t("common.continue")}
       review={(v) => ({
-        text: !p ? t("plans.addReview", { id: v.id }) : reprices(planBody(p), { ...planBody(p), ...v }, ["stripe_price"]) ? t("plans.repriceReview", { count: subscribed(p) }) : t("plans.editReview"),
+        text: !p ? t("plans.addReview", { id: v.id }) : reprices(planBody(p), { ...planBody(p), ...v }, ["stripe_price", "amount", "interval", "interval_count"]) ? t(v.amount ? "plans.repricePrepaid" : "plans.repriceReview", { count: subscribed(p) }) : t("plans.editReview"),
         confirmLabel: t(p ? "plans.save" : "plans.add"),
       })}
       done={t("common.saved")}
@@ -189,9 +217,28 @@ function PlanDialog({ app: a, plan: p, onClose }: { app: AppSettings; plan?: Pla
       <FormField control={form.control} name="name" label={t("plans.name")}>
         {(field) => <Input {...field} autoComplete="off" placeholder="Pro" />}
       </FormField>
-      <FormField control={form.control} name="stripe_price" label={t("plans.stripePrice")} description={t("plans.stripePriceHint")}>
-        {(field) => <Input {...field} spellCheck={false} autoComplete="off" className="font-mono" placeholder="price_…" />}
+      <FormField control={form.control} name="billed" label={t("plans.billed")} description={t(billed === "prepaid" ? "plans.prepaidHint" : "plans.stripeHint")}>
+        {(field) => <Segmented className="[&>button]:flex-1" label={t("plans.billed")} value={field.value} onChange={field.onChange} items={[{ value: "stripe", label: t("plans.stripe") }, { value: "prepaid", label: t("plans.prepaid") }]} />}
       </FormField>
+      {billed === "stripe" ? (
+        <FormField control={form.control} name="stripe_price" label={t("plans.stripePrice")} description={t("plans.stripePriceHint")}>
+          {(field) => <Input {...field} spellCheck={false} autoComplete="off" className="font-mono" placeholder="price_…" />}
+        </FormField>
+      ) : (
+        <>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <FormField control={form.control} name="amount" label={t("plans.ownPrice")}>
+              {(field) => <AmountInput {...field} />}
+            </FormField>
+            <FormField control={form.control} name="interval_count" label={t("plans.periodLength")}>
+              {(field) => <Input {...field} value={String(field.value)} inputMode="numeric" className="tabular-nums" />}
+            </FormField>
+          </div>
+          <FormField control={form.control} name="interval" label={t("plans.periodUnit")}>
+            {(field) => <Segmented className="[&>button]:flex-1" label={t("plans.periodUnit")} value={field.value} onChange={field.onChange} items={intervals.map((value) => ({ value, label: unit(value) }))} />}
+          </FormField>
+        </>
+      )}
       <FormField control={form.control} name="app_store_products" label={t("plans.products")} description={t("plans.productsHint")}>
         {(field) => <TagInput id={field.id} aria-invalid={field["aria-invalid"]} aria-describedby={field["aria-describedby"]} value={field.value} onChange={field.onChange} mono placeholder="pro.month" />}
       </FormField>

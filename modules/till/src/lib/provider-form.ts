@@ -25,6 +25,7 @@ const forms: Record<ProviderName, Field[]> = {
     { name: "base_url", kind: "text", more: true, example: "https://api.stripe.com" },
   ],
   alipay: [
+    { name: "simulated", kind: "switch" },
     { name: "app_id", kind: "text", required: true, example: "2021…" },
     { name: "seller_id", kind: "text", example: "2088…" },
     { name: "private_key", kind: "secretLines", required: true },
@@ -38,6 +39,7 @@ const forms: Record<ProviderName, Field[]> = {
     { name: "gateway", kind: "text", more: true, example: "https://openapi.alipay.com/gateway.do" },
   ],
   wechatpay: [
+    { name: "simulated", kind: "switch" },
     { name: "mch_id", kind: "text", required: true, example: "1900000001" },
     { name: "app_id", kind: "text", required: true, example: "wx…" },
     { name: "merchant_serial", kind: "text", required: true, example: "5157F09E…" },
@@ -65,6 +67,15 @@ const forms: Record<ProviderName, Field[]> = {
 };
 
 export const fieldsOf = (p: ProviderName): Field[] => forms[p];
+
+// simulates says that a provider is to take no real money, for which it needs no
+// account.
+export const simulates = (d: Draft) => d.values.simulated === "true";
+
+// shown are the settings to ask for: those that a simulated provider has, or all.
+// A till before them does not know simulated.
+export const shown = (p: ProviderName, d: Draft, saved: Provider): Field[] =>
+  forms[p].filter((f) => (f.name === "simulated" ? saved.names.some((n) => n.name === f.name) : !simulates(d) || f.name === "return_url"));
 
 export const isSecret = (f: Field) => f.kind === "secret" || f.kind === "secretLines";
 
@@ -98,6 +109,7 @@ export type Mistake = "required" | "again";
 // mistakes are what till would refuse for certain, by setting.
 export function mistakes(p: ProviderName, d: Draft, saved: Provider): Record<string, Mistake> {
   const out: Record<string, Mistake> = {};
+  if (simulates(d)) return out;
   for (const f of forms[p]) {
     if (isSecret(f)) {
       if (typed(d, f.name) || stays(p, d, saved, f.name)) continue;

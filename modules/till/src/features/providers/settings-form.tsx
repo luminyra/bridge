@@ -14,7 +14,7 @@ import { Unsaved } from "@luminyra/console/unsaved";
 import { useTranslation } from "react-i18next";
 
 import { ApiError, api, type Provider, providerPath, type ProviderName } from "@/lib/api";
-import { dirty, type Draft, draftOf, type Field as FormField, fieldsOf, isSecret, type Mistake, mistakes, moved, rolls, saveOf, stays } from "@/lib/provider-form";
+import { dirty, type Draft, draftOf, type Field as FormField, fieldsOf, isSecret, type Mistake, mistakes, moved, rolls, saveOf, shown, simulates, stays } from "@/lib/provider-form";
 
 // useSettingName names a setting of a provider in the console's language.
 export function useSettingName(p: ProviderName) {
@@ -39,7 +39,7 @@ export function SettingsForm({ provider: p, readOnly }: { provider: Provider; re
   const wrong = mistakes(p.provider, draft, p);
   const changed = dirty(p.provider, draft, p);
   const set = (next: Draft) => { setDraft(next); setRefused(undefined); };
-  const fields = fieldsOf(p.provider).filter((f) => !readOnly || p.settings[f.name] || p.secrets[f.name]);
+  const fields = shown(p.provider, draft, p).filter((f) => !readOnly || p.settings[f.name] || p.secrets[f.name]);
   const render = (f: FormField) => (
     <Setting key={f.name} provider={p} field={f} label={nameOf(f.name)} draft={draft} set={set} readOnly={readOnly} mistake={tried || wrong[f.name] === "again" ? wrong[f.name] : undefined} refused={refused?.field === f.name ? refused.detail : undefined} />
   );
@@ -89,7 +89,7 @@ export function SettingsForm({ provider: p, readOnly }: { provider: Provider; re
         onOpenChange={setAsking}
         tone={p.set_up && secretsTyped.length > 0 ? "danger" : "default"}
         title={t(p.set_up ? "providerForm.saveTitle" : "providerForm.firstTitle", { name: t(`providers.${p.provider}`) })}
-        description={t(p.set_up ? "providerForm.saveConfirm" : "providerForm.firstConfirm", { payments: p.open?.payments ?? 0, subscriptions: p.open?.subscriptions ?? 0 })}
+        description={t(simulates(draft) ? "providerForm.simulatedConfirm" : p.set_up ? "providerForm.saveConfirm" : "providerForm.firstConfirm", { payments: p.open?.payments ?? 0, subscriptions: p.open?.subscriptions ?? 0 })}
         confirmLabel={t(p.set_up ? "providerForm.check" : "providerForm.checkFirst")}
         done={t("providerForm.saved")}
         onConfirm={save}

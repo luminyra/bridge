@@ -331,6 +331,10 @@ export interface Subscription {
   cancel_at_period_end: boolean;
   stripe_subscription_id?: string;
   stripe_customer_id?: string;
+  // prepaid is a subscription that the customer pays period by period, and
+  // open_payment_id the payment that waits for them. A till before them says neither.
+  prepaid?: boolean;
+  open_payment_id?: string;
   current_period_start?: string;
   current_period_end?: string;
   trial_end?: string;
@@ -350,6 +354,8 @@ export interface Invoice {
   next_attempt_time?: string;
   create_time: string;
   pay_time?: string;
+  period_start?: string;
+  period_end?: string;
 }
 
 export interface SubscriptionDetail {

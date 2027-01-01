@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Provider } from "./api.ts";
-import { dirty, draftOf, fieldsOf, isSecret, mistakes, providerNames, rolls, saveOf } from "./provider-form.ts";
+import { dirty, draftOf, fieldsOf, isSecret, mistakes, providerNames, rolls, saveOf, shown } from "./provider-form.ts";
 
 const fresh: Provider = { provider: "stripe", set_up: false, enabled: false, revision: 0, version: 0, settings: {}, secrets: {}, callback_url: "", callback_path: "/stripe/webhook", names: [] };
 const saved: Provider = { ...fresh, set_up: true, enabled: false, revision: 4, version: 2, settings: { api_version: "v1" }, secrets: { secret_key: "••••1234", webhook_secret: "••••abcd" } };
@@ -38,6 +38,17 @@ test("to another server, the secrets are asked for again", () => {
   assert.deepEqual(mistakes("stripe", d, saved), { secret_key: "again", webhook_secret: "again" });
   assert.deepEqual(saveOf("stripe", d, saved).keep, []);
   assert.equal(saveOf("stripe", d, saved).overlap_hours, 0);
+});
+
+test("a simulated provider needs no account, and an older till offers none", () => {
+  const absent: Provider = { ...fresh, provider: "wechatpay", names: [{ name: "simulated", secret: false }] };
+  const d = draftOf("wechatpay", absent);
+  assert.ok("mch_id" in mistakes("wechatpay", d, absent));
+  d.values.simulated = "true";
+  assert.deepEqual(mistakes("wechatpay", d, absent), {});
+  assert.deepEqual(shown("wechatpay", d, absent).map((f) => f.name), ["simulated"]);
+  assert.deepEqual(saveOf("wechatpay", d, absent).settings, { simulated: "true" });
+  assert.ok(!shown("wechatpay", draftOf("wechatpay", fresh), fresh).some((f) => f.name === "simulated"));
 });
 
 test("every provider has a form with a secret", () => {
