@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
+Released as `v0.14.0`.
+
 ### Added
 
 - ward: Each app has a switch for signing in from another device, under its sign-in settings. It is off by default and needs ward v0.36.0. Apps that have it on show it among their ways to sign in, and the activity of a user names the sign-ins they approved or refused.
