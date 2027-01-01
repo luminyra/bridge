@@ -22,7 +22,7 @@ const uid = (n: number) => `01a2a202-8db2-72e1-b280-${(0x2527dc3780 + n * 7919).
 const consoleApp = "77617264-0000-8000-8000-636f6e736f6c";
 
 const app = (appId: string, name: string, days: number, rest: object) => ({
-  appId, name, pictureUrl: "", createTime: at(days), allowedOrigins: [], verifyEmailUrl: "", resetPasswordUrl: "", changeEmailUrl: "", poolId: appId, iconUrl: "", signUp: ["email"], signIn: ["password"],
+  appId, name, pictureUrl: "", createTime: at(days), allowedOrigins: [], verifyEmailUrl: "", resetPasswordUrl: "", changeEmailUrl: "", poolId: appId, iconUrl: "", signUp: ["email"], signIn: ["password"], deviceLogin: false,
   passkeyRpId: "", passkeyOrigins: [], redirectUris: ["https://app.example.com/callback"], postLogoutRedirectUris: [], identityProviders: [], ...rest,
 });
 const provider = (id: string, name: string) => ({ id, name, issuer: `https://${id}.example.com`, clientId: "ward", kind: "oidc" });
@@ -30,7 +30,7 @@ const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
 const apps = [
   app(shop, "山隅书店", 212, { signUp: ["email", "username"], signIn: ["password", "code"], passkeyRpId: "shop.example.com", redirectUris: ["https://shop.example.com/callback"], postLogoutRedirectUris: ["https://shop.example.com/"], identityProviders: [provider("github", "GitHub"), provider("staff", "员工统一登录")] }),
   app("01a2a202-8d51-76f5-a2d8-edf9261bb394", "Fieldnotes", 198, { poolId: shop }),
-  app("01a2a202-8d5b-7f81-9894-74224bdb64fe", "拾光影像工作室", 164, { signUp: ["email", "phone"], signIn: ["password", "code"], passkeyRpId: "studio.example.com" }),
+  app("01a2a202-8d5b-7f81-9894-74224bdb64fe", "拾光影像工作室", 164, { signUp: ["email", "phone"], signIn: ["password", "code"], passkeyRpId: "studio.example.com", deviceLogin: true }),
   app("01a2a202-8d60-7a76-a67e-cdc8c056fd12", "Harbor Logistics Partner Portal", 97, { signUp: [], signIn: ["code"], redirectUris: ["http://portal.harbor.example/callback"] }),
   app(internalLab, "内部实验台", 41, { redirectUris: [] }),
   app(consoleApp, "ward", 230, { signUp: [], redirectUris: ["http://localhost/"] }),

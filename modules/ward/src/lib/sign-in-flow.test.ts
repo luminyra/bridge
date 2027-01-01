@@ -8,7 +8,7 @@ const app = (appId: string, day: number, set: Partial<App> = {}) => ({ appId, na
 const google = { id: "google", name: "Google", issuer: "https://accounts.google.com", clientId: "", kind: "oidc" };
 
 test("the ways into an app are its own and its providers'", () => {
-  assert.deepEqual(waysOf(app("a", 1, { signIn: ["code", "magic"], passkeyRpId: "a.b", identityProviders: [google] })).map((w) => [w.kind, w.name]), [["code", "code"], ["other", "magic"], ["passkey", ""], ["provider", "Google"]]);
+  assert.deepEqual(waysOf(app("a", 1, { signIn: ["code", "magic"], passkeyRpId: "a.b", deviceLogin: true, identityProviders: [google] })).map((w) => [w.kind, w.name]), [["code", "code"], ["other", "magic"], ["passkey", ""], ["device", ""], ["provider", "Google"]]);
 });
 
 test("apps that share users share a pool, named after the first", () => {

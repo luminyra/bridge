@@ -1,5 +1,5 @@
 import { type EntityKind, EntityIcon } from "@luminyra/console/entity-icon";
-import { Ban, Bot, CircleCheck, Cog, Cpu, Fingerprint, KeyRound, Link2, LockKeyhole, LogIn, LogOut, type LucideIcon, Mail, MessageSquareMore, Phone, RotateCcw, ShieldAlert, ShieldCheck, ShieldOff, ShieldX, Unlink, UserPen, UserPlus } from "lucide-react";
+import { Ban, Bot, CircleCheck, Cog, Cpu, Fingerprint, KeyRound, Link2, LockKeyhole, LogIn, LogOut, type LucideIcon, Mail, MessageSquareMore, Phone, RotateCcw, ScanQrCode, ShieldAlert, ShieldCheck, ShieldOff, ShieldX, Unlink, UserPen, UserPlus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,7 +7,7 @@ import type { App } from "@/lib/api";
 import { waysOf, type Way } from "@/lib/sign-in-flow";
 import { eventTone } from "@/lib/tone";
 
-const ways: Record<Exclude<Way["kind"], "provider">, LucideIcon> = { password: LockKeyhole, code: MessageSquareMore, passkey: Fingerprint, other: KeyRound };
+const ways: Record<Exclude<Way["kind"], "provider">, LucideIcon> = { password: LockKeyhole, code: MessageSquareMore, passkey: Fingerprint, device: ScanQrCode, other: KeyRound };
 
 // ProviderMark is a provider's first letter, as a page of its accounts would
 // have it: ward knows no picture of them.
@@ -21,7 +21,7 @@ export function WayIcon({ way, color, className }: { way: Pick<Way, "kind" | "na
 
 export function useWayName() {
   const { t } = useTranslation();
-  return (w: Pick<Way, "kind" | "name">) => (w.kind === "password" || w.kind === "code" ? t(`signIn.methods.${w.kind}`) : w.kind === "passkey" ? t("signIn.passkeys") : w.name);
+  return (w: Pick<Way, "kind" | "name">) => (w.kind === "password" || w.kind === "code" ? t(`signIn.methods.${w.kind}`) : w.kind === "passkey" ? t("signIn.passkeys") : w.kind === "device" ? t("signIn.device") : w.name);
 }
 
 // Ways are the ways into an app, each its icon and its name.
@@ -53,6 +53,7 @@ export function MachineIcon({ kind }: { kind: string }) {
 
 const events: [RegExp, LucideIcon][] = [
   [/^signed_in$/, LogIn],
+  [/^sign_in_(approved|refused)$/, ScanQrCode],
   [/^signed_out$|^sessions?_revoked$/, LogOut],
   [/^(registered|created)$/, UserPlus],
   [/^email_verified$/, CircleCheck],

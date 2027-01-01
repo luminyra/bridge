@@ -182,6 +182,9 @@ export interface App {
   signUp: string[];
   admission?: "open" | "invite_only" | "closed";
   signIn: string[];
+  // deviceLogin lets users sign in by approving it on another device; ward
+  // before v0.36.0 does not have it.
+  deviceLogin?: boolean;
   passkeyRpId: string;
   passkeyOrigins: string[];
   redirectUris: string[];

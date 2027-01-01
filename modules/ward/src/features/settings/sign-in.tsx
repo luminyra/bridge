@@ -8,11 +8,14 @@ import { FormSection } from "@luminyra/console/form-section";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Settings } from "@luminyra/console/section";
 import { SelectDropdown } from "@luminyra/console/select-dropdown";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@luminyra/console/ui/field";
 import { Input } from "@luminyra/console/ui/input";
+import { Switch } from "@luminyra/console/ui/switch";
 import { Textarea } from "@luminyra/console/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { useForm } from "react-hook-form";
+import { useId } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
@@ -41,6 +44,7 @@ export function SignIn() {
         <Redirects app={app} />
         <Origins app={app} />
         <Passkeys app={app} />
+        <AnotherDevice app={app} />
         <Policy app={app} />
       </Settings>
     </div>
@@ -178,6 +182,31 @@ function Passkeys({ app }: { app: App }) {
       <FormField control={form.control} name="origins" label={t("signIn.passkeyOrigins")} description={t("signIn.passkeyOriginsHint")}>
         {(field) => <Lines {...field} placeholder="https://app.example.com" />}
       </FormField>
+    </FormSection>
+  );
+}
+
+// AnotherDevice turns on signing in by approving it where one is signed in. The
+// app has to show the code and ask for the approval, so it is off by default.
+function AnotherDevice({ app }: { app: App }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const form = useForm({ values: { enabled: app.deviceLogin ?? false } });
+  return (
+    <FormSection form={form} title={t("signIn.device")} description={t("signIn.deviceHint")} onSubmit={(v) => api.post(appPath(app.appId, ":setDeviceLogin"), v)}>
+      <Controller
+        control={form.control}
+        name="enabled"
+        render={({ field }) => (
+          <Field orientation="horizontal" className="justify-between gap-6">
+            <FieldContent>
+              <FieldLabel htmlFor={id}>{t("signIn.deviceAllow")}</FieldLabel>
+              <FieldDescription id={`${id}-hint`}>{t(app.deviceLogin === undefined ? "signIn.deviceMissing" : "signIn.deviceAllowHint")}</FieldDescription>
+            </FieldContent>
+            <Switch id={id} ref={field.ref} aria-describedby={`${id}-hint`} disabled={app.deviceLogin === undefined} checked={field.value} onCheckedChange={field.onChange} onBlur={field.onBlur} />
+          </Field>
+        )}
+      />
     </FormSection>
   );
 }

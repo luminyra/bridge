@@ -1,10 +1,10 @@
 import type { App, IdentityProvider } from "./api.ts";
 
-// A Way is one way into an app: ward's own (password, code, passkey) or a
+// A Way is one way into an app: ward's own (password, code, passkey, another device) or a
 // provider's account.
 export interface Way {
   id: string;
-  kind: "password" | "code" | "passkey" | "provider" | "other";
+  kind: "password" | "code" | "passkey" | "device" | "provider" | "other";
   // name is a provider's, or that of a way the console has no words for.
   name: string;
   provider?: IdentityProvider;
@@ -14,6 +14,7 @@ export function waysOf(app: App): Way[] {
   return [
     ...app.signIn.map((m): Way => ({ id: m, kind: m === "password" || m === "code" ? m : "other", name: m })),
     ...(app.passkeyRpId ? [{ id: "passkey", kind: "passkey", name: "" } as Way] : []),
+    ...(app.deviceLogin ? [{ id: "device", kind: "device", name: "" } as Way] : []),
     ...app.identityProviders.map((p): Way => ({ id: `provider:${p.id} ${p.issuer}`, kind: "provider", name: p.name, provider: p })),
   ];
 }

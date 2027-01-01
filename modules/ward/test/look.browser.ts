@@ -721,6 +721,28 @@ const patched = (page: Page, id: string, change: object) =>
   });
 const uid = (n: number) => `01a2a202-8db2-72e1-b280-${(0x2527dc3780 + n * 7919).toString(16).padStart(12, "0")}`;
 
+test("signing in from another device is a switch of each app, which an older ward does not have", async () => {
+  const { page, problems, close } = await open(`/#/${app}/sign-in`);
+  const allow = page.getByRole("switch", { name: "Allow sign-in from another device" });
+  await allow.waitFor();
+  assert.equal(await allow.getAttribute("aria-checked"), "false");
+  await allow.press("Space");
+  assert.deepEqual(await audit(page), []);
+  const [on] = await Promise.all([page.waitForRequest((r) => r.url().endsWith(`/${app}:setDeviceLogin`)), page.getByRole("button", { name: "Save" }).click()]);
+  assert.deepEqual(on.postDataJSON(), { enabled: true });
+  await page.getByText("Saved", { exact: true }).waitFor();
+  // The one that has it on shows it among its ways in, and can turn it off.
+  await page.goto(`${base}/#/apps`);
+  await page.getByRole("row", { name: /拾光影像工作室/ }).getByText("Another device").waitFor();
+  await patched(page, shop, { deviceLogin: undefined });
+  await page.goto(`${base}/#/${app}/sign-in`);
+  await page.reload();
+  await page.getByText("Needs ward v0.36.0 or later.").waitFor();
+  assert.ok(await allow.isDisabled());
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 describe("a change that reaches further than it looks", { concurrency: 3 }, () => {
   test("a sign-up policy names the apps that share it", async () => {
     const { page, problems, close } = await open("/#/apps");
