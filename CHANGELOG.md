@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-01
+
+Released as `v0.17.0`.
+
 ### Added
 
 - ward: The username policy of an app takes the prefix of the usernames given to accounts without one. Needs ward v0.40.0; with an older one the field is not shown.
