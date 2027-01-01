@@ -6,7 +6,6 @@ import { columns } from "@luminyra/console/lib/table";
 import { MemberAvatar } from "@luminyra/console/member-avatar";
 import { PageHeader } from "@luminyra/console/page-header";
 import { Badge } from "@luminyra/console/ui/badge";
-import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { RowMenu } from "@luminyra/console/row-menu";
 import { Button } from "@luminyra/console/ui/button";
 import { Card } from "@luminyra/console/ui/card";
@@ -23,6 +22,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { DisableUser } from "./disable-user";
 import { useSession } from "@/context/session";
 import { api, appPath, enc, nameOf, type User } from "@/lib/api";
 import { usePages, usersQuery } from "@/lib/queries";
@@ -81,7 +81,7 @@ export function Users() {
           toolbar={<FindUser key={q} value={q} onFind={(q) => void navigate({ to: "/apps/$app/users", params: { app }, search: q ? { q } : {}, replace: true })} />}
         />
       </Card>
-      <ConfirmDialog open={disabling !== null} onOpenChange={(open) => !open && setDisabling(null)} description={t("users.disableConfirm", { name: disabling ? nameOf(disabling) : "" })} confirmLabel={t("common.disable")} onConfirm={() => act(disabling!.userId, "disable")} />
+      <DisableUser app={app} user={disabling} onClose={() => setDisabling(null)} />
     </>
   );
 }

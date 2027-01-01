@@ -76,6 +76,7 @@ const people: [string, string, string, string, number, boolean?, boolean?][] = [
 ];
 const users = people.map(([displayName, email, username, phone, days, disabled = false, unverified = false], i) => ({
   userId: uid(i), displayName, picture: "", email, emailVerified: !!email && !unverified, username, phone, phoneVerified: !!phone, disabled, createTime: at(days, 3.2),
+  ...(i === 3 && { disableReason: "多次发布广告，违反社区规则第 3 条", disableEndTime: at(-5) }),
 }));
 // The first two apps share the users above; the next two have a few of their own.
 // The operator is in the console's app, and in deck's, which is not listed.
@@ -147,6 +148,24 @@ const templates = [
   template("email_changed", "Your email address changed", "The address of your {{.App}} account is now {{.NewEmail}}."),
   template("verification_code", "{{.Code}} is your {{.App}} code", "Your code is {{.Code}}. It works for {{.CodeMinutes}} minutes."),
 ];
+// What users of the shop said of one another: two open cases and two settled.
+const reported = (id: string, of: number, kinds: [string, number][], days: number, rest: object = {}) => ({
+  caseId: id, user: users[of], reportCount: String(kinds.reduce((n, [, count]) => n + count, 0)), kinds: kinds.map(([kind, count]) => ({ kind, count: String(count) })),
+  createTime: at(days, 5), lastReportTime: at(days / 3, 1), upheld: false, reason: "", operatorId: "", ...rest,
+});
+const reportCases = [
+  reported("rc_open", 8, [["harassment", 3], ["spam", 1], ["resale_scalping", 1]], 2),
+  reported("rc_one", 9, [["other", 1]], 4),
+  reported("rc_upheld", 3, [["spam", 4]], 9, { settleTime: at(2), upheld: true, reason: "多次发布广告，违反社区规则第 3 条", operatorId: me.userId }),
+  reported("rc_dismissed", 8, [["abuse", 1]], 40, { settleTime: at(38) }),
+];
+const userReports = [
+  { reportId: "r1", reporter: users[0], kind: "harassment", note: "连续几天私信骂人，拉黑以后又换了个号来找我。\n已经影响到我了，请尽快处理。", createTime: at(0, 6) },
+  { reportId: "r2", reporter: users[1], kind: "spam", note: "", createTime: at(0, 21) },
+  { reportId: "r3", reporter: users[6], kind: "resale_scalping", note: "Keeps offering the same ticket at three times its price.", createTime: at(1, 2) },
+  { reportId: "r4", reporter: users[11], kind: "harassment", note: "", createTime: at(1, 9) },
+  { reportId: "r5", reporter: users[4], kind: "harassment", note: "在活动群里多次辱骂新人。", createTime: at(2, 5) },
+];
 const organizations = [
   { organizationId: "org_1", name: "山隅书店 · 城东分店", createTime: at(180) },
   { organizationId: "org_2", name: "Winter Catalogue Editorial Board", createTime: at(66) },
@@ -192,6 +211,15 @@ function answer(method: string, url: URL, forApp: string): unknown {
     return { users: usersOf(of).filter((u) => !q || [u.email, u.username, u.phone].some((x) => x.toLowerCase() === q)) };
   }
   if (/^\/users\/[^/]+$/.test(rest)) return usersOf(of).find((u) => rest === `/users/${u.userId}`);
+  if (rest === "/reportCases") {
+    const whose = url.searchParams.get("userId");
+    return { cases: of === shop ? reportCases.filter((c) => "settleTime" in c === (url.searchParams.get("settled") === "true") && (!whose || c.user.userId === whose)) : [] };
+  }
+  const [, caseId, said] = /^\/reportCases\/([^/]+)(\/reports)?$/.exec(rest) ?? [];
+  if (caseId) {
+    const c = reportCases.find((c) => c.caseId === caseId);
+    return said ? { reports: userReports.slice(0, Number(c?.reportCount ?? 0)) } : c;
+  }
   if (rest === "/events") return { events: of === shop ? [{ type: "icon_set", time: at(3), userId: me.userId }, { type: "icon_removed", time: at(4), userId: "" }, { type: "read_only_key_created", time: at(20), userId: me.userId, keyHint: "m4Zt" }, { type: "secret_key_revoked", time: at(60), userId: "", keyHint: "p9Lc" }] : [] };
   if (rest.endsWith("/events")) return { events: userEvents.slice(0, Number(url.searchParams.get("pageSize") ?? 50)) };
   if (rest.endsWith("/identities")) return { identities: [{ identityId: "1", provider: "GitHub", issuer: "", subject: "583231", email: "yanqiu.zhou@example.com", createTime: at(120) }] };

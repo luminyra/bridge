@@ -25,7 +25,7 @@ const consoleApp = "77617264-0000-8000-8000-636f6e736f6c";
 const user = "01a2a202-8db2-72e1-b280-002527dc3780";
 const machine = "machine_01a2a202-c074-7560-9414-be91";
 const app = `apps/${shop}`;
-const pages = ["", "apps", `${app}/users`, `${app}/users/${user}`, `${app}/organizations`, `${app}/organizations/org_1`, `${app}/machines`, `${app}/machines/${machine}`, `${app}/sign-in`, `${app}/providers`, `${app}/mail`, `${app}/webhooks`, `${app}/keys`, `${app}/settings`, "me", "nowhere"];
+const pages = ["", "apps", `${app}/users`, `${app}/users/${user}`, `${app}/reports`, `${app}/reports?state=settled`, `${app}/reports/rc_open`, `${app}/reports/rc_upheld`, `${app}/organizations`, `${app}/organizations/org_1`, `${app}/machines`, `${app}/machines/${machine}`, `${app}/sign-in`, `${app}/providers`, `${app}/mail`, `${app}/webhooks`, `${app}/keys`, `${app}/settings`, "me", "nowhere"];
 const looks = [
   { locale: "en-US", colorScheme: "light", viewport: { width: 1440, height: 900 } },
   { locale: "zh-CN", colorScheme: "light", viewport: { width: 1024, height: 768 } },
@@ -97,7 +97,7 @@ async function audit(page: Page, part?: string): Promise<string[]> {
 
 async function sound({ page, problems }: { page: Page; problems: string[] }) {
   // An address of a record opens it over its list.
-  if (/#\/(?:apps\/[^/]+\/)?(users|organizations|machines)\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
+  if (/#\/(?:apps\/[^/]+\/)?(users|reports|organizations|machines)\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side");
   assert.equal(await page.locator("h1").count(), 1, "one h1");
   assert.deepEqual(await audit(page), []);
@@ -162,14 +162,14 @@ for (const look of looks) {
 
 describe("from the row of a list", () => {
   // asked opens the menu of a row, picks an action, and returns what was sent for it.
-  const asked = async (address: string, name: string, action: string, confirm?: string) => {
+  const asked = async (address: string, name: string, action: string, confirm?: string, role: "alertdialog" | "dialog" = "alertdialog") => {
     const { page, problems, close } = await open(`/#/${address}`, {});
     const sent: string[] = [];
     page.on("request", (r) => r.method() === "POST" && sent.push(new URL(r.url()).pathname));
     await page.getByRole("button", { name: `Actions for ${name}` }).click();
     await page.getByRole("menuitem", { name: action }).click();
     if (confirm) {
-      const dialog = page.getByRole("alertdialog");
+      const dialog = page.getByRole(role);
       await dialog.waitFor();
       assert.deepEqual(await audit(page), []);
       assert.deepEqual(sent, [], "nothing is sent before it is confirmed");
@@ -182,7 +182,7 @@ describe("from the row of a list", () => {
   };
 
   test("a user is disabled and deleted, each once confirmed", async () => {
-    const [disabled] = await asked(`${app}/users`, "周砚秋", "Disable", "Disable");
+    const [disabled] = await asked(`${app}/users`, "周砚秋", "Disable", "Disable", "dialog");
     assert.match(disabled, /\/users\/[^/]+:disable$/);
     const [deleted] = await asked(`${app}/users`, "周砚秋", "Delete", "Delete");
     assert.match(deleted, /\/users\/[^/]+:delete$/);
@@ -193,6 +193,47 @@ describe("from the row of a list", () => {
     assert.match(disabled, /\/v1\/machines\/[^/]+:disable$/);
     const [deleted] = await asked(`${app}/organizations`, "Winter Catalogue Editorial Board", "Delete", "Delete");
     assert.match(deleted, /\/v1\/organizations\/org_2:delete$/);
+  });
+});
+
+describe("reports of a user", () => {
+  // opened is the dialog of an action on the open case, with what is sent.
+  const opened = async (action: string) => {
+    const at = await open(`/#/${app}/reports/rc_open`);
+    const sent: { path: string; body: { reason: string; endTime?: string; upheld?: boolean } }[] = [];
+    at.page.on("request", (r) => r.method() === "POST" && sent.push({ path: new URL(r.url()).pathname.replace(/^.*\/apps\/[^/]+/, ""), body: r.postDataJSON() }));
+    await at.page.getByRole("button", { name: action, exact: true }).click();
+    const dialog = at.page.getByRole("dialog").filter({ has: at.page.getByRole("heading", { name: `${action} these reports` }) });
+    await dialog.waitFor();
+    assert.deepEqual(await audit(at.page), []);
+    return { ...at, dialog, sent, send: () => dialog.getByRole("button", { name: action, exact: true }).click() };
+  };
+
+  test("are upheld for a reason alone, and disable the user for a time first", async () => {
+    const { page, dialog, sent, send, problems, close } = await opened("Uphold");
+    await send();
+    await dialog.locator("[data-slot=field-error]").waitFor();
+    assert.equal(sent.length, 0);
+    await dialog.getByLabel("Disable for").click();
+    await page.getByRole("option", { name: "7 days" }).click();
+    await dialog.getByLabel("Reason").fill("Insults others");
+    await send();
+    await dialog.waitFor({ state: "hidden" });
+    assert.deepEqual(sent.map(({ path }) => path.replace(/users\/[^:]+/, "users/…")), ["/users/…:disable", "/reportCases/rc_open:settle"]);
+    assert.equal(sent[0].body.reason, "Insults others");
+    assert.ok(Math.abs(Date.parse(sent[0].body.endTime!) - Date.now() - 7 * 864e5) < 6e4);
+    assert.deepEqual(sent[1].body, { upheld: true, reason: "Insults others" });
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  test("are dismissed without touching the user", async () => {
+    const { dialog, sent, send, problems, close } = await opened("Dismiss");
+    await send();
+    await dialog.waitFor({ state: "hidden" });
+    assert.deepEqual(sent, [{ path: "/reportCases/rc_open:settle", body: { upheld: false, reason: "" } }]);
+    assert.deepEqual(problems, []);
+    await close();
   });
 });
 

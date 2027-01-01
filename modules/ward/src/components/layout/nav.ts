@@ -1,6 +1,6 @@
-import { AppWindow, Bot, Building2, KeyRound, LayoutDashboard, LogIn, type LucideIcon, Mail, Network, Settings, UserRound, Users, Webhook } from "lucide-react";
+import { AppWindow, Bot, Building2, Flag, KeyRound, LayoutDashboard, LogIn, type LucideIcon, Mail, Network, Settings, UserRound, Users, Webhook } from "lucide-react";
 
-export type Page = "overview" | "apps" | "users" | "organizations" | "machines" | "signIn" | "providers" | "mail" | "webhooks" | "keys" | "settings" | "me";
+export type Page = "overview" | "apps" | "users" | "reports" | "organizations" | "machines" | "signIn" | "providers" | "mail" | "webhooks" | "keys" | "settings" | "me";
 
 export interface NavItem {
   path: string;
@@ -16,6 +16,7 @@ export interface NavGroup {
 // The pages of one app, under /apps/<id>.
 const appPages: [string, Page, LucideIcon][] = [
   ["users", "users", Users],
+  ["reports", "reports", Flag],
   ["organizations", "organizations", Building2],
   ["machines", "machines", Bot],
   ["sign-in", "signIn", LogIn],

@@ -22,6 +22,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { DisableUser } from "./disable-user";
 import { EditProfile } from "./edit-profile";
 import { Events } from "@/components/events";
 import { WayIcon } from "@/components/icons";
@@ -70,6 +71,8 @@ function OneUser({ app, user }: { app: string; user: string }) {
     [t("users.phone"), who.phone && <Known value={who.phone} verified={who.phoneVerified} />],
     [t("common.id"), <Copyable key="id" value={who.userId} />],
     [t("common.created"), time(who.createTime)],
+    [t("users.disabledFor"), who.disabled && who.disableReason],
+    [t("users.disabledUntil"), who.disabled && (who.disableEndTime ? time(who.disableEndTime) : t("users.untilEnabled"))],
   ];
   return (
     <>
@@ -123,7 +126,8 @@ function OneUser({ app, user }: { app: string; user: string }) {
         </div>
       </div>
       <SetPassword app={app} user={who} open={setting} onOpenChange={setSetting} />
-      <ConfirmDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)} description={t(confirm === "resetFactors" ? "users.resetFactorsConfirm" : "users.disableConfirm", { name })} confirmLabel={t(confirm === "resetFactors" ? "users.resetFactors" : "common.disable")} onConfirm={() => act(confirm!)} />
+      <DisableUser app={app} user={confirm === "disable" ? who : null} onClose={() => setConfirm(null)} />
+      <ConfirmDialog open={confirm === "resetFactors"} onOpenChange={(open) => !open && setConfirm(null)} description={t("users.resetFactorsConfirm", { name })} confirmLabel={t("users.resetFactors")} onConfirm={() => act("resetFactors")} />
     </>
   );
 }

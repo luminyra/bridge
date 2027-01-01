@@ -3,7 +3,7 @@ import { FlowEmpty } from "@luminyra/console/flow-empty";
 import { FlowGraph, FlowKey, type FlowLink, type FlowNode } from "@luminyra/console/flow-graph";
 import { color } from "@luminyra/console/lib/chart-colors";
 import { Button } from "@luminyra/console/ui/button";
-import { BellRing, Bot, CircleSlash, DoorOpen, type LucideIcon, Plus, UserMinus, UserPen, UserPlus } from "lucide-react";
+import { BellRing, Bot, CircleSlash, DoorOpen, Flag, FlagOff, type LucideIcon, Plus, UserMinus, UserPen, UserPlus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -19,11 +19,13 @@ const icons: Record<EventType, LucideIcon> = {
   "machine.created": Bot,
   "machine.updated": Bot,
   "machine.deleted": Bot,
+  "report.created": Flag,
+  "report.settled": FlagOff,
 };
 
 // Events of one kind have one color, whoever takes them.
-const slots: Record<string, number> = { user: 0, session: 1, machine: 2 };
-const kinds = ["user", "session", "machine"] as const;
+const slots: Record<string, number> = { user: 0, session: 1, machine: 2, report: 3 };
+const kinds = ["user", "session", "machine", "report"] as const;
 const kindOf = (type: string) => type.split(".")[0];
 
 const host = (url: string) => {

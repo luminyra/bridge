@@ -1,6 +1,7 @@
 import { type Person as Of, Unserved } from "@luminyra/console/embed";
 import { ErrorAlert } from "@luminyra/console/error-alert";
 import { Facts } from "@luminyra/console/facts";
+import { time } from "@luminyra/console/lib/format";
 import { moreLink } from "@luminyra/console/overview";
 import { List, ListItem, Section } from "@luminyra/console/section";
 import { Tags } from "@luminyra/console/tags";
@@ -49,6 +50,8 @@ function Account({ app, user }: Of) {
             align="end"
             items={[
               [t("common.state"), <UserState key="state" disabled={u.disabled} />],
+              u.disabled && !!u.disableReason && [t("users.disabledFor"), u.disableReason],
+              u.disabled && !!u.disableEndTime && [t("users.disabledUntil"), time(u.disableEndTime)],
               [t("users.displayName"), u.displayName],
               [t("users.email"), u.email && <Known value={u.email} verified={u.emailVerified} />],
               [t("users.phone"), u.phone && <Known value={u.phone} verified={u.phoneVerified} />],

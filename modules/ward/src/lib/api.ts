@@ -253,6 +253,33 @@ export interface User {
   username: string;
   phone: string;
   phoneVerified: boolean;
+  // Why a disabled user is, and when ward enables them by itself.
+  disableReason?: string;
+  disableEndTime?: string;
+}
+
+// ReportCase is a user with the reports of them that are open together, or
+// were settled together, which the last four are of.
+export interface ReportCase {
+  caseId: string;
+  user: User;
+  reportCount: string;
+  kinds: { kind: string; count: string }[];
+  createTime: string;
+  lastReportTime: string;
+  settleTime?: string;
+  upheld: boolean;
+  reason: string;
+  operatorId: string;
+}
+
+// UserReport is what one user said of another.
+export interface UserReport {
+  reportId: string;
+  reporter: User;
+  kind: string;
+  note: string;
+  createTime: string;
 }
 
 export interface Identity {

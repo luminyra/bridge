@@ -26,6 +26,13 @@ const users = createRoute({
   component: withRecords(lazyRouteComponent(() => import("@/features/users"), "Users")),
 });
 
+const reports = createRoute({
+  getParentRoute,
+  path: "/apps/$app/reports",
+  validateSearch: z.object({ state: z.literal("settled").optional().catch(undefined) }),
+  component: withRecords(lazyRouteComponent(() => import("@/features/reports"), "Reports")),
+});
+
 const organizations = createRoute({ getParentRoute, path: "/apps/$app/organizations", component: withRecords(lazyRouteComponent(() => import("@/features/organizations"), "Organizations")) });
 
 const machines = createRoute({ getParentRoute, path: "/apps/$app/machines", component: withRecords(lazyRouteComponent(() => import("@/features/machines"), "Machines")) });
@@ -47,6 +54,9 @@ const routeTree = root.addChildren([
   }),
   users.addChildren([
     createRoute({ getParentRoute: () => users, path: "$user", ...record(lazyRouteComponent(() => import("@/features/users/user-detail"), "UserDetail")) }),
+  ]),
+  reports.addChildren([
+    createRoute({ getParentRoute: () => reports, path: "$case", ...record(lazyRouteComponent(() => import("@/features/reports/case-detail"), "CaseDetail")) }),
   ]),
   organizations.addChildren([
     createRoute({ getParentRoute: () => organizations, path: "$organization", ...record(lazyRouteComponent(() => import("@/features/organizations/organization-detail"), "OrganizationDetail")) }),

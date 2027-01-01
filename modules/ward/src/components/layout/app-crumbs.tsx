@@ -5,15 +5,16 @@ import { useTranslation } from "react-i18next";
 
 import { nav } from "@/components/layout/nav";
 import { nameOf } from "@/lib/api";
-import { machineQuery, organizationQuery, useApp, userQuery } from "@/lib/queries";
+import { machineQuery, organizationQuery, reportCaseQuery, useApp, userQuery } from "@/lib/queries";
 
-// useDetail names the item a detail page is of: a user, an organization
-// or a machine of an app.
+// useDetail names the item a detail page is of: a user, reported or
+// not, an organization or a machine of an app.
 function useDetail(app: string, page: string, id: string): string {
   const user = useQuery({ ...userQuery(app, id), enabled: page === "users" && id !== "" });
+  const reported = useQuery({ ...reportCaseQuery(app, id), enabled: page === "reports" && id !== "" });
   const organization = useQuery({ ...organizationQuery(app, id), enabled: page === "organizations" && id !== "" });
   const machine = useQuery({ ...machineQuery(app, id), enabled: page === "machines" && id !== "" });
-  return (user.data && nameOf(user.data)) || organization.data?.name || machine.data?.displayName || id.slice(0, 16);
+  return (user.data && nameOf(user.data)) || (reported.data && nameOf(reported.data.user)) || organization.data?.name || machine.data?.displayName || id.slice(0, 16);
 }
 
 // AppCrumbs names the app, the page and, on a detail page, the item. Pages

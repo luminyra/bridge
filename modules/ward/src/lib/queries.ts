@@ -1,7 +1,7 @@
 import type { Cursor } from "@luminyra/console/data-table/data-table";
 import { infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
-import { type Access, account, api, type App, type AppEvent, appPath, enc, type Event, type Machine, me, type Member, type Organization, type User } from "@/lib/api";
+import { type Access, account, api, type App, type AppEvent, appPath, enc, type Event, type Machine, me, type Member, type Organization, type ReportCase, type User, type UserReport } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
 
 export const appsQuery = queryOptions({
@@ -57,6 +57,9 @@ export const membersQuery = (app: string, id: string) => pages<Member>(qk.member
 export const machinesQuery = (app: string, ownerUserId = "") => pages<Machine>(qk.machines(app, ownerUserId), "/v1/machines", "machines", app, { ownerUserId });
 export const machineEventsQuery = (app: string, id: string) => pages<Event>(qk.machineEvents(app, id), `/v1/machines/${enc(id)}/events`, "events", app);
 
+export const reportCasesQuery = (app: string, settled: boolean) => pages<ReportCase>(qk.reportCases(app, settled), appPath(app, "/reportCases"), "cases", undefined, settled ? { settled: "true" } : {});
+export const caseReportsQuery = (app: string, id: string) => pages<UserReport>(qk.caseReports(app, id), appPath(app, `/reportCases/${enc(id)}/reports`), "reports");
+
 export const accessQuery = (app: string, user: string) => queryOptions({ queryKey: qk.access(app, user), queryFn: () => api.get<Access>(`/v1/users/${enc(user)}/access`, undefined, app) });
 
 // A few of what one user has, for a glance at them: the machines they own, and
@@ -72,6 +75,13 @@ export const latestUserEventsQuery = (app: string, user: string) =>
 
 export const userQuery = (app: string, id: string) =>
   queryOptions({ queryKey: qk.user(app, id), queryFn: () => api.get<User>(appPath(app, `/users/${enc(id)}`)), enabled: id !== "" });
+
+export const reportCaseQuery = (app: string, id: string) =>
+  queryOptions({ queryKey: qk.reportCase(app, id), queryFn: () => api.get<ReportCase>(appPath(app, `/reportCases/${enc(id)}`)), enabled: id !== "" });
+
+// The last settled cases of one user, for what came of reports of them before.
+export const settledOfUserQuery = (app: string, user: string) =>
+  queryOptions({ queryKey: [...qk.reportCases(app, true), user], queryFn: () => api.get<{ cases?: ReportCase[] }>(appPath(app, "/reportCases"), { settled: "true", userId: user, pageSize: few + 1 }).then((r) => r.cases ?? []) });
 
 export const organizationQuery = (app: string, id: string) =>
   queryOptions({ queryKey: qk.organization(app, id), queryFn: () => api.get<Organization>(`/v1/organizations/${enc(id)}`, undefined, app), enabled: id !== "" });
