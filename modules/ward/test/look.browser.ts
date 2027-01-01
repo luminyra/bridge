@@ -358,8 +358,8 @@ describe("the icon of an app", () => {
     await shut();
     const { page, close } = await open("/#/apps");
     const mark = (name: string) => page.locator("tr", { has: page.getByRole("link", { name, exact: true }) }).locator("[data-icon]").first();
-    await page.locator("[role=row] [data-icon=shown], tr [data-icon=shown]").first().waitFor();
-    assert.equal(await mark("山隅书店").getAttribute("data-icon"), "shown");
+    // Another app may have got an icon from a test before, which comes first.
+    await mark("山隅书店").and(page.locator("[data-icon=shown]")).waitFor();
     assert.deepEqual([await mark("Fieldnotes").getAttribute("data-icon"), await mark("Fieldnotes").innerText()], ["missing", "F"]);
     // Letters stand on the same tint here as on the login page.
     await page.route("**/icon/**", (r) => r.abort());
