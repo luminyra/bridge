@@ -76,6 +76,7 @@ const routeTree = root.addChildren([
     },
   }),
   providers.addChildren([createRoute({ getParentRoute: () => providers, path: "$provider", ...record(lazyRouteComponent(() => import("@/features/providers/provider-detail"), "ProviderDetailPage")) })]),
+  createRoute({ getParentRoute, path: "/rules", component: lazyRouteComponent(() => import("@/features/rules"), "RulesPage") }),
   createRoute({
     getParentRoute,
     path: "/audit",

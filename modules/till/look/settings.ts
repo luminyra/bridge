@@ -1,4 +1,4 @@
-import type { AppRow, AppSettings, Provider, ProviderVersion } from "../src/lib/api.ts";
+import type { AppRow, AppSettings, Provider, ProviderVersion, Rules } from "../src/lib/api.ts";
 
 // What operators set up, made up: a till in simulation, with one plan whose
 // price changed, one pack off sale and an app that is turned off.
@@ -54,10 +54,20 @@ export const prices = [
   { plan: "team-monthly", stripe_price: "price_1Qteam", state: "differs", amount: 10900, currency: "USD", interval: "month", interval_count: 1 },
 ];
 
+const tomorrow = () => new Date(new Date().setUTCHours(27, 0, 0, 0)).toISOString();
+
+export const rules = (shop: string): Rules => ({
+  revision: 2, currencies: ["CNY", "EUR", "JPY", "USD"], reconcile_at: null, reconcile_days: 5,
+  in_force: { currencies: ["CNY", "EUR", "JPY", "USD"], reconcile_at: "03:00", reconcile_days: 5 }, configured: { currencies: ["CNY", "USD"], reconcile_at: "03:00", reconcile_days: 3 },
+  uses: [{ currency: "CNY", kind: "provider", id: "wechatpay" }, { currency: "USD", kind: "top_up", app: shop }, { currency: "JPY", kind: "top_up", app: shop }, { currency: "USD", kind: "plan", app: shop, id: "studio-monthly" }, { currency: "USD", kind: "plan", app: shop, id: "team-monthly" }, { currency: "USD", kind: "pack", app: shop, id: "points-100" }],
+  reconcile_off: false, next_reconcile_time: tomorrow(), update_time: at(3), updated_by: "林夏",
+});
+
 // settingsAnswer answers the part of the API about settings.
 export function settingsAnswer(method: string, path: string, shop: string, notes: string): unknown {
   if (method === "POST" && path.endsWith("/keys")) return { key: {}, secret: "till_sk_7Q2M4XK9ZP3R8T5V6W1Y0A2B3C" };
   if (method === "POST" && path.endsWith("/webhook-secret")) return { secret: "whsec_c2VjcmV0LW9mLXRoZS1sb29rLW9ubHk=" };
+  if (path === "/rules") return rules(shop);
   if (method !== "GET") return undefined;
   if (path === "/providers") return { providers };
   if (path.endsWith("/versions")) return { versions };

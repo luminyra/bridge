@@ -6,7 +6,7 @@ import { PageHeader } from "@luminyra/console/page-header";
 import { Card } from "@luminyra/console/ui/card";
 import { Hint, When } from "@luminyra/console/when";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Blocks, CalendarCheck, CalendarX2, CircleDashed, Gift, History, KeyRound, Landmark, type LucideIcon, Package, Repeat, Tag, Undo2 } from "lucide-react";
+import { Blocks, CalendarCheck, CalendarX2, CircleDashed, Gift, History, KeyRound, Landmark, type LucideIcon, Package, Repeat, SlidersHorizontal, Tag, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { RangeFilter, Filters, PickFilter, TextFilter } from "@luminyra/console/filters";
@@ -102,7 +102,7 @@ function auditMark(action: string) {
 }
 
 // What was set up has the mark of its kind.
-const kinds: Record<string, LucideIcon> = { provider: Landmark, app: Blocks, key: KeyRound, plan: Tag, pack: Package };
+const kinds: Record<string, LucideIcon> = { provider: Landmark, app: Blocks, key: KeyRound, plan: Tag, pack: Package, rules: SlidersHorizontal };
 
 function ActionTile({ action }: { action: string }) {
   const Icon = auditMark(action);
@@ -111,12 +111,14 @@ function ActionTile({ action }: { action: string }) {
 
 // Resource names what was changed, with a link to its page.
 function Resource({ event: e }: { event: AuditEvent }) {
+  const { t } = useTranslation();
   const className = "font-mono text-xs font-normal text-link [overflow-wrap:anywhere]";
   const id = e.resource_id;
   if (e.resource_type === "payment") return <Link to="/payments/$payment" params={{ payment: id }} className={className}>{id}</Link>;
   if (e.resource_type === "subscription") return <Link to="/subscriptions/$subscription" params={{ subscription: id }} className={className}>{id}</Link>;
   if (e.resource_type === "reconciliation") return <Link to="/reconciliation/$day" params={{ day: id }} className={className}>{id}</Link>;
   if (e.resource_type === "provider") return <Link to="/providers/$provider" params={{ provider: id }} className={className}>{id}</Link>;
+  if (e.resource_type === "rules") return <Link to="/rules" className={className}>{t("nav.pages.rules")}</Link>;
   if (e.app && ["app", "key", "plan", "pack"].includes(e.resource_type)) return <Link to="/settings" search={{ app: e.app }} className={className}>{id}</Link>;
   // A customer's credit is app/customer/currency, and the customer's own ID
   // may have a slash.

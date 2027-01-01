@@ -13,6 +13,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - murmur: An app's settings page sets how many characters a post and a comment have, how many files and tags a post has, and how many people a user can follow. It needs a murmur with `AppRules.bounds`; with an older one the section is not shown.
 - beacon: An app's page "Settings" changes where its links may lead, which visit gets the credit and for how long, and its events and conversions, and lists who changed what. It needs a Beacon with `/v1/admin/settings` and the role `beacon_settings`; operators without the role can view it.
 - parley: An app's page sets how many people a room may have and how many invitations it may make, and lists the latest changes. It needs a Parley with `/v1/admin/settings`, and the role `parley_settings` to change them; with an older one the section is not shown.
+- till: "Payment rules" sets the currencies of new payments, the time of the daily reconciliation and the days it looks back, for the whole till. What is not set follows till's configuration. A currency that something still sells in cannot be taken off. It needs a till with `/v1/rules`, and the role `till.settings` to change them.
 
 ## [0.14.0] - 2027-01-01
 

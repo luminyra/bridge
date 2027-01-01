@@ -564,5 +564,37 @@ export interface PriceCheck {
   interval_count: number;
 }
 
+// RuleChoices are what operators set for till as a whole; null follows its
+// configuration file. No currencies is any, and the time is hh:mm in UTC.
+export interface RuleChoices {
+  currencies: string[] | null;
+  reconcile_at: string | null;
+  reconcile_days: number | null;
+}
+
+export type RuleValues = { [K in keyof RuleChoices]: NonNullable<RuleChoices[K]> };
+
+// CurrencyUse is something that sells in a currency now, or a provider that
+// takes it alone. Till refuses to drop the currency meanwhile.
+export interface CurrencyUse {
+  currency: string;
+  kind: "provider" | "top_up" | "plan" | "pack";
+  app?: string;
+  id?: string;
+}
+
+export interface Rules extends RuleChoices {
+  revision: number;
+  in_force: RuleValues;
+  configured: RuleValues;
+  uses: CurrencyUse[];
+  // reconcile_off says that the configuration file turns the daily run off.
+  reconcile_off: boolean;
+  next_reconcile_time?: string;
+  update_time?: string;
+  updated_by?: string;
+}
+
+export const rulesPath = "/v1/rules";
 export const providerPath = (p: string, rest = "") => `/v1/providers/${enc(p)}${rest}`;
 export const appPath = (app: string, rest = "") => `/v1/apps/${enc(app)}${rest}`;

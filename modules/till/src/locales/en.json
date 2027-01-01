@@ -46,7 +46,8 @@
       "ledger": "Ledger",
       "audit": "Audit log",
       "settings": "App settings",
-      "providers": "Payment providers"
+      "providers": "Payment providers",
+      "rules": "Payment rules"
     }
   },
   "roles": {
@@ -584,6 +585,7 @@
       "plan_delete": "Plan deleted",
       "pack_update": "Pack changed",
       "pack_delete": "Pack deleted",
+      "rules_update": "Payment rules changed",
       "test_data_delete": "Test data deleted"
     },
     "error": "It failed"
@@ -1105,5 +1107,39 @@
     "editReview": "Price and credit stay as they are.",
     "productsHint": "Consumables, at the App Store's price.",
     "selectable": "Users may buy it themselves"
+  },
+  "rules": {
+    "description": "These hold for the whole payment service, all apps included, within about a second. All apps share one ledger and one account at each provider.",
+    "older": "This till is older than this page. Update it to set the rules here.",
+    "source": "Set by",
+    "config": "Configuration file ({{value}})",
+    "own": "Set here",
+    "only": "Only the currencies below",
+    "any": "Any currency",
+    "anyShort": "any",
+    "currencies": "Currencies",
+    "currenciesHint": "For new payments only. Payments already created can still be paid, and their refunds, notifications, reconciliation and ledger go on.",
+    "currenciesLabel": "Currencies taken",
+    "currenciesEmpty": "Name at least one currency, or choose any currency.",
+    "maxCurrencies": "At most {{max}} currencies.",
+    "used": "In use now",
+    "usedHint": "Cannot be taken off until the plans and packs are off sale, the top-ups removed or the provider turned off.",
+    "usePlan": "Plan {{id}} of {{app}}",
+    "usePack": "Pack {{id}} of {{app}}",
+    "useTopUp": "Top-ups of {{app}}",
+    "stillUsed": "{{currencies}} cannot be taken off yet: it is still in use, as listed here.",
+    "reconcileAt": "Time of the daily reconciliation",
+    "reconcileAtHint": "In UTC. Each date runs once, also when the time changes: a day that had its run uses the new time from the next day; otherwise a time that has passed starts the run within a minute.",
+    "time": "Time, in UTC",
+    "early": "WeChat Pay and Alipay make their bills by about 02:00 UTC. An earlier run finds none and reads them the next day.",
+    "next": "Next run",
+    "off": "The configuration file turns the daily reconciliation off. These settings wait until it is on again.",
+    "reconcileDays": "Days to look back",
+    "reconcileDaysHint": "Each run reconciles this many days before it again, to catch late transactions. Nothing is posted twice.",
+    "days": "Days, {{min}} to {{max}}",
+    "dayCount_one": "{{count}} day",
+    "dayCount_other": "{{count}} days",
+    "updated": "Last changed",
+    "by": "Changed by"
   }
 }

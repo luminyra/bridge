@@ -29,5 +29,6 @@ export const qk = {
   apps: () => ["apps"] as const,
   appSettings: (app: string) => ["app-settings", app] as const,
   priceChecks: (app: string) => ["price-checks", app] as const,
+  rules: () => ["rules"] as const,
   audit: (filter: Filter) => ["audit", filter] as const,
 };

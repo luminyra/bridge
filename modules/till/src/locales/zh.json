@@ -46,7 +46,8 @@
       "ledger": "账本",
       "audit": "审计日志",
       "settings": "应用设置",
-      "providers": "支付渠道"
+      "providers": "支付渠道",
+      "rules": "支付规则"
     }
   },
   "roles": {
@@ -584,6 +585,7 @@
       "plan_delete": "删除套餐",
       "pack_update": "修改额度包",
       "pack_delete": "删除额度包",
+      "rules_update": "修改支付规则",
       "test_data_delete": "清除测试数据"
     },
     "error": "操作失败"
@@ -1105,5 +1107,39 @@
     "editReview": "价格和到账数量不变。",
     "productsHint": "消耗型商品，价格以 App Store 为准。",
     "selectable": "允许用户自己购买"
+  },
+  "rules": {
+    "description": "对整个支付服务和所有应用生效，约一秒内完成更新。所有应用共用一套账本和同一组渠道账号。",
+    "older": "当前的支付服务版本过旧，更新后才能在这里设置。",
+    "source": "来源",
+    "config": "沿用配置文件（{{value}}）",
+    "own": "在这里设置",
+    "only": "仅限以下币种",
+    "any": "不限币种",
+    "anyShort": "不限",
+    "currencies": "支持的币种",
+    "currenciesHint": "只影响新建的支付。已创建的支付仍可完成，退款、回调、对账和账本照常处理。",
+    "currenciesLabel": "可用币种",
+    "currenciesEmpty": "请至少填写一个币种，或选择不限币种。",
+    "maxCurrencies": "最多 {{max}} 个币种。",
+    "used": "正在使用",
+    "usedHint": "先停售相关套餐和额度包、移除自助充值币种或停用渠道，才能停用对应的币种。",
+    "usePlan": "{{app}}的套餐 {{id}}",
+    "usePack": "{{app}}的额度包 {{id}}",
+    "useTopUp": "{{app}}的自助充值",
+    "stillUsed": "{{currencies}} 仍在使用，暂时不能停用，使用位置见下方列表。",
+    "reconcileAt": "每日对账时间",
+    "reconcileAtHint": "按 UTC 时间。修改后每个日期仍只运行一次：当天已经对过账的，从第二天起按新时间运行；当天还没有对账而新时间已过的，会在一分钟内开始。",
+    "time": "时间（UTC）",
+    "early": "微信支付和支付宝的账单约在 UTC 02:00 前后才生成，更早运行会读不到，要等第二天补读。",
+    "next": "下次运行",
+    "off": "配置文件关闭了每日对账，重新开启后这些设置才会生效。",
+    "reconcileDays": "回看天数",
+    "reconcileDaysHint": "每次对账会重新核对前几天的数据，以便补上迟到的交易，不会重复记账。",
+    "days": "天数（{{min}} 到 {{max}}）",
+    "dayCount_one": "{{count}} 天",
+    "dayCount_other": "{{count}} 天",
+    "updated": "最近修改",
+    "by": "修改人"
   }
 }
