@@ -11,7 +11,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { failure, segment, type Approval, type ApprovalScope, type Audit as Event, type Identity, type Plugin, type Policy, type Source, type Version } from "./api";
 import { Manifest } from "./catalog";
-import { State, date, useRead, useAction, useText, useAPI, usePermission, panel, row, muted, jsonObject } from "./shared";
+import { State, date, dataURL, useRead, useAction, useText, useAPI, usePermission, panel, row, muted, jsonObject } from "./shared";
 import { Written } from "./written";
 
 const code = "max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere";
@@ -34,6 +34,17 @@ const auditLabels: Record<string, readonly [string, string]> = {
   "install.create": ["创建安装", "Create install"],
   "install.update": ["更新安装", "Update install"],
   "install.delete": ["删除安装", "Delete install"],
+  publisher: ["提供方", "Publisher"],
+  market: ["市场设置", "Market settings"],
+  "market.update": ["修改市场设置", "Change market settings"],
+  "plugin.suspend": ["停用或恢复插件", "Suspend or restore plugin"],
+  "publisher.save": ["登记或改名提供方", "Register or rename publisher"],
+  "publisher.update": ["认证或停用提供方", "Verify or suspend publisher"],
+  "report.create": ["举报插件", "Report plugin"],
+  "report.resolve": ["处理举报", "Resolve report"],
+  "submission.create": ["提交版本", "Submit version"],
+  "submission.review": ["审核版本", "Review version"],
+  "submission.withdraw": ["撤回版本", "Withdraw version"],
 };
 function auditValue(t: ReturnType<typeof useText>, raw: string) {
   const label = auditLabels[raw];
@@ -290,12 +301,7 @@ function Import() {
                 const file = data.get("file") as File;
                 if (file.size > packageMiB * 1024 ** 2)
                   throw new Error(t(`压缩包过大，请选择不超过 ${packageMiB} MiB 的文件。`, `Package too large. Choose a file up to ${packageMiB} MiB.`));
-                const tarball = await new Promise<string>((resolve, reject) => {
-                  const reader = new FileReader();
-                  reader.onload = () => resolve(String(reader.result).split(",")[1]);
-                  reader.onerror = () => reject(reader.error);
-                  reader.readAsDataURL(file);
-                });
+                const tarball = (await dataURL(file)).split(",")[1];
                 await api.request("console/plugins:import", "POST", { pluginId, tarball, integrity: data.get("integrity"), approve: false });
               }
               form.reset();

@@ -4,7 +4,7 @@ import { HomeBody, type Module, useHost } from "@luminyra/console/embed";
 import { Todo } from "@luminyra/console/overview";
 import { NavGroups } from "@luminyra/console/sidebar";
 import { useIsFetching } from "@tanstack/react-query";
-import { Boxes, PackageCheck, ShieldCheck, RefreshCw, ScrollText, SlidersHorizontal, Library, ClipboardCheck, ServerCog } from "lucide-react";
+import { Boxes, PackageCheck, ShieldCheck, RefreshCw, ScrollText, SlidersHorizontal, Library, ClipboardCheck, ServerCog, Inbox, BadgeCheck, Store, Flag, Settings2, Upload } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "@luminyra/console/ui/button";
@@ -13,6 +13,8 @@ import { Context, State, useAction, useRead, useText, muted, row } from "./share
 import { Catalog } from "./catalog";
 import { Approvals, Audit, Policies, Reviews, Sources } from "./operations";
 import { Hosted } from "./hosted";
+import { Listed, Official, Publishers, Reports, Settings } from "./market";
+import { Submissions } from "./submissions";
 import { finishSignIn, keepReturn, takeReturn } from "./sign-in";
 
 let api: Berth;
@@ -44,16 +46,27 @@ function View() {
       ? [
           { slug: "policies", icon: SlidersHorizontal, label: t("应用策略", "App policies") },
           { slug: "audit", icon: ScrollText, label: t("审计日志", "Audit log") },
+          { slug: "submissions", icon: Inbox, label: t("投稿审核", "Submissions"), content: true },
+          { slug: "publishers", icon: BadgeCheck, label: t("提供方", "Publishers"), content: true },
+          { slug: "listed", icon: Store, label: t("已上架", "Listed"), content: true },
+          { slug: "reports", icon: Flag, label: t("举报", "Reports"), content: true },
+          { slug: "market", icon: Settings2, label: t("市场设置", "Market settings"), content: true },
+          { slug: "official", icon: Upload, label: t("发布官方", "Publish official"), content: true },
         ]
       : []),
-  ].map((p) => ({ ...p, to: host.base + (p.slug ? "/" + p.slug : "") }));
+  ].map((p) => ({ content: false, ...p, to: host.base + (p.slug ? "/" + p.slug : "") }));
   const page = pages.find((p) => p.to === path.replace(/\/$/, "")) ?? pages[0];
   const title = page.label;
+  // The app's own content plugins stand apart from the platform's.
+  const groups = [
+    { items: pages.filter((p) => !p.content) },
+    { title: t("内容插件", "Content plugins"), items: pages.filter((p) => p.content) },
+  ].filter((g) => g.items.length).map((g) => ({ ...g, items: g.items.map((p) => ({ ...p, active: page === p })) }));
   return (
     <>
       <DocumentTitle>{title}</DocumentTitle>
       <Crumbs items={[{ label: t("插件", "Berth") }, { label: title }]} />
-      {host.panel && createPortal(<NavGroups groups={[{ items: pages.map((p) => ({ ...p, active: page === p })) }]} />, host.panel)}
+      {host.panel && createPortal(<NavGroups groups={groups} />, host.panel)}
       <div className="grid min-w-0 gap-5 text-sm">
         <header className={row}>
           <h1 className="text-xl font-semibold sm:text-2xl">{title}</h1>
@@ -77,6 +90,18 @@ function View() {
           <Audit />
         ) : page.slug === "hosted" ? (
           <Hosted />
+        ) : page.slug === "submissions" ? (
+          <Submissions search={search} />
+        ) : page.slug === "publishers" ? (
+          <Publishers />
+        ) : page.slug === "listed" ? (
+          <Listed />
+        ) : page.slug === "reports" ? (
+          <Reports />
+        ) : page.slug === "market" ? (
+          <Settings />
+        ) : page.slug === "official" ? (
+          <Official />
         ) : (
           <Catalog key={page.slug} me={me} installed={page.slug === "installs"} />
         )}

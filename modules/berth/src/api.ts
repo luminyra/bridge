@@ -14,9 +14,17 @@ export type Plugin = {
   kind: string;
   runtime: string;
   latestVersion: string;
+  icon?: string;
+  publisher?: PublisherInfo | null;
+  suspended?: boolean;
 };
+// Everything of a content plugin and its publisher was written by whoever
+// submitted it, except what an admin of the app decided: official and verified.
+export type PublisherInfo = { id: string; name: string; official: boolean; verified: boolean };
+export type ContentFile = { path: string; size: number; sha256: string };
 export type Tool = { name: string; description: string; permission: string; readOnly: boolean; inputSchemaJson: string };
 export type Version = {
+  pluginId: string;
   version: string;
   integrity: string;
   review: string;
@@ -28,6 +36,13 @@ export type Version = {
   pages?: { id: string; title: string }[];
   credentials?: { name: string; label: string; kind: string; required: boolean }[];
   manifestJson: string;
+  files?: ContentFile[];
+  hasScripts?: boolean;
+  digest?: string;
+  releaseNote?: string;
+  publisher?: PublisherInfo | null;
+  submitTime?: string | null;
+  reviewTime?: string | null;
 };
 export type Install = {
   id: string;
@@ -106,6 +121,35 @@ export type Audit = {
   outcome: string;
   reason: string;
   attrsJson: string;
+};
+// previous is the newest other approved version, which only the answer for one
+// submission has.
+export type AppSubmission = { plugin: Plugin; version: Version; previous?: Version | null };
+export type SubmissionFile = { path: string; text?: string; data?: string };
+export type Finding = { code: string; path: string; detail: string };
+export type Publisher = PublisherInfo & { userId: string; suspended: boolean; createTime: string };
+export type Report = {
+  id: string;
+  pluginId: string;
+  pluginName: string;
+  userId: string;
+  reason: string;
+  note: string;
+  state: string;
+  resolveNote: string;
+  resolvedBy: string;
+  createTime: string;
+  resolveTime?: string | null;
+};
+export type MarketSettings = {
+  submissionsOpen: boolean;
+  maxPackageBytes: number;
+  maxPluginsPerPublisher: number;
+  maxPendingPerPublisher: number;
+  reservedWords?: string[];
+  scriptModules?: string[];
+  // Counts the changes. Saving sends back the one that was read.
+  revision?: string;
 };
 export type HostedStatus = {
   mode: string;

@@ -1,5 +1,6 @@
 import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
 import { useHost } from "@luminyra/console/embed";
+import { Button } from "@luminyra/console/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,32 @@ export function useRead<T>(path: string) {
     },
     api.client,
   );
+}
+// usePages reads a list that answers page by page, with what goes through it.
+export function usePages<T>(path: string) {
+  const t = useText(), [tokens, setTokens] = useState([""]);
+  const token = tokens.at(-1)!;
+  const query = useRead<T & { nextPageToken?: string }>(path + (token && (path.includes("?") ? "&" : "?") + "pageToken=" + encodeURIComponent(token)));
+  const next = query.data?.nextPageToken;
+  return {
+    query,
+    pager: (tokens.length > 1 || next) && (
+      <div className={row}>
+        <Button size="sm" variant="outline" disabled={tokens.length === 1} onClick={() => setTokens((all) => all.slice(0, -1))}>{t("上一页", "Previous")}</Button>
+        <span>{t("第 " + tokens.length + " 页", "Page " + tokens.length)}</span>
+        <Button size="sm" variant="outline" disabled={!next || !!query.error || query.isFetching} onClick={() => { if (next) setTokens((all) => [...all, next]); }}>{t("下一页", "Next")}</Button>
+      </div>
+    ),
+  };
+}
+// dataURL reads a file that the operator picked.
+export function dataURL(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }
 // A change may answer with what to say of it.
 type Change = () => Promise<unknown>;

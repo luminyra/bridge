@@ -2,6 +2,7 @@ import { enrollmentFixture } from "./enrollments.ts";
 import type { Connect } from "vite";
 
 import type { Install, Policy } from "../modules/berth/src/api.ts";
+import { berthContent } from "./berth-content.ts";
 import { reviewMachine } from "./fleet.ts";
 
 // All changes stay in this preview server. Keep credential names only.
@@ -42,6 +43,7 @@ export function berth(): Connect.NextHandleFunction {
   const policies: Policy[] = [{ pluginId: plugins[0].id, allowed: true, pinnedVersion: "" }];
   const sources = [{ id: "demo", url: "https://example.com/catalog.json", trusted: true, syncTime: now(), syncError: "" }];
   const events = [{ id: "event-1", occurTime: now(), actorKind: "user", actorId: userId, action: "plugin.install", resourceType: "install", resourceId: installs[0].id, outcome: "success", attrsJson: "{}" }];
+  const content = berthContent();
   let idle = 2;
   return async (req, res) => {
     const json = (value: unknown, status = 200) => {
@@ -63,6 +65,8 @@ export function berth(): Connect.NextHandleFunction {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const body = raw ? JSON.parse(raw) : {};
+    const answer = path.startsWith("console/app/") && content(method ?? "", path.slice("console/app/".length), url.searchParams, body, state === "empty");
+    if (answer) return json(answer[1], answer[0]);
     const [, id, sub, key] = path.replace(/^console\/(app\/)?/, "").split("/");
     const plugin = plugins.find((p) => p.id === (id ?? body.pluginId));
     if (path === "console/plugins:addRemote" || path === "console/plugins:import") {

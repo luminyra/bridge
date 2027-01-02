@@ -2,8 +2,9 @@ GET:/api/berth/v1/(plugins(/[A-Za-z0-9._~-]+)?|installs(/[A-Za-z0-9._~-]+/tools)
 POST:/api/berth/v1/(installs|installs/[A-Za-z0-9._~-]+(:authorize|:completeAuthorization|/pages/[A-Za-z0-9._~-]+:open)|approvals/[A-Za-z0-9._~-]+:decide)([?].*)?
 (PATCH|DELETE):/api/berth/v1/installs/[A-Za-z0-9._~-]+([?].*)?
 (PUT|DELETE):/api/berth/v1/installs/[A-Za-z0-9._~-]+/credentials/[A-Za-z0-9._~-]+([?].*)?
-GET:/api/berth/v1/console/(me|hosted|sources|plugins(/[A-Za-z0-9._~-]+/versions)?|app/(plugins|approvals|audit))([?].*)?
-POST:/api/berth/v1/console/(hosted:reap|sources(/[A-Za-z0-9._~-]+:sync)?|plugins:(import|addRemote)|plugins/[A-Za-z0-9._~-]+/versions/([A-Za-z0-9._~+-]|%2[Bb])+:review|app/approvals/[A-Za-z0-9._~-]+:decide)([?].*)?
+GET:/api/berth/v1/console/(me|hosted|sources|plugins(/[A-Za-z0-9._~-]+/versions)?|app/(plugins|approvals|audit|publishers|reports|market|submissions(/[A-Za-z0-9._~-]+/versions/([A-Za-z0-9._~+-]|%2[Bb])+(/file)?)?))([?].*)?
+POST:/api/berth/v1/console/(hosted:reap|sources(/[A-Za-z0-9._~-]+:sync)?|plugins:(import|addRemote)|plugins/[A-Za-z0-9._~-]+/versions/([A-Za-z0-9._~+-]|%2[Bb])+:review|app/(approvals/[A-Za-z0-9._~-]+:decide|submissions/[A-Za-z0-9._~-]+/versions/([A-Za-z0-9._~+-]|%2[Bb])+:review|official|content/[A-Za-z0-9._~-]+:suspend|reports/[A-Za-z0-9._~-]+:resolve))([?].*)?
 DELETE:/api/berth/v1/console/sources/[A-Za-z0-9._~-]+([?].*)?
-PUT:/api/berth/v1/console/app/plugins/[A-Za-z0-9._~-]+([?].*)?
+PUT:/api/berth/v1/console/app/(plugins/[A-Za-z0-9._~-]+|market)([?].*)?
+PATCH:/api/berth/v1/console/app/publishers/[A-Za-z0-9._~-]+([?].*)?
 (GET|POST):/api/berth/v1/console/enrollments([?].*)?

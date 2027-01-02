@@ -60,7 +60,7 @@ upstreams=/etc/nginx/deck-upstreams.conf
 services=
 
 # Keep the same method and path checks for every location, including the
-# larger request body allowed for Berth's Base64-encoded package imports.
+# larger request bodies allowed for Berth's Base64-encoded packages.
 proxy_location() {
     cat >> "$routes" <<EOF
 location $1 {
@@ -123,6 +123,8 @@ service() {
     if [ "$name" = berth ]; then
         # A 20 MiB compressed package expands to 26.67 MiB plus JSON.
         proxy_location "= /api/berth/v1/console/plugins:import" 27m
+        # A content plugin's 4 MiB archive and its icon.
+        proxy_location "= /api/berth/v1/console/app/official" 6m
     fi
     public=
     if [ "$name" = weir ]; then public=${WEIR_PUBLIC_URL:-}; fi

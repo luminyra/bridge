@@ -1,14 +1,15 @@
 import { hiddenIn, turns } from "@luminyra/console/lib/marks";
 import { PlainText } from "@luminyra/console/plain-text";
 import { Alert, AlertDescription, AlertTitle } from "@luminyra/console/ui/alert";
+import { cn } from "cn";
 import { TriangleAlert } from "lucide-react";
+import { useMemo } from "react";
 import { useText } from "./shared";
 
-// Written shows what an agent or a plugin's author wrote to whoever approves
-// it, whole and as it is. What could make it read differently is pointed out.
-export function Written({ text = "", label }: { text?: string; label: string }) {
+// Warnings says what could make a text below read differently.
+export function Warnings({ text }: { text: string }) {
   const t = useText();
-  const hidden = hiddenIn(text);
+  const hidden = useMemo(() => hiddenIn(text), [text]);
   return (
     <>
       {hidden > 0 && (
@@ -29,7 +30,17 @@ export function Written({ text = "", label }: { text?: string; label: string }) 
           </AlertDescription>
         </Alert>
       )}
-      <div className="max-h-64 overflow-auto">
+    </>
+  );
+}
+
+// Written shows what an agent or a plugin's author wrote to whoever approves
+// it, whole and as it is. What could make it read differently is pointed out.
+export function Written({ text = "", label, tall }: { text?: string; label: string; tall?: boolean }) {
+  return (
+    <>
+      <Warnings text={text} />
+      <div tabIndex={0} className={cn("overflow-auto rounded-lg outline-ring focus-visible:outline-2", tall ? "max-h-[32rem]" : "max-h-64")}>
         <PlainText text={text} label={label} />
       </div>
     </>

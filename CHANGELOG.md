@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- berth: Admins of an app look after the content plugins that its users submit, on pages of their own. "Submissions" shows every file of a version as plain text, compares it line by line with the approved version before it, points out scripts, characters that do not show and web addresses, and approves or rejects exactly the files that were shown. "Publishers" verifies and suspends, "Listed" suspends and restores plugins, "Reports" resolves what users reported, "Market settings" opens submissions and sets their limits, and "Publish official" uploads a package in the name of the app. Approving, verifying and saving settings fail when another admin changed the same thing meanwhile. An icon that Deck cannot show blocks the approval. They need a berth with `/v1/console/app/submissions`. Deck's proxy takes up to 6 MiB for an official package, so a proxy in front of it must too.
+
+### Fixed
+
+- berth: Long arguments and manifests can be scrolled with the keyboard.
+
 ## [0.18.0] - 2027-01-01
 
 Released as `v0.18.0`.

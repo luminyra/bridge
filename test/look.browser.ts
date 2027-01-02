@@ -54,7 +54,7 @@ const pages = [
   ...["", "/usage?by=member", "/providers/anthropic", "/routes/sonnet", "/members", "/keys", "/applications/app-reader", "/mcp", "/audit", "/me"].map((p) => `weir${p}`),
   ...["", `/approvals/${call}`, "/credentials", "/grants", "/invocations", "/audit"].map((p) => `coffer${p}`),
   "fleet", "fleet/agents", "fleet/agents?agent=review", "fleet/nodes", "fleet/nodes?node=worker-west",
-  ...["", "/installs", "/approvals", "/sources", "/reviews", "/policies", "/audit"].map((p) => `berth${p}`),
+  ...["", "/installs", "/approvals", "/sources", "/reviews", "/policies", "/audit", "/submissions", "/submissions?plugin=c-meetingminutes&version=1.1.0", "/publishers", "/listed", "/reports", "/market", "/official"].map((p) => `berth${p}`),
   ...operations,
 ];
 const looks = [
@@ -1233,7 +1233,7 @@ test("Berth hides privileged pages from ordinary users", async (t) => {
   t.after(close);
   await page.getByRole("heading", { name: "Notebook" }).waitFor();
   await page.getByRole("link", { name: "已安装", exact: true }).waitFor();
-  assert.equal(await page.getByRole("link", { name: /插件源|应用策略|版本审核/ }).count(), 0);
+  assert.equal(await page.getByRole("link", { name: /插件源|应用策略|版本审核|投稿审核|提供方|市场设置/ }).count(), 0);
   assert.deepEqual(problems, []);
 });
 
