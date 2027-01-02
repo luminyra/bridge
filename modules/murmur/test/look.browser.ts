@@ -298,7 +298,15 @@ describe("what an administrator does", () => {
   test("a post is taken down by the keyboard: what will happen is said, and a reason asked for", async () => {
     const { page, problems, close } = await open(`${app}/reports/${id("cas", "advert")}`);
     await page.getByRole("button", { name: "Open it" }).click();
-    await page.getByRole("button", { name: "Take down" }).focus();
+    // The button that had the focus is gone, and the dialog takes the focus
+    // back in a later frame. Press the key once the next button keeps it.
+    await page.getByRole("button", { name: "Take down" }).evaluate(async (button: HTMLElement) => {
+      const frame = () => new Promise(requestAnimationFrame);
+      do {
+        button.focus();
+        for (let i = 0; i < 3; i++) await frame();
+      } while (document.activeElement !== button);
+    });
     await page.keyboard.press("Enter");
     const dialog = page.locator("[role=dialog][data-nested]");
     await dialog.getByText("The post disappears for everyone. This cannot be undone.").waitFor();
