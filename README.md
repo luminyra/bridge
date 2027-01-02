@@ -381,13 +381,15 @@ pnpm test:contracts   # check Mast, Till and Bell against sibling backend source
 
 CI splits each of the light and dark page suites into two shards. To reproduce one, run `DECK_PAGE_SHARD=1 node --test '--test-name-pattern=^\S+ light' test/look.browser.ts` with the corresponding shard number and scheme. Leave `DECK_PAGE_SHARD` unset for all pages.
 
+`pnpm test:browser` builds Deck once for all its files, in [`test/built.ts`](test/built.ts). A file that runs by itself builds its own.
+
 Without an operator file, `TILL_SERVER=http://127.0.0.1:8081 pnpm dev` passes `/api/till/` on to a running service. It needs a `public/config.json`, which git ignores.
 
 The host router in `src/router.tsx` mounts the overview, service directory, apps and people pages from `src/features/`. The shell lives in `src/components/layout/`. Its sidebar and command menu use `src/lib/workspace-pages.ts` for workspace destinations and `src/lib/navigation.ts` for service groups. The Operations views live in `src/features/operations/`. Each service with its own router lives in `modules/<name>/`. The entry in `src/embed.tsx` inside that module receives the server address and Ward session from Deck. Each router and its translations have a separate TypeScript project so their type registrations stay local. All pages share one installation of [@luminyra/console](console/README.md).
 
 Building Deck and running the unified preview require only this checkout. The isolated browser suites use one HTML fixture in `test/fixture` to test redirects, access errors and other module behavior. Their test applications are excluded from the production entry. The Ward sign-in suite also runs the real login handler with fake accounts. For that suite install Go and OpenSSL and put the Ward checkout at `../ward` or set `WARD_SOURCE` to its absolute path.
 
-CI runs each module's browser tests as a separate job. The Deck workflows cover refunds, approval changes and key setup using the unified entry. For local contract checks, keep the checkouts named `deck`, `mast`, `till` and `bell` under the same directory and install Go matching the backend modules. Missing sources or skipped Go tests fail the contract check. CI checks these backend sources at their current `main` branches, matching the public SDK source policy. Use current checkouts to reproduce those checks locally.
+CI runs the browser tests of one or two modules in a job. The Deck workflows cover refunds, approval changes and key setup using the unified entry. For local contract checks, keep the checkouts named `deck`, `mast`, `till` and `bell` under the same directory and install Go matching the backend modules. Missing sources or skipped Go tests fail the contract check. CI checks these backend sources at their current `main` branches, matching the public SDK source policy. Use current checkouts to reproduce those checks locally.
 
 ### Adding a console
 

@@ -1,23 +1,17 @@
-import { fixtureBrandArt } from "../../../test/brand-art.ts";
+import { builtDeck } from "../../../test/built.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { build, preview } from "vite";
+import { preview } from "vite";
 
 test("Fleet in Deck: lifecycle, metrics, events and node placement", async (t) => {
-  const outDir = await mkdtemp(path.join(tmpdir(), "deck-fleet-"));
-  const configFile = path.resolve(import.meta.dirname, "../../../look/vite.config.ts");
-  const options = { configFile, plugins: [fixtureBrandArt()], logLevel: "error", build: { outDir, emptyOutDir: true, reportCompressedSize: false } };
+  const deck = await builtDeck();
   let server;
   t.after(async () => {
     await server?.close();
-    await rm(outDir, { recursive: true });
+    await deck.remove();
   });
-  await build(options);
-  server = await preview({ ...options, preview: { port: 0 } });
+  server = await preview(deck.options);
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: "zh-CN", reducedMotion: "reduce" });

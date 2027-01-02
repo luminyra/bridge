@@ -7,16 +7,13 @@
  *
  *   pnpm exec playwright install chromium && pnpm test:browser
  */
-import { fixtureBrandArt } from "./brand-art.ts";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { type Browser, type BrowserContextOptions, chromium, type Page } from "playwright";
-import { build, preview, type InlineConfig, type PreviewServer } from "vite";
-
+import { preview, type PreviewServer } from "vite";
+import { builtDeck } from "./built.ts";
 
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const shop = "01a2a202-8d43-7a49-bd6d-8588e016ad4d";
@@ -67,20 +64,17 @@ const looks = [
 let browser: Browser;
 let server: PreviewServer;
 let base: string;
-let dist: string;
+let deck: Awaited<ReturnType<typeof builtDeck>>;
 before(async () => {
-  const configFile = path.join(import.meta.dirname, "../look/vite.config.ts");
-  dist = await mkdtemp(path.join(tmpdir(), "deck-look-"));
-  const options = { configFile, plugins: [fixtureBrandArt()], logLevel: "error", build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false } } satisfies InlineConfig;
-  await build(options);
+  deck = await builtDeck();
   browser = await chromium.launch();
-  server = await preview({ ...options, preview: { port: 0 } });
+  server = await preview(deck.options);
   base = `http://127.0.0.1:${(server.httpServer.address() as { port: number }).port}`;
 });
 after(async () => {
   await browser?.close();
   await server?.close();
-  await rm(dist, { recursive: true });
+  await deck?.remove();
 });
 
 // open is a new browser at a page of deck, after the sign-in that it does by
@@ -174,12 +168,19 @@ for (const [lookIndex, look] of looks.entries()) {
     ];
     for (const [state, addresses] of states.filter(inShard)) {
       test(`when the look is ${state}`, async () => {
-        for (const address of addresses) {
+        const visit = async (address: string) => {
           const opened = await open(address, look, state);
           if (state !== "slow") await opened.page.waitForLoadState("networkidle");
           await sound(opened).catch((e: Error) => assert.fail(`/${address}: ${e.message}`));
           await opened.close();
-        }
+        };
+        // Some consoles give up on a slow service only after 15 seconds. Wait
+        // for several of them at a time.
+        const waiting = addresses.values();
+        const next = async () => {
+          for (const address of waiting) await visit(address);
+        };
+        await Promise.all(Array.from({ length: state === "slow" ? 6 : 1 }, next));
       });
     }
   });

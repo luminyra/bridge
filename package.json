@@ -12,7 +12,7 @@
     "lint": "oxlint",
     "types:check": "tsc -b tsconfig.json modules/*/tsconfig.json",
     "test": "node --test 'src/**/*.test.ts' 'modules/*/src/**/*.test.ts' 'console/test/*.test.ts'",
-    "test:browser": "node --test --test-concurrency=1 'test/*.browser.ts' 'modules/fleet/test/*.browser.mjs'",
+    "test:browser": "node --test --test-concurrency=2 --test-global-setup=./test/built.ts 'test/*.browser.ts' 'modules/fleet/test/*.browser.mjs'",
     "test:contracts": "sh test/contracts.sh",
     "test:modules": "node --test --test-concurrency=2 'modules/*/test/*.browser.ts'",
     "sdk:local": "node scripts/local-platform-sdks.mjs local",
