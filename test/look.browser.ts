@@ -255,9 +255,13 @@ describe("the services", { concurrency: 3 }, () => {
     await renewal;
     await card(page, "Notices").getByRole("alert").filter({ hasText: "does not accept this sign-in" }).waitFor();
     await page.getByRole("link", { name: "See disputes" }).first().waitFor();
-    await page.waitForLoadState("networkidle");
-    const released = await page.evaluate(() => (window as typeof window & { refused: Response[] }).refused.map((res) => res.bodyUsed));
-    assert.ok(released.length >= 2 && released.every(Boolean), "the original and retried responses are released");
+    // The original and the retried responses are released. Not by waiting for
+    // an idle network: Chromium may never report the end of a script that the
+    // reload cut off.
+    await page.waitForFunction(() => {
+      const { refused } = window as typeof window & { refused: Response[] };
+      return refused.length >= 2 && refused.every((res) => res.bodyUsed);
+    });
     assert.equal(left, false, "nobody is sent to sign in again");
     assert.ok(await page.evaluate(() => sessionStorage.getItem("deck.session")));
     await close();
