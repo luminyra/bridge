@@ -13,12 +13,13 @@ export function useText() {
   const zh = useTranslation().i18n.language.startsWith("zh");
   return (chinese: string, english: string) => (zh ? chinese : english);
 }
-export function useRead<T>(path: string) {
+export function useRead<T>(path: string, { enabled = true } = {}) {
   const api = useAPI();
   const host = useHost();
   return useQuery(
     {
       queryKey: [path],
+      enabled,
       queryFn: ({ signal }) => host?.probe?.<T>("/v1/" + path) ?? api.request<T>(path, "GET", undefined, signal),
       refetchInterval: path.includes("approvals?") ? 30000 : false,
     },

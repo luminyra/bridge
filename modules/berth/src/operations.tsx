@@ -55,7 +55,7 @@ export function Approvals({ me, search }: { me?: Identity; search: string }) {
   const t = useText(), host = useHost()!;
   const params = new URLSearchParams(search);
   const requested = params.get("scope");
-  const activeScope: ApprovalScope = requested === "app" && me?.admin ? "app" : requested === "history" ? "history" : "pending";
+  const activeScope: ApprovalScope = me?.consoleApp || (requested === "app" && me?.admin) ? "app" : requested === "history" ? "history" : "pending";
   const callerId = params.get("machine") ?? "";
   const [draft, setDraft] = useState(callerId);
   const state = activeScope === "pending" ? "" : params.get("state") ?? "";
@@ -66,7 +66,7 @@ export function Approvals({ me, search }: { me?: Identity; search: string }) {
   return (
     <>
       <div className={row} role="group" aria-label={t("审批范围", "Approval scope")}>
-        {(["pending", "history", ...(me?.admin ? ["app" as const] : [])] as const).map(key => (
+        {([...(me?.consoleApp ? [] : ["pending", "history"] as const), ...(me?.admin ? ["app" as const] : [])] as const).map(key => (
           <Button size="sm" variant={activeScope === key ? "secondary" : "ghost"} key={key} aria-pressed={activeScope === key}
             onClick={() => update({ scope: key === "pending" ? "" : key, state: "" })}>
             {key === "pending" ? t("待审批", "Pending") : key === "history" ? t("我的记录", "My history") : t("整个应用", "Application")}

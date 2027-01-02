@@ -147,3 +147,22 @@ test("Berth uploads an official package, shows what is wrong and leads to its re
   await page.getByRole("button", { name: "Review it o-translator 1.0.0" }).click();
   await page.getByRole("heading", { name: "翻译" }).waitFor();
 });
+
+test("An operator of Deck's own app gets the pages of the market, and none of its users'", async (t) => {
+  const asked: string[] = [];
+  const page = await openDeck(t, "berth", async (p) => {
+    await p.route("**/api/berth/v1/**", async (route) => {
+      const path = new URL(route.request().url()).pathname.replace(/^.*\/api\/berth\/v1\//, "");
+      asked.push(path);
+      if (path === "console/me") return route.fulfill({ json: { userId: "operator", appId: "shop", consoleApp: "deck", admin: true, operator: false } });
+      return path.startsWith("console/") ? route.continue() : route.fulfill({ status: 401, json: {} });
+    });
+  });
+  const main = page.getByRole("main");
+  await main.getByRole("heading", { name: "Submissions", level: 1 }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Installed", exact: true }).count(), 0);
+  await page.getByRole("link", { name: "Approvals", exact: true }).click();
+  await main.getByRole("button", { name: "Application", exact: true }).waitFor();
+  assert.equal(await main.getByRole("button", { name: "Pending", exact: true }).count(), 0);
+  assert.deepEqual(asked.filter((path) => !path.startsWith("console/")), []);
+});

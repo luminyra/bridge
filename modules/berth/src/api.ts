@@ -4,7 +4,7 @@ import { mutations } from "@luminyra/console/lib/cache";
 import { QueryClient } from "@tanstack/react-query";
 import { sdkHttpOptions } from "../../../src/lib/sdk.ts";
 
-export type Identity = { userId: string; appId: string; admin: boolean; operator: boolean; organizationId?: string; organizationRoles?: string[] };
+export type Identity = { userId: string; appId: string; admin: boolean; operator: boolean; organizationId?: string; organizationRoles?: string[]; consoleApp?: string };
 export type Plugin = {
   id: string;
   name: string;

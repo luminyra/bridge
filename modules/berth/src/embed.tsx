@@ -8,7 +8,7 @@ import { Boxes, PackageCheck, ShieldCheck, RefreshCw, ScrollText, SlidersHorizon
 import { createPortal } from "react-dom";
 import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "@luminyra/console/ui/button";
-import { Berth, type Identity, type ApprovalPage, type Install, type Plugin } from "./api";
+import { Berth, type Identity, type ApprovalPage, type AppSubmission, type Install, type Plugin, type Report } from "./api";
 import { Context, State, useAction, useRead, useText, muted, row } from "./shared";
 import { Catalog } from "./catalog";
 import { Approvals, Audit, Policies, Reviews, Sources } from "./operations";
@@ -31,10 +31,13 @@ function View() {
     const back = takeReturn();
     if (back) void run(() => finishSignIn(api, back, t("授权未完成，请重试。", "The sign-in did not complete. Try again.")), t("已授权", "Connected"));
   }, []);
+  // An operator of the console's own app manages appId but is no user of it, and
+  // so has no installs or calls there: those pages are the app's users'.
+  const outside = !!me?.consoleApp;
   const pages = [
-    { slug: "", icon: Boxes, label: t("插件市场", "Marketplace") },
-    { slug: "installs", icon: PackageCheck, label: t("已安装", "Installed") },
-    { slug: "approvals", icon: ShieldCheck, label: t("调用审批", "Approvals") },
+    ...(outside ? [] : [{ slug: "", icon: Boxes, label: t("插件市场", "Marketplace") },
+    { slug: "installs", icon: PackageCheck, label: t("已安装", "Installed") }]),
+    ...(!outside || me?.admin ? [{ slug: "approvals", icon: ShieldCheck, label: t("调用审批", "Approvals") }] : []),
     ...(me?.operator
       ? [
           { slug: "sources", icon: Library, label: t("插件源", "Sources") },
@@ -55,8 +58,8 @@ function View() {
         ]
       : []),
   ].map((p) => ({ content: false, ...p, to: host.base + (p.slug ? "/" + p.slug : "") }));
-  const page = pages.find((p) => p.to === path.replace(/\/$/, "")) ?? pages[0];
-  const title = page.label;
+  const page = pages.find((p) => p.to === path.replace(/\/$/, "")) ?? pages.find((p) => outside && p.slug === "submissions") ?? pages[0];
+  const title = page?.label ?? t("插件", "Berth");
   // The app's own content plugins stand apart from the platform's.
   const groups = [
     { items: pages.filter((p) => !p.content) },
@@ -78,7 +81,7 @@ function View() {
         </header>
         {feedback}
         <State query={identity} />
-        {page.slug === "approvals" ? (
+        {identity.isPending || !page ? null : page.slug === "approvals" ? (
           <Approvals key={search} me={me} search={search} />
         ) : page.slug === "sources" ? (
           <Sources />
@@ -110,6 +113,35 @@ function View() {
   );
 }
 function Home() {
+  const identity = useRead<Identity>("console/me");
+  if (identity.data?.consoleApp) return <MarketHome admin={identity.data.admin} />;
+  if (identity.isPending) return <HomeBody loading figures={[]} count={0} done="" />;
+  return <UserHome />;
+}
+// MarketHome is what waits for an operator of the console's own app.
+function MarketHome({ admin }: { admin: boolean }) {
+  const t = useText(), off = { enabled: admin };
+  const submissions = useRead<{ submissions?: AppSubmission[]; nextPageToken?: string }>("console/app/submissions?review=REVIEW_PENDING", off),
+    reports = useRead<{ reports?: Report[]; nextPageToken?: string }>("console/app/reports?state=REPORT_STATE_OPEN", off);
+  const waiting = submissions.data?.submissions ?? [], open = reports.data?.reports ?? [];
+  const count = (n: number, more?: string) => (more ? n + "+" : n);
+  return (
+    <HomeBody
+      loading={admin && (submissions.isPending || reports.isPending)}
+      error={submissions.error || reports.error}
+      figures={[
+        { label: t("待审核投稿", "Submissions to review"), value: count(waiting.length, submissions.data?.nextPageToken) },
+        { label: t("待处理举报", "Open reports"), value: count(open.length, reports.data?.nextPageToken) },
+      ]}
+      count={waiting.length + open.length}
+      done={t("暂无待审核投稿和举报", "Nothing to review")}
+    >
+      {!!waiting.length && <Todo icon={<Inbox />} title={t("审核投稿", "Review submissions")}>{waiting.slice(0, 3).map((s) => s.plugin.name).join(", ")}</Todo>}
+      {!!open.length && <Todo icon={<Flag />} title={t("处理举报", "Settle reports")}>{open.slice(0, 3).map((r) => r.pluginName).join(", ")}</Todo>}
+    </HomeBody>
+  );
+}
+function UserHome() {
   const t = useText(),
     plugins = useRead<{ plugins?: Plugin[] }>("plugins"),
     installs = useRead<{ installs?: Install[] }>("installs"),

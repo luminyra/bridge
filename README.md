@@ -94,6 +94,8 @@ Plugin sign-ins return to Deck, which passes Berth's ticket on with the session 
 
 Set `BERTH_SERVER` to the Berth service root to enable the plugin marketplace, installations and approvals at `#/berth`. The operator manages sources and reviews versions. The app admin manages policies, approvals and audit records, and the content plugins of the app: submissions, publishers, listings, reports and market settings. Deck checks these roles through `/v1/console/me`. Both the development server and nginx restrict requests to [the Berth console routes](deploy/berth.routes). Neither exposes the machine admin API, the bridge or MCP.
 
+An app in Berth can name Deck's own Ward app as its `console_app`. Operators with the app's console roles there then manage it with the sign-in they already have, and leave `BERTH_APP` unset. They see the pages of the app admin alone, as they have no installs of their own.
+
 With both services enabled, open **插件与工具** in a Fleet agent with a configured `berthMachineId`. Its plugin access and pending approvals use the Berth session. If `BERTH_APP` names a separate Ward app, open Berth to sign in first. The machine ID identifies the caller for these policies. Configuring the agent's own MCP connection is separate.
 
 ## Try it
