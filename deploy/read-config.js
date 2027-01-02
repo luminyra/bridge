@@ -11,6 +11,7 @@ setting("DECK_APP", cfg.client_id);
 setting("DECK_INTERNAL_APP_IDS", (cfg.internal_app_ids || []).join(" "));
 setting("LOOK_DOMAIN", cfg.look_domain);
 setting("UPSTREAM_CA_FILE", cfg.upstream_ca_file);
+setting("MCP_SERVER", cfg.mcp && cfg.mcp.upstream);
 for (const name of names) {
   const s = cfg.services[name] || {};
   setting(name.toUpperCase() + "_SERVER", s.upstream);

@@ -6,7 +6,7 @@ deck is one web console for all services of the [Luminyra](https://github.com/lu
 
 <p align="center"><img src="https://images.luminyra.dev/luminyra/github/deck/cover.webp" alt="A wooden helm with a compass star, two gauges and a pair of red levers." width="640"></p>
 
-Deck is a static site. The management pages live here, with one dependency lockfile, one browser entry point and one image. Each service checks access at its own API.
+Deck is a static site. The management pages live here, with one dependency lockfile, one browser entry point and one image. The optional [MCP endpoint](#mcp-operate-deck-from-an-ai) is a process and an image of its own. Each service checks access at its own API.
 
 - **A place for each service.** The sidebar shows workspace pages and five service groups. Services appear directly under their group headings. Select a service to open it directly. Its pages appear in a horizontal navigation bar above the content, and the service list stays in place. Use the top bar to change the app on app-scoped pages. Search for IAM to open Identity & access (ward). Services that refuse the operator and empty groups disappear. An unavailable service keeps its place and shows an error.
 - **Scope.** App services follow the selected app. Platform cards stay separate and show the resources available to your current identity. A link to a page of another app picks that one.
@@ -15,6 +15,7 @@ Deck is a static site. The management pages live here, with one dependency lockf
 - **Shortcuts.** Open the [service directory](docs/images/directory-zh.webp) at `#/services` to search or star a service. Favorites and the four most recently opened service names sync separately across tabs for the same operator. Deck only shows links for services visible to that operator.
 - **One user, everywhere.** *Find a user* looks somebody up by their whole email address, username, phone number or ID, and shows what every service knows of them.
 - **One search** (⌘K). Use English or Chinese service names, service codes or aliases such as IAM. Exact service and app matches take precedence over free-form lookups. The command menu keeps recent pages in memory within the current session and app. Ward user details are excluded.
+- **From an AI.** Claude Code and other MCP clients sign in as the operator and do what the operator can do in Deck, by way of [deck-mcp](#mcp-operate-deck-from-an-ai).
 
 ## Status
 
@@ -343,7 +344,7 @@ docker run -p 127.0.0.1:8080:80 -e WARD_ISSUER=https://auth.example.com -e DECK_
   -e TUG_SERVER=https://fleet.example.com -e FLEET_SERVER=https://fleet.example.com deck
 ```
 
-If Fleet listens on loopback, use a protected reverse proxy reachable from the Deck container. Run `sh test/image.sh deck` to check the proxy paths and headers.
+If Fleet listens on loopback, use a protected reverse proxy reachable from the Deck container. Run `docker build --target mcp -t deck-mcp . && sh test/image.sh deck deck-mcp` to check the proxy paths and headers.
 
 | Variable | Meaning |
 | --- | --- |
@@ -356,6 +357,7 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 | `WEIR_PUBLIC_URL` | Optional HTTPS client base, e.g. `https://models.example.com/relay`. `WEIR_SERVER` still determines the admin API upstream. |
 | `CRATE_FILES`, `LARK_FILES` | Space-separated origins serving Crate files and Lark attachments. The image allows those image sources in its content security policy. |
 | `LOOK_DOMAIN` | `look_domain` |
+| `MCP_SERVER` | Optional address of [deck-mcp](#mcp-operate-deck-from-an-ai), without a path. Without it Deck has no MCP endpoint |
 
 - **Only the console API is passed on** under `/api/<service>/`. Operations routes allow specific methods and paths for leases, port previews, templates, stats and the three Fleet reads (`GET /api/crew`, `GET /api/tide`, `GET /api/tug`). Under `/v1/admin/` Pier allows GET for `status`, `cluster`, `audit` and paged `devices` queries, and POST for `publish`, `rollback`, `drain` and `kick`. The worker endpoint `/crew/` and sandbox commands and files stay private. `deploy/<service>.routes` lists the operations of each restricted service, one per line, for both nginx and the development proxy.
 - Other consoles use `/v1/admin/` for bell, crate, murmur and lark, `/weir/v1/` for weir, `/api/` for Fleet and `/v1/` for the rest. For example, `/api/fleet/api/info` reaches Fleet's `/api/info`.
@@ -367,6 +369,52 @@ If Fleet listens on loopback, use a protected reverse proxy reachable from the D
 On another host, upload `dist/` with a `config.json`, pass the same paths on, and set the headers of [`deploy/nginx.conf.template`](deploy/nginx.conf.template).
 
 The template allows connections to Deck and the Ward issuer. When a browser calls a service directly across origins, add the exact service origin to `connect-src` and allow Deck's origin in that service's CORS settings. For example, a direct connection to Till needs `connect-src 'self' https://auth.example.com https://till.example.com`. The image's same-origin proxy needs no extra origins. Weir's client URL only appears in instructions.
+
+### MCP: operate Deck from an AI
+
+`deck-mcp` lets an MCP client such as Claude Code work in Deck as the operator who signed in. It can do everything that the operator can do there, refunds and deletions included, and Deck asks for no further approval. For an AI that should only look things up, sign in with an account that has only viewer roles. The design is in [docs/mcp.md](docs/mcp.md).
+
+```sh
+docker build --target mcp -t deck-mcp .
+```
+
+Run it beside Deck with the same configuration, and add these:
+
+```json
+{
+  "mcp": { "upstream": "http://deck-mcp:8090", "public_url": "https://deck.example.com/mcp" }
+}
+```
+
+- `mcp.upstream`, or `MCP_SERVER`, is where Deck's nginx finds deck-mcp. nginx then passes on `/mcp` and `/.well-known/oauth-protected-resource`, and nothing else of it. Start deck-mcp first, as nginx resolves the name when it starts.
+- `mcp.public_url`, or `MCP_PUBLIC_URL`, is the address that clients use, ending in `/mcp`. deck-mcp needs it.
+- deck-mcp reads `/etc/deck/deck.json`, or the file that `DECK_CONFIG` names, or without one the variables of the [image](#image): `WARD_ISSUER`, `DECK_APP`, `<SERVICE>_SERVER`, `<SERVICE>_APP`, `<SERVICE>_TLS_NAME` and `UPSTREAM_CA_FILE`. It listens on port 8090, or `PORT`, and answers `/healthz`.
+- It must reach ward at the issuer's address, for the keys that tokens are signed with, and each service at its `upstream`. List it among a service's trusted proxies, as Deck is.
+- **At ward**, add the same address as a resource:
+
+```toml
+[[mcp.resources]]
+url = "https://deck.example.com/mcp"
+app = ""
+```
+
+Then each operator adds it, and signs in from `/mcp` in Claude Code:
+
+```sh
+claude mcp add --transport http deck https://deck.example.com/mcp
+```
+
+The AI has four tools. `search` finds operations by intent, in English or Chinese. `read` runs those that change nothing and refuses others. `write` runs those that change something. `whoami` shows the account and which services can be used. An operation is `<service>.<tool>`, such as `till.refund_payment`, and comes from the service's own `/console/mcp`, so a service needs a version that has it.
+
+**A service with its own app** at ward, as with `COFFER_APP`, takes other tokens and has an endpoint of its own. Give ward a second resource with that app, and add it as a second server:
+
+```sh
+claude mcp add --transport http deck-coffer https://deck.example.com/mcp/coffer
+```
+
+deck-mcp checks each token against ward's keys, sends it to the configured services alone, and follows no redirect with it. It keeps nothing but the lists of tools, for five minutes. Its log has the name, outcome and duration of each call, without arguments, results or tokens. A `write` is sent once. If its answer is lost or takes longer than two minutes, the AI is told that the outcome is unknown and to read the current state first. What services return can have text that users wrote. deck-mcp tells the model to treat it as data, which is a reminder and no protection.
+
+In development `pnpm dev` passes the same paths on with `mcp` in `config/deck.json`, and `pnpm dev:mcp` runs deck-mcp with that file. Set its `public_url` to `http://localhost:5173/mcp` and `upstream` to `http://127.0.0.1:8090`.
 
 ## Develop
 
@@ -397,3 +445,4 @@ CI runs the browser tests of one or two modules in a job. The Deck workflows cov
 2. Add the service and its probe to `src/places.ts`, register its loader in `src/services.ts`, and import any module stylesheet in `src/styles.css`. Add the navigation group and labels in both languages.
 3. Add the service in `deploy/services.envsh`. To restrict it to single operations, list them in `deploy/<service>.routes`, name the service in the `case` there, and add its requests to `test/proxy-requests.txt`, which the tests send to both nginx and the development proxy. Expose only the APIs the console uses.
 4. Register sample data in `look/mock.ts`, cover the page in `test/look.browser.ts` and keep module-specific tests beside their code. Include each new isolated browser suite in the CI module matrix.
+5. For the MCP endpoint, import the module's catalogs in `mcp/src/glossary.ts`, which lets a Chinese query find the service's operations. Name the process that a service shares with another in `mcp/src/catalog.ts`.

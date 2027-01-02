@@ -77,20 +77,14 @@ location $1 {
 EOF
 }
 
-# service adds one: its name, the part of its paths that deck calls (the
-# same as in src/places.ts), and what nginx names its variables after.
-service() {
-    name=$1 under=$2 upper=$3 app=
-    eval "server=\${${upper}_SERVER:-} app=\${${upper}_APP:-} tls_name=\${${upper}_TLS_NAME:-}"
-    [ -n "$server" ] || return 0
-    plain "${upper}_SERVER" "$server"
-    plain "${upper}_APP" "$app"
-    plain "${upper}_TLS_NAME" "$tls_name"
-    server=${server%/}
+# address splits the server that the variable $1 names: scheme and port, the
+# host as sent, its path, where nginx connects, and the name of its certificate.
+address() {
+    server=${2%/}
     case "$server" in
     http://?*) port=80 ;;
     https://?*) port=443 ;;
-    *) echo "${upper}_SERVER must begin with http:// or https://: $server" >&2; exit 1 ;;
+    *) echo "$1 must begin with http:// or https://: $server" >&2; exit 1 ;;
     esac
     host=${server#*://}
     path=
@@ -103,6 +97,18 @@ service() {
     *:[0-9]*) name_of=${host%:*} ;;
     *) at=$host:$port name_of=$host ;;
     esac
+}
+
+# service adds one: its name, the part of its paths that deck calls (the
+# same as in src/places.ts), and what nginx names its variables after.
+service() {
+    name=$1 under=$2 upper=$3 app=
+    eval "server=\${${upper}_SERVER:-} app=\${${upper}_APP:-} tls_name=\${${upper}_TLS_NAME:-}"
+    [ -n "$server" ] || return 0
+    plain "${upper}_SERVER" "$server"
+    plain "${upper}_APP" "$app"
+    plain "${upper}_TLS_NAME" "$tls_name"
+    address "${upper}_SERVER" "$server"
     echo "upstream deck_$name { server $at; keepalive 8; }" >> "$upstreams"
     # The name that the certificate of an https upstream must be for.
     tls_name=${tls_name:-$name_of}
@@ -152,6 +158,32 @@ service tide /api/tide TIDE
 service tug /api/tug TUG
 service pier /v1/admin/ PIER
 [ -n "$services" ] || { echo "name at least one service, such as TILL_SERVER=http://till:8081" >&2; exit 1; }
+
+# deck-mcp, the MCP endpoint (docs/mcp.md): /mcp, /mcp/<service> for a service
+# with an app of its own, and the metadata that tells clients where to sign in.
+mcp_location() {
+    cat >> "$routes" <<EOF
+location $1 {
+    client_max_body_size 4m;
+    if (\$request_uri ~* "^[^?]*(\.|%2e)(\.|%2e)") { return 404; }
+    if (\$request_uri !~ "$2([?].*)?\$") { return 404; }
+    proxy_pass ${server%%://*}://deck_mcp\$request_uri;
+    proxy_set_header Host $host;
+    proxy_ssl_name $name_of;
+    proxy_ssl_trusted_certificate $upstream_ca;
+    include /etc/nginx/deck-mcp-proxy.conf;
+}
+EOF
+}
+if [ -n "${MCP_SERVER:-}" ]; then
+    plain MCP_SERVER "$MCP_SERVER"
+    address MCP_SERVER "$MCP_SERVER"
+    [ -z "$path" ] || { echo "MCP_SERVER takes an address without a path: $MCP_SERVER" >&2; exit 1; }
+    echo "upstream deck_mcp { server $at; keepalive 8; }" >> "$upstreams"
+    mcp_location "= /mcp" '^/mcp'
+    mcp_location "^~ /mcp/" '^/mcp/[a-z]+'
+    mcp_location "^~ /.well-known/oauth-protected-resource" '^/[.]well-known/oauth-protected-resource(/[A-Za-z0-9._~-]+)*'
+fi
 
 printf '{"issuer":"%s","client_id":"%s","look_domain":"%s",%s"services":{%s}}\n' "$WARD_ISSUER" "$DECK_APP" "${LOOK_DOMAIN:-}" "${internal_apps:+\"internal_app_ids\":[$internal_apps],}" "$services" > /usr/share/nginx/html/config.json
 

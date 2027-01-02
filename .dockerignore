@@ -1,5 +1,6 @@
 node_modules
 dist
+mcp/dist
 .git
 .jj
 public/config.json

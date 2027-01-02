@@ -1,12 +1,15 @@
 #!/bin/sh
 # Starts the image, given by its name, in front of a stand-in for the services
 # and checks what it passes on, what it does not, and which settings it refuses.
+# The image of deck-mcp, the second, starts behind it.
 #
-#	docker build -t deck . && sh test/image.sh deck
+#	docker build -t deck . && docker build --target mcp -t deck-mcp .
+#	sh test/image.sh deck deck-mcp
 set -eu
 image=$1
+mcp_image=$2
 net=deck-test-$$
-trap 'docker rm -f "$net-echo" "$net-secure" "$net-web" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1' EXIT
+trap 'docker rm -f "$net-echo" "$net-secure" "$net-web" "$net-mcp" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1' EXIT
 docker network create "$net" >/dev/null
 docker run -d --name "$net-echo" --network "$net" --network-alias echo node:24-alpine node -e '
   require("node:http").createServer((q, r) => q.resume().on("end", () => r.end(`${q.method} ${q.url} host=${q.headers.host} auth=${q.headers.authorization} origin=${q.headers.origin} cookie=${q.headers.cookie}`))).listen(8081)' >/dev/null
@@ -17,6 +20,7 @@ docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -e WARD_ISSUER
     -e CREW_SERVER=http://echo:8081 -e TIDE_SERVER=http://echo:8081 -e TUG_SERVER=http://echo:8081 \
     -e TILL_SERVER=http://echo:8081/ -e WEIR_SERVER=http://echo:8081/base -e COFFER_SERVER=http://echo:8081 -e COFFER_APP=machines \
     -e "DECK_INTERNAL_APP_IDS=staff-ops review.tools" -e WEIR_PUBLIC_URL=https://models.example.com/relay \
+    -e MCP_SERVER=http://echo:8081 -e MCP_PUBLIC_URL=https://deck.example.com/mcp \
     -e "CRATE_FILES=https://files.example.com https://img.example.com/" -e LARK_FILES=http://chat.example.com:9000 "$image" >/dev/null
 web=http://$(docker port "$net-web" 80)
 curl -fsS --retry 20 --retry-connrefused --retry-all-errors --retry-delay 1 -o /dev/null "$web/config.json"
@@ -38,6 +42,13 @@ while read -r verdict method url; do
     refuse) same "$method $url" "$(curl -s --path-as-is -X "$method" -o /dev/null -w '%{http_code}' "$web$url")" 404 ;;
     esac
 done < "$(dirname "$0")/proxy-requests.txt"
+# deck-mcp refuses pages of other sites itself, so it sees the Origin.
+while read -r verdict method url; do
+    case "$verdict" in
+    pass) same "$method $url" "$(curl -s --path-as-is -X "$method" -H 'Authorization: Bearer x' -H 'Origin: https://b' -H 'Cookie: a=b' "$web$url")" "$method $url host=echo:8081 auth=Bearer x origin=https://b cookie=undefined" ;;
+    refuse) case "$(curl -s --path-as-is -X "$method" "$web$url")" in *host=echo*) same "$method $url" passed refused ;; esac ;;
+    esac
+done < "$(dirname "$0")/mcp-requests.txt"
 for path in operator 'enrollments?app_id=store-1' 'overview?app_id=store-1' 'sessions?app_id=store-1' 'sessions?app_id=store-1&kind=video&status=open&q=design+%26+%E4%BC%9A&before=01944000-0000-7000-8000-000000000001' 'sessions/01944000-0000-7000-8000-000000000001/presence?app_id=store-1' 'sessions/ab-cd/people?app_id=store-1&offset=20' 'users/ab-cd/sessions?app_id=store-1'; do
     same "Parley $path" "$(curl -fsS "$web/api/parley/v1/admin/$path" -H 'Authorization: Bearer operator')" "GET /v1/admin/$path host=echo:8081 auth=Bearer operator origin=undefined cookie=undefined"
 done
@@ -111,7 +122,8 @@ check() {
     docker run --rm -e WARD_ISSUER=https://a.example -e DECK_APP=app -e WARD_SERVER=http://127.0.0.1:1 "$@" "$image" nginx -t
 }
 check >/dev/null
-for setting in 'DECK_INTERNAL_APP_IDS=valid "bad"' 'DECK_INTERNAL_APP_IDS=*' "CRATE_FILES=https://a.example; script-src *" LARK_FILES=https://a.example/x 'LARK_FILES=*' TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'DECK_APP=a"b' WEIR_PUBLIC_URL=http://models.example 'WEIR_PUBLIC_URL=https://secret@models.example' WARD_SERVER=; do
+for setting in 'DECK_INTERNAL_APP_IDS=valid "bad"' 'DECK_INTERNAL_APP_IDS=*' "CRATE_FILES=https://a.example; script-src *" LARK_FILES=https://a.example/x 'LARK_FILES=*' TILL_SERVER=till:8081 'TILL_SERVER=http://a;b' 'DECK_APP=a"b' WEIR_PUBLIC_URL=http://models.example 'WEIR_PUBLIC_URL=https://secret@models.example' WARD_SERVER= \
+    MCP_SERVER=deck-mcp:8090 MCP_SERVER=http://deck-mcp:8090/mcp 'MCP_SERVER=http://a;b'; do
     if check -e "$setting" >/dev/null 2>&1; then
         echo "$setting was taken" >&2
         failed=1
@@ -170,6 +182,23 @@ same "public file config" "$(curl -fsS "$web/config.json")" '{"issuer":"https://
 same "file upstream" "$(curl -fsS "$web/api/till/v1/me")" 'GET /base/v1/me host=echo:8081 auth=undefined origin=undefined cookie=undefined'
 same "omitted service" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/bell/v1/admin/apps")" 404
 same "omitted Pier" "$(curl -s -o /dev/null -w '%{http_code}' "$web/api/pier/v1/admin/status")" 404
+same "no MCP endpoint without one in the file" "$(curl -s "$web/mcp" | grep -c host=)" 0
+# deck-mcp takes the same file. Nothing here answers for ward, so a request
+# gets as far as the sign-in.
+sed -i.bak 's#"services"#"mcp":{"upstream":"http://mcp:8090","public_url":"https://deck.example.com/mcp"},"services"#' "$file"; rm "$file.bak"
+docker run -d --name "$net-mcp" --network "$net" --network-alias mcp -v "$file:/etc/deck/deck.json:ro" "$mcp_image" >/dev/null
+docker rm -f "$net-web" >/dev/null
+docker run -d --name "$net-web" --network "$net" -p 127.0.0.1::80 -v "$file:/etc/deck/deck.json:ro" "$image" >/dev/null
+web=http://$(docker port "$net-web" 80)
+curl -fsS --retry 20 --retry-connrefused --retry-all-errors --retry-delay 1 -o /dev/null "$web/.well-known/oauth-protected-resource"
+same "the public config without deck-mcp" "$(curl -fsS "$web/config.json" | grep -c mcp)" 0
+for path in /mcp /mcp/weir; do
+    same "the sign-in of $path" "$(curl -s -X POST -D - -o /dev/null "$web$path" | tr -d '\r' | sed -n -e '1s/.* \([0-9]*\) .*/\1/p' -e 's/.*resource_metadata=//p')" "401
+\"https://deck.example.com/.well-known/oauth-protected-resource$path\""
+done
+same "the metadata" "$(curl -fsS "$web/.well-known/oauth-protected-resource/mcp/weir")" '{"resource":"https://deck.example.com/mcp/weir","authorization_servers":["https://auth.example.com"],"bearer_methods_supported":["header"],"resource_name":"Deck: weir"}'
+same "a service without a sign-in of its own" "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$web/mcp/till")" 404
+if docker run --rm -e WARD_ISSUER=https://a.example -e DECK_APP=app -e TILL_SERVER=http://till "$mcp_image" >/dev/null 2>&1; then echo "deck-mcp started without its public URL" >&2; failed=1; fi
 printf '%s' '{"services":{"typo":{}}}' > "$file"
 if check -v "$file:/etc/deck/deck.json:ro" >/dev/null 2>&1; then echo 'Invalid file accepted' >&2; failed=1; fi
 rm "$file"; rmdir "$config_dir"

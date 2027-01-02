@@ -1,0 +1,20 @@
+# What Deck's proxy passes on to deck-mcp, and what it refuses. test/image.sh
+# sends these to nginx and src/lib/proxy-routes.test.ts to the dev proxy.
+pass POST /mcp
+pass GET /mcp
+pass DELETE /mcp
+pass POST /mcp?x=1%20..
+pass POST /mcp/coffer
+pass GET /.well-known/oauth-protected-resource
+pass GET /.well-known/oauth-protected-resource/mcp
+pass GET /.well-known/oauth-protected-resource/mcp/coffer
+refuse POST /mcp/
+refuse POST /mcp/coffer/x
+refuse POST /mcp/..
+refuse POST /mcp/%2e%2e/healthz
+refuse POST /mcp/../healthz
+refuse POST /%6dcp
+refuse POST /mcp/coffe%72
+refuse GET /.well-known/oauth-protected-resource/../../healthz
+refuse GET /.well-known/oauth-protected-resource/mcp//healthz
+refuse GET /.well-known/oauth-protected-resources

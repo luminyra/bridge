@@ -151,4 +151,5 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t deck .
-      - run: sh test/image.sh deck
+      - run: docker build --target mcp -t deck-mcp .
+      - run: sh test/image.sh deck deck-mcp

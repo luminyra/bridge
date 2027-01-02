@@ -20,6 +20,11 @@ export function passes(name: Name, method = "", url = ""): boolean {
   return routes.get(name)?.test(`${method}:${url}`) ?? true;
 }
 
+// mcpPasses tells the same of deck-mcp, the MCP endpoint and its metadata.
+export function mcpPasses(url = ""): boolean {
+  return !/^[^?]*(\.|%2e)(\.|%2e)/i.test(url) && /^\/(mcp(\/[a-z]+)?|\.well-known\/oauth-protected-resource(\/[A-Za-z0-9._~-]+)*)(\?.*)?$/.test(url);
+}
+
 export function proxyFor(cfg?: OperatorConfig): Record<string, ProxyOptions> {
   const proxy: Record<string, ProxyOptions> = {};
   for (const name of names) {
@@ -35,6 +40,17 @@ export function proxyFor(cfg?: OperatorConfig): Record<string, ProxyOptions> {
           outgoing.removeHeader("cookie");
           outgoing.removeHeader("origin");
         });
+      },
+    };
+  }
+  const mcp = cfg ? cfg.mcp?.upstream : process.env.MCP_SERVER;
+  if (mcp) for (const prefix of ["/mcp", "/.well-known/oauth-protected-resource"]) {
+    proxy[prefix] = {
+      target: mcp, changeOrigin: true,
+      bypass: (req) => mcpPasses(req.url) ? undefined : false,
+      // As in mcp-proxy.conf.
+      configure(proxy) {
+        proxy.on("proxyReq", (outgoing) => outgoing.removeHeader("cookie"));
       },
     };
   }

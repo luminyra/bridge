@@ -5,6 +5,7 @@ export interface OperatorConfig {
   internal_app_ids?: string[];
   look_domain?: string;
   upstream_ca_file?: string;
+  mcp?: { upstream: string; public_url: string };
   services: Partial<Record<Name, { upstream?: string; tls_name?: string; client_id?: string; public_url?: string; file_origins?: string[] }>>;
 }
 export function validAppIDs(value: unknown): value is string[];

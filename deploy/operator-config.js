@@ -19,12 +19,17 @@ export default function operatorConfig(raw, names, preview) {
   }
   const address = /^https?:\/\/(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?(?:\/[a-zA-Z0-9._~%/-]*)?$/;
   const id = /^[a-zA-Z0-9._~-]+$/;
-  const cfg = object(raw, "root", ["issuer", "client_id", "internal_app_ids", "look_domain", "upstream_ca_file", "services"]);
+  const cfg = object(raw, "root", ["issuer", "client_id", "internal_app_ids", "look_domain", "upstream_ca_file", "mcp", "services"]);
   if (!preview || cfg.issuer !== undefined) string(cfg.issuer, "issuer", address);
   if (!preview || cfg.client_id !== undefined) string(cfg.client_id, "client_id", id);
   if (cfg.internal_app_ids !== undefined && !validAppIDs(cfg.internal_app_ids)) reject("internal_app_ids", "must be an array of app IDs");
   if (cfg.look_domain !== undefined) string(cfg.look_domain, "look_domain", /^[a-zA-Z0-9.-]+$/);
   if (cfg.upstream_ca_file !== undefined) string(cfg.upstream_ca_file, "upstream_ca_file", /^\/[a-zA-Z0-9._/-]+$/);
+  if (cfg.mcp !== undefined) {
+    const mcp = object(cfg.mcp, "mcp", ["upstream", "public_url"]);
+    string(mcp.upstream, "mcp.upstream", /^https?:\/\/(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?\/?$/);
+    string(mcp.public_url, "mcp.public_url", /^https?:\/\/(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?(?:\/[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*)*\/mcp$/);
+  }
   const services = object(cfg.services, "services", names);
   if (!Object.keys(services).length) reject("services", "must have at least one entry");
   for (const name of Object.keys(services)) {

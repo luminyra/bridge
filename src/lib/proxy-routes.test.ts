@@ -13,8 +13,9 @@ import { type Name, names, places } from "../places.ts";
 import { enrollmentPaths } from "./enrollment.ts";
 
 const read = (path: string) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
-const requests = read("test/proxy-requests.txt").split("\n").filter((line) => line && !line.startsWith("#"))
+const requestsIn = (path: string) => read(path).split("\n").filter((line) => line && !line.startsWith("#"))
   .map((line) => line.split(" ") as ["pass" | "refuse", string, string]);
+const requests = requestsIn("test/proxy-requests.txt");
 
 test("nginx guards the services that have a route file, and each has requests to test", () => {
   const listed = /case "\$name" in\n\s+([a-z|]+)\)\n\s+allow=/.exec(read("deploy/services.envsh"))?.[1].split("|");
@@ -44,12 +45,12 @@ test("the dev proxy passes on what the image does, as it was sent", async (t) =>
   const root = await mkdtemp(join(tmpdir(), "deck-proxy-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const service = { upstream: "http://127.0.0.1:" + (upstream.address() as AddressInfo).port };
-  const proxy = proxyFor({ services: Object.fromEntries(names.map((name) => [name, service])) });
+  const proxy = proxyFor({ mcp: { upstream: service.upstream, public_url: "http://127.0.0.1/mcp" }, services: Object.fromEntries(names.map((name) => [name, service])) });
   const vite = await createVite({ configFile: false, root, appType: "custom", logLevel: "error", server: { host: "127.0.0.1", port: 0, proxy } });
   t.after(() => vite.close());
   await vite.listen();
   const { port } = vite.httpServer!.address() as AddressInfo;
-  for (const [verdict, method, url] of requests) {
+  for (const [verdict, method, url] of [...requests, ...requestsIn("test/mcp-requests.txt")]) {
     seen.length = 0;
     // fetch would resolve a path that climbs.
     const status = await new Promise((resolve, reject) => {
