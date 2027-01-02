@@ -55,7 +55,7 @@ jobs:
       - name: Run the page matrix or all integration workflows
         run: |
           if [[ "$PART" == --test-skip-pattern* ]]; then
-            node --test --test-concurrency=1 "$PART" test/*.browser.ts modules/fleet/test/*.browser.mjs
+            node --test --test-concurrency=2 --test-global-setup=./test/built.ts "$PART" test/*.browser.ts modules/fleet/test/*.browser.mjs
           else
             node --test "$PART" test/look.browser.ts
           fi
@@ -65,12 +65,14 @@ jobs:
 
   modules:
     # Each module keeps its own redirect, keyboard and accessibility suites.
+    # A job takes one or two of them, about four minutes of tests, as each job
+    # also installs Deck and a browser.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        module: [bell, coffer, crate, lark, mast, murmur, parley, quay, till, ward, weir]
+        modules: [mast parley, lark, murmur till, crate coffer, bell quay, ward weir]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,27 +80,30 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           playwright: 'true'
-      - if: matrix.module == 'ward'
+      - if: startsWith(matrix.modules, 'ward')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: luminyra/ward
           ref: main
           path: ward-source
           persist-credentials: false
-      - if: matrix.module == 'ward'
+      - if: startsWith(matrix.modules, 'ward')
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ward-source/go.mod
           cache-dependency-path: ward-source/go.sum
-      - if: matrix.module == 'ward'
+      - if: startsWith(matrix.modules, 'ward')
         working-directory: ward-source
         run: |
           openssl version
           GOWORK=off go build -o "$RUNNER_TEMP/login" internal/consolelook/login.go
           echo "WARD_SOURCE=$PWD" >> "$GITHUB_ENV"
-      - run: node --test --test-concurrency=1 "modules/$MODULE/test/"*.browser.ts
+      - run: |
+          files=()
+          for module in $MODULES; do files+=("modules/$module/test/"*.browser.ts); done
+          node --test --test-concurrency=1 "${files[@]}"
         env:
-          MODULE: ${{ matrix.module }}
+          MODULES: ${{ matrix.modules }}
 
   contracts:
     runs-on: ubuntu-latest
