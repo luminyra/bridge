@@ -49,6 +49,9 @@ while read -r verdict method url; do
     refuse) case "$(curl -s --path-as-is -X "$method" "$web$url")" in *host=echo*) same "$method $url" passed refused ;; esac ;;
     esac
 done < "$(dirname "$0")/mcp-requests.txt"
+# It takes a plugin with its files, as berth does, and no more.
+same "a large call" "$(head -c 6500000 /dev/zero | tr '\0' A | curl -s -o /dev/null -w '%{http_code}' --data-binary @- "$web/mcp")" 200
+same "too large a call" "$(head -c 7500000 /dev/zero | tr '\0' A | curl -s -o /dev/null -w '%{http_code}' --data-binary @- "$web/mcp")" 413
 for path in operator 'enrollments?app_id=store-1' 'overview?app_id=store-1' 'sessions?app_id=store-1' 'sessions?app_id=store-1&kind=video&status=open&q=design+%26+%E4%BC%9A&before=01944000-0000-7000-8000-000000000001' 'sessions/01944000-0000-7000-8000-000000000001/presence?app_id=store-1' 'sessions/ab-cd/people?app_id=store-1&offset=20' 'users/ab-cd/sessions?app_id=store-1'; do
     same "Parley $path" "$(curl -fsS "$web/api/parley/v1/admin/$path" -H 'Authorization: Bearer operator')" "GET /v1/admin/$path host=echo:8081 auth=Bearer operator origin=undefined cookie=undefined"
 done

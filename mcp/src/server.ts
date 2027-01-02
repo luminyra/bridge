@@ -17,10 +17,14 @@ export interface Options {
   limits?: Limits;
 }
 
+// What a request may be at most. berth takes 6 MiB for a plugin with its
+// files, and the call is wrapped around it. nginx allows as much.
+const maxRequest = 7 * 1024 * 1024;
+
 const metadataPath = "/.well-known/oauth-protected-resource";
 
 // createDeckMCP serves the MCP endpoints, their metadata and /healthz.
-export function createDeckMCP({ settings, log, version, limits = { listMs: 10_000, callMs: 120_000 } }: Options): { server: Server; close(): Promise<void> } {
+export function createDeckMCP({ settings, log, version, limits = { listMs: 10_000, callMs: 330_000 } }: Options): { server: Server; close(): Promise<void> } {
   const { endpoints, issuer } = settings;
   const upstreams = new Upstreams({ caFile: settings.caFile, limits, version });
   const catalog = new Catalog(upstreams);
@@ -32,8 +36,8 @@ export function createDeckMCP({ settings, log, version, limits = { listMs: 10_00
     const handler = createMcpHandler(({ authInfo }) => {
       const { caller, claims } = authInfo!.extra as { caller: Caller; claims: Record<string, unknown> };
       return toolServer({ endpoint, endpoints, catalog, upstreams, log, version }, caller, claims);
-    }, { onerror: report, logger: {} });
-    return [endpoint.path, { endpoint, handler, node: toNodeHandler(handler, { onerror: report }), verifier: verifier(endpoint.audience) }] as const;
+    }, { onerror: report, logger: {}, maxRequestBodySize: maxRequest });
+    return [endpoint.path, { endpoint, handler, node: toNodeHandler(handler, { onerror: report, maxRequestBodySize: maxRequest }), verifier: verifier(endpoint.audience) }] as const;
   }));
   const metadata = new Map<string, Endpoint>(endpoints.map((endpoint) => [new URL(endpoint.metadata).pathname, endpoint]));
   // For a client that looks no further than the host.

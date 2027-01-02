@@ -17,7 +17,8 @@ export interface Caller {
 
 export interface Limits {
   // How long a service has to say what it offers, and to answer a call. The
-  // latter is what nginx gives it under /api/.
+  // latter is a little more than any tool takes, 5 minutes in weir, so that
+  // the service itself says what became of a call that took too long.
   listMs: number;
   callMs: number;
 }

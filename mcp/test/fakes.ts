@@ -97,7 +97,7 @@ export async function fakeService(t: TestContext, tools: FakeTool[], options: { 
 export const limits: Limits = { listMs: 400, callMs: 400 };
 
 // deck-mcp over the configuration, with what it logs.
-export async function startDeck(t: TestContext, issuer: string, services: OperatorConfig["services"], extra: Partial<OperatorConfig> = {}) {
+export async function startDeck(t: TestContext, issuer: string, services: OperatorConfig["services"], extra: Partial<OperatorConfig> = {}, within = limits) {
   const logged: string[] = [];
   // Bound before the public URL is known, which names the port.
   const reserve = createServer();
@@ -106,7 +106,7 @@ export async function startDeck(t: TestContext, issuer: string, services: Operat
   await new Promise((resolve) => reserve.close(resolve));
   const origin = `http://127.0.0.1:${port}`;
   const settings = settingsOf({ issuer, client_id: "deck", mcp: { upstream: origin, public_url: origin + "/mcp" }, services, ...extra });
-  const { server, close } = createDeckMCP({ settings, version: "1.2.3", limits, log: (msg, fields) => logged.push(JSON.stringify({ msg, ...fields })) });
+  const { server, close } = createDeckMCP({ settings, version: "1.2.3", limits: within, log: (msg, fields) => logged.push(JSON.stringify({ msg, ...fields })) });
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
   t.after(close);
 

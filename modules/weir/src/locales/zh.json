@@ -1256,6 +1256,7 @@
       "ward_app_id": "身份服务应用",
       "ward_issuer": "身份服务地址",
       "ward_user_id": "身份服务用户",
+      "via": "来源",
       "web_search": "联网搜索",
       "window": "周期",
       "word_lists": "词表",

@@ -89,7 +89,7 @@ In `pnpm look`, preview links use reserved example domains and all edits stay in
 
 Upgrade Berth before rolling out Deck. New installs require the server to advertise `checksExpectedVersion` and check `expectedVersion` against the offered version. If the version changes, review its tools and permissions again. Existing installations remain accessible on older servers.
 
-Deck accepts compressed plugin packages up to 20 MiB. Base64 encoding adds about a third, so the Deck proxy and Berth's REST gateway allow a 27 MiB JSON body on `POST /v1/console/plugins:import` only, and 6 MiB on `POST /v1/console/app/official`, which takes content packages up to 4 MiB. Configure any upstream proxy to allow these sizes on the corresponding routes. Other routes keep the 4 MiB limit.
+Deck accepts compressed plugin packages up to 20 MiB. Base64 encoding adds about a third, so the Deck proxy and Berth's REST gateway allow a 27 MiB JSON body on `POST /v1/console/plugins:import` only, and 6 MiB on `POST /v1/console/app/official`, which takes content packages up to 4 MiB. `/mcp` takes 7 MiB, for the same package from an AI. Configure any upstream proxy to allow these sizes on the corresponding routes. Other routes keep the 4 MiB limit.
 
 Plugin sign-ins return to Deck, which passes Berth's ticket on with the session of whoever is signed in. Only the user who started a sign-in can finish it. List Deck's address in the `return_urls` of the app in Berth. Approvals, plugin manifests and the files of submitted plugins are shown as plain text, with each character that does not show named in its place.
 
@@ -412,7 +412,16 @@ The AI has four tools. `search` finds operations by intent, in English or Chines
 claude mcp add --transport http deck-coffer https://deck.example.com/mcp/coffer
 ```
 
-deck-mcp checks each token against ward's keys, sends it to the configured services alone, and follows no redirect with it. It keeps nothing but the lists of tools, for five minutes. Its log has the name, outcome and duration of each call, without arguments, results or tokens. A `write` is sent once. If its answer is lost or takes longer than two minutes, the AI is told that the outcome is unknown and to read the current state first. What services return can have text that users wrote. deck-mcp tells the model to treat it as data, which is a reminder and no protection.
+**An operator in organizations**, whose credentials Coffer keeps apart, picks the one to work for on ward's page when signing in. To work for another, sign in again from `/mcp`, or add the same address under a second name.
+
+deck-mcp checks each token against ward's keys, sends it to the configured services alone, and follows no redirect with it. It keeps nothing but the lists of tools, for five minutes. Its log has the name, outcome and duration of each call, without arguments, results or tokens. A `write` is sent once. If its answer is lost or takes longer than five and a half minutes, the AI is told that the outcome is unknown and to read the current state first. What services return can have text that users wrote. deck-mcp tells the model to treat it as data, which is a reminder and no protection.
+
+`pnpm test:platform` tries the whole of it on real services: it builds ward, Bell, Till, Mast, Murmur, Coffer, Quay and Fleet from the repositories beside this one, starts them in containers with PostgreSQL, deck-mcp and Deck's nginx, signs in with the official MCP SDK from nothing but the address, and checks in the databases what came of the calls. Payments are Till's simulated ones. It needs Docker, Go and OpenSSL, takes under two minutes, and removes everything that it starts. Build the two images first and name them:
+
+```sh
+docker build -t deck . && docker build --target mcp -t deck-mcp .
+DECK_IMAGE=deck DECK_MCP_IMAGE=deck-mcp pnpm test:platform
+```
 
 In development `pnpm dev` passes the same paths on with `mcp` in `config/deck.json`, and `pnpm dev:mcp` runs deck-mcp with that file. Set its `public_url` to `http://localhost:5173/mcp` and `upstream` to `http://127.0.0.1:8090`.
 

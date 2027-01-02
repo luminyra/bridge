@@ -16,6 +16,7 @@
     "test": "node --test 'src/**/*.test.ts' 'modules/*/src/**/*.test.ts' 'console/test/*.test.ts' 'mcp/test/*.test.ts'",
     "test:browser": "node --test --test-concurrency=2 --test-global-setup=./test/built.ts 'test/*.browser.ts' 'modules/fleet/test/*.browser.mjs'",
     "test:contracts": "sh test/contracts.sh",
+    "test:platform": "node --test test/mcp-platform.e2e.ts",
     "test:modules": "node --test --test-concurrency=2 'modules/*/test/*.browser.ts'",
     "sdk:local": "node scripts/local-platform-sdks.mjs local",
     "sdk:remote": "node scripts/local-platform-sdks.mjs remote"

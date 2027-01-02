@@ -172,6 +172,20 @@ test("what a service answers passes as it is, errors too", async (t) => {
   assert.match((await call("write", { operation: "till.refund_payment" })).text, /internal error\nWhether the change was made is unknown/);
 });
 
+test("a call may carry a plugin with its files", async (t) => {
+  const ward = await fakeWard(t);
+  const till = await fakeService(t, payments);
+  const deck = await startDeck(t, ward.issuer, { till: { upstream: till.base } }, {}, { listMs: 10_000, callMs: 10_000 });
+  const token = await ward.token();
+  const { call } = await deck.connect(token);
+  // berth takes 6 MiB, which is more than the SDK's own limit.
+  const files = "A".repeat(6 * 1024 * 1024);
+  assert.equal((await call("write", { operation: "till.create_plan", arguments: { files } })).text, "done");
+  assert.equal((till.calls()[0].args as { files: string }).files.length, files.length);
+  const over = await fetch(deck.origin + "/mcp", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: "A".repeat(8 * 1024 * 1024) });
+  assert.equal(over.status, 413);
+});
+
 test("a service that is down or slow does not hold up the others", async (t) => {
   const { ward, iam, till, deck } = await standard(t);
   const { call } = await deck.connect(await ward.token());

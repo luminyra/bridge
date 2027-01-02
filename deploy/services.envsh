@@ -161,10 +161,11 @@ service pier /v1/admin/ PIER
 
 # deck-mcp, the MCP endpoint (docs/mcp.md): /mcp, /mcp/<service> for a service
 # with an app of its own, and the metadata that tells clients where to sign in.
+# A call may carry what berth takes for an official package, and its envelope.
 mcp_location() {
     cat >> "$routes" <<EOF
 location $1 {
-    client_max_body_size 4m;
+    client_max_body_size 7m;
     if (\$request_uri ~* "^[^?]*(\.|%2e)(\.|%2e)") { return 404; }
     if (\$request_uri !~ "$2([?].*)?\$") { return 404; }
     proxy_pass ${server%%://*}://deck_mcp\$request_uri;
